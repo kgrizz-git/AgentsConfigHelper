@@ -90,6 +90,24 @@ void main() {
         contains('weakest effect'),
       );
       expect(
+        KiroPermissionsHelp.effect('deny').description,
+        contains('tool actions'),
+      );
+      expect(
+        KiroPermissionsHelp.effect(
+          'allow',
+          capability: 'sandbox_network',
+        ).description,
+        contains('hosts'),
+      );
+      expect(
+        KiroPermissionsHelp.effect(
+          'deny',
+          capability: 'sandbox_network',
+        ).description,
+        contains('first-match'),
+      );
+      expect(
         KiroPermissionsHelp.match.description,
         contains('Stored glob patterns'),
       );
@@ -231,6 +249,46 @@ void main() {
         presentationOf(result)?.rules.map((rule) => rule.effect),
         ['deny', 'ask', 'allow', 'evaluate'],
       );
+    });
+
+    test('restricts sandbox_network to host allow and deny effects', () {
+      for (final effect in ['allow', 'deny']) {
+        final result = adapter.interpret(
+          config: config({
+            'rules': [
+              {
+                'capability': 'sandbox_network',
+                'effect': effect,
+                'match': ['api.example.com'],
+              },
+            ],
+          }),
+          discoveredConfig: kiroConfig(),
+        );
+
+        expect(result.status, PolicyCardStatus.available);
+        expect(presentationOf(result)?.rules.single.effect, effect);
+      }
+
+      for (final effect in ['ask', 'evaluate']) {
+        final result = adapter.interpret(
+          config: config({
+            'rules': [
+              {
+                'capability': 'sandbox_network',
+                'effect': effect,
+                'match': ['api.example.com'],
+              },
+            ],
+          }),
+          discoveredConfig: kiroConfig(),
+        );
+
+        expect(result.status, PolicyCardStatus.unsupported);
+        expect(result.presentation, isNull);
+        expect(result.unsupportedReason, contains('sandbox_network'));
+        expect(result.unsupportedReason, contains('allow and deny'));
+      }
     });
 
     test('keeps rule order and duplicate rules as written', () {

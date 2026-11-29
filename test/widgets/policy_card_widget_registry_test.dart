@@ -202,7 +202,13 @@ void main() {
       final card = PolicyCardWidgetRegistry.shared.buildCard(selection);
 
       expect(card, isA<KiroPermissionsCard>());
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: card)));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: card),
+          ),
+        ),
+      );
       expect(find.text('Kiro permissions'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

@@ -98,7 +98,10 @@ class KiroPermissionsCard extends StatelessWidget {
   }
 
   Widget _buildEffect(BuildContext context, KiroPermissionRule rule) {
-    final help = KiroPermissionsHelp.effect(rule.effect);
+    final help = KiroPermissionsHelp.effect(
+      rule.effect,
+      capability: rule.capability,
+    );
     final color = _effectColor(rule.effect);
     return Wrap(
       spacing: 8,

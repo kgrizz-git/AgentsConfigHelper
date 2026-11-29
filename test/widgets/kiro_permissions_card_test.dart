@@ -133,6 +133,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('uses host-specific effect help for sandbox_network', (
+    tester,
+  ) async {
+    final value = presentation(
+      rules: [
+        KiroPermissionRule(
+          capability: 'sandbox_network',
+          effect: 'allow',
+          match: const ['api.example.com'],
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: KiroPermissionsCard(presentation: value),
+          ),
+        ),
+      ),
+    );
+
+    final sandboxHelp = KiroPermissionsHelp.effect(
+      'allow',
+      capability: 'sandbox_network',
+    ).description;
+    expect(sandboxHelp, contains('hosts'));
+    await tester.tap(find.byTooltip(sandboxHelp).first);
+    await tester.pumpAndSettle();
+    expect(find.text(sandboxHelp), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('opens the documentation through the injected launcher', (
     tester,
   ) async {
@@ -140,16 +174,18 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: KiroPermissionsCard(
-            presentation: presentation(
-              rules: [
-                KiroPermissionRule(capability: 'shell', effect: 'allow'),
-              ],
+          body: SingleChildScrollView(
+            child: KiroPermissionsCard(
+              presentation: presentation(
+                rules: [
+                  KiroPermissionRule(capability: 'shell', effect: 'allow'),
+                ],
+              ),
+              onOpenDocumentation: (uri) async {
+                openedUri = uri;
+                return true;
+              },
             ),
-            onOpenDocumentation: (uri) async {
-              openedUri = uri;
-              return true;
-            },
           ),
         ),
       ),
@@ -171,13 +207,15 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: KiroPermissionsCard(
-            presentation: presentation(
-              rules: [
-                KiroPermissionRule(capability: 'shell', effect: 'allow'),
-              ],
+          body: SingleChildScrollView(
+            child: KiroPermissionsCard(
+              presentation: presentation(
+                rules: [
+                  KiroPermissionRule(capability: 'shell', effect: 'allow'),
+                ],
+              ),
+              onOpenDocumentation: (_) async => false,
             ),
-            onOpenDocumentation: (_) async => false,
           ),
         ),
       ),
@@ -202,13 +240,16 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: KiroPermissionsCard(
-          presentation: presentation(
-            rules: [
-              KiroPermissionRule(capability: 'shell', effect: 'allow'),
-            ],
+        home: SingleChildScrollView(
+          child: KiroPermissionsCard(
+            presentation: presentation(
+              rules: [
+                KiroPermissionRule(capability: 'shell', effect: 'allow'),
+              ],
+            ),
+            onOpenDocumentation: (_) async =>
+                throw StateError('launcher failed'),
           ),
-          onOpenDocumentation: (_) async => throw StateError('launcher failed'),
         ),
       ),
     );
@@ -236,7 +277,7 @@ void main() {
                   rules: [
                     KiroPermissionRule(
                       capability: 'sandbox_network',
-                      effect: 'evaluate',
+                      effect: 'allow',
                       match: const ['api.example.com'],
                       exclude: const [],
                     ),
@@ -260,11 +301,13 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: KiroPermissionsCard(
-            presentation: presentation(
-              rules: [
-                KiroPermissionRule(capability: 'shell', effect: 'allow'),
-              ],
+          body: SingleChildScrollView(
+            child: KiroPermissionsCard(
+              presentation: presentation(
+                rules: [
+                  KiroPermissionRule(capability: 'shell', effect: 'allow'),
+                ],
+              ),
             ),
           ),
         ),

@@ -12,7 +12,8 @@ Internal / developer-facing changes that do not belong in the public
   coverage. A shared `PolicyCardSelection.suppressGenericRulesSection` flag
   lets the adapter suppress the misleading legacy YAML Rules `StringListEditor`
   for Kiro without changing the other cards. Added token-free staging and
-  edge fixtures, including map-shaped-rule no-edit serialization coverage.
+  edge fixtures, including map-shaped-rule no-edit serialization coverage and
+  fail-closed `sandbox_network` host-effect validation.
 - **Relative launcher invocation:** guarded child shells source the launcher by
   its absolute repository path, allowing first-time builds from another directory.
 - **Launcher lock review follow-through:** serialize stale-lock claiming and

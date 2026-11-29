@@ -63,17 +63,18 @@ rules:
 | Field | Required | Accepted stored shape |
 | --- | --- | --- |
 | `capability` | yes | One documented capability string |
-| `effect` | yes | `deny`, `ask`, `allow`, or `evaluate` |
+| `effect` | yes | `deny`, `ask`, `allow`, or `evaluate` for tool-action capabilities; `sandbox_network` host rules use only `allow` and `deny` |
 | `match` | no | List of glob-pattern strings |
 | `exclude` | no | List of glob-pattern strings |
 
 Documented capabilities are `fs_read`, `fs_write`, `shell`, `web_fetch`, `web_search`,
 `mcp`, `subagent`, `skill`, `power`, `context`, `diagnostics`, and `sandbox_network`.
 The meta-capabilities `all`, `builtin`, and `filesystem` are also documented values.
-Kiro's current effect priority is `deny > ask > allow > evaluate`; `evaluate` is the
-weakest effect and depends on Kiro's trust classifier. The user and workspace files can
-also contain a top-level `policies` list of preset IDs; this slice does not expand or
-display presets.
+Tool-action effect priority is `deny > ask > allow > evaluate`; `evaluate` is the
+weakest effect and depends on Kiro's trust classifier. `sandbox_network` is a host
+filter: its `allow`/`deny` rules use first-match host ordering, and enterprise network
+denies may take precedence. The user and workspace files can also contain a top-level
+`policies` list of preset IDs; this slice does not expand or display presets.
 
 The card must describe **stored rules in this file**, not Kiro's effective decision.
 Kiro evaluates rules across user, workspace, agent, session, enterprise, and hardcoded
@@ -87,7 +88,8 @@ The existing catalog evidence row predates several of these documented details, 
 
 - Read-only presentation of `rules` in the catalog-discovered user target
   `~/.kiro/settings/permissions.yaml`.
-- All documented effects, including `evaluate`.
+- All documented tool-action effects, including `evaluate`; `sandbox_network` host
+  `allow`/`deny` rules with host-specific help.
 - All documented capabilities, including the `all`, `builtin`, and `filesystem`
   meta-capabilities.
 - Optional `match` and `exclude` string lists, displayed verbatim in file order.
@@ -198,7 +200,8 @@ Render a read-only card with:
 - Empty state: no rules stored in this file.
 - One section per stored rule in file order:
   - human-readable capability label with help affordance;
-  - effect badge/text (`deny`, `ask`, `allow`, `evaluate`);
+  - effect badge/text (`deny`, `ask`, `allow`, `evaluate` for tool actions; `allow` or
+    `deny` for `sandbox_network` host rules);
   - `Match` patterns and `Exclude` patterns as selectable code text;
   - explicit `Not set` for an omitted list and `No patterns` for an explicit empty list;
   - a short help description that says this is the stored rule, not Kiro's effective
@@ -258,8 +261,9 @@ Document the fixture contract in the fixture test and keep the safe-testing inta
 - Target gating: valid catalog user target; manual path; wrong tool; wrong scope; wrong
   format; wrong kind; path near-misses (for example a similarly named file outside
   `.kiro/settings`); null `DiscoveredConfig`.
-- Valid rules with every effect, including `evaluate`, and every capability, including
-  meta-capabilities.
+- Valid rules with every tool-action effect, including `evaluate`, every capability
+  including meta-capabilities, and `sandbox_network` host `allow`/`deny`; reject
+  `sandbox_network` `ask`/`evaluate`.
 - Optional and explicit-empty `match`/`exclude`; rule order and duplicates.
 - Absent and empty `rules`; non-list `rules`; null `rules`.
 - Missing/unknown capability or effect; non-map entry; unknown rule key; invalid
@@ -406,9 +410,10 @@ Opencode, and Codex card tests; Kiro must not regress their selection or fallbac
 
 ## Resolved questions
 
-1. Should `evaluate` be accepted? Yes; it is documented and appears in current Kiro
-   files. It is displayed as the weakest effect, with help text explaining the trust
-   classifier dependency.
+1. Should `evaluate` be accepted? Yes for tool-action capabilities; it is documented
+   and appears in current Kiro files. It is displayed as the weakest effect, with help
+   text explaining the trust classifier dependency. `sandbox_network` is restricted to
+   its documented host `allow`/`deny` effects.
 2. Should meta-capabilities be accepted? Yes; `all`, `builtin`, and `filesystem` are
    documented capability values. `sandbox_network` remains a normal capability.
 3. Should `policies` be expanded? No. It is an unclassified top-level setting in this
@@ -443,6 +448,10 @@ Opencode, and Codex card tests; Kiro must not regress their selection or fallbac
 - Local format, analyze, full suite, docs-link, pre-commit, and CI gates passed on the
   implementation head. The final archival commit moved this plan, updated roadmap Phase 4,
   and removed the focused `TO_DO.md` entry.
+- 2026-11-29 follow-up review correction: `sandbox_network` is a host-filter capability,
+  not an ordinary tool-action rule. The adapter now accepts only its documented
+  `allow`/`deny` host effects, the card uses host-specific effect help and precedence
+  wording, and fixtures/docs cover the boundary.
 
 ## Review record
 
@@ -450,6 +459,9 @@ Opencode, and Codex card tests; Kiro must not regress their selection or fallbac
   optional test-hardening nits only, addressed afterward without production changes.
 - 2026-11-28 — IMPLEMENTATION CLEARED: `kilo` / `baidu/ernie-5.5-flash-preview:free`;
   no blocking findings, only defensive-code/convention nits.
+- 2026-11-29 — CHANGES REQUIRED then fixed: `opencode-go` / `hungerg-free` found the
+  `sandbox_network` host-effect help/precedence gap and the misleading all-effects
+  fixture; the sandbox restriction and host-specific help are covered above.
 - 2026-11-26 — CLEARED: `opencode` / `nvidia/moonshotai/kimi-k3.1-pro`, including the
   Sourcery generic Rules-editor mitigation.
 - 2026-11-26 — CLEARED: `kilo` / `baidu/ernie-5.5-flash-preview:free`, including the

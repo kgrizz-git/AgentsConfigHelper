@@ -32,7 +32,9 @@ class KiroPermissionsHelp {
         'This card shows the capability rules stored in this Kiro '
         'permissions.yaml file. Kiro combines them with defaults, built-in '
         'trust rules, policy presets, and other scopes at runtime; this card '
-        'does not compute the effective policy.',
+        'does not compute the effective policy. Tool-action rules use '
+        'deny > ask > allow > evaluate. Sandbox network rules are host filters '
+        'with their own ordering.',
   );
 
   /// Explains the read-only boundary of this card.
@@ -115,8 +117,9 @@ class KiroPermissionsHelp {
     'sandbox_network': KiroPermissionFieldHelp(
       label: 'Sandbox network',
       description:
-          "Stored host rules for Kiro's local command sandbox. This "
-          'capability is not part of the all meta-capability.',
+          "Stored host-filter rules for Kiro's local command sandbox. Only "
+          'allow and deny host effects are documented. This capability is not '
+          'part of the all meta-capability.',
     ),
     'all': KiroPermissionFieldHelp(
       label: 'All capabilities',
@@ -137,21 +140,40 @@ class KiroPermissionsHelp {
   static const _effects = {
     'deny': KiroPermissionFieldHelp(
       label: 'Deny',
-      description: 'Blocks matching actions. Deny outranks every other effect.',
+      description:
+          'For tool actions, blocks matching calls. Deny outranks ask, allow, '
+          'and evaluate.',
     ),
     'ask': KiroPermissionFieldHelp(
       label: 'Ask',
-      description: 'Prompts before matching actions run.',
+      description: 'For tool actions, prompts before matching calls run.',
     ),
     'allow': KiroPermissionFieldHelp(
       label: 'Allow',
-      description: 'Allows matching actions without prompting.',
+      description: 'For tool actions, allows matching calls without prompting.',
     ),
     'evaluate': KiroPermissionFieldHelp(
       label: 'Evaluate',
       description:
-          "Asks Kiro's trust classifier to judge matching actions. Evaluate "
-          'is the weakest effect and requires the classifier.',
+          "For tool actions, asks Kiro's trust classifier to judge matching "
+          'calls. Evaluate is the weakest effect and requires the classifier.',
+    ),
+  };
+
+  static const _sandboxEffects = {
+    'allow': KiroPermissionFieldHelp(
+      label: 'Allow host',
+      description:
+          'Allows sandboxed commands to reach matching hosts. Host filtering '
+          'uses first-match order; keep specific denies before broader '
+          'wildcard allows. Enterprise network denies may take precedence.',
+    ),
+    'deny': KiroPermissionFieldHelp(
+      label: 'Deny host',
+      description:
+          'Blocks sandboxed commands from matching hosts. Host filtering uses '
+          'first-match order; keep specific denies before broader wildcard '
+          'allows. Enterprise network denies may take precedence.',
     ),
   };
 
@@ -167,7 +189,22 @@ class KiroPermissionsHelp {
   }
 
   /// Returns reviewed help for [effect].
-  static KiroPermissionFieldHelp effect(String effect) {
+  ///
+  /// When [capability] is `sandbox_network`, returns host-filter help instead
+  /// of the tool-action effect description.
+  static KiroPermissionFieldHelp effect(
+    String effect, {
+    String? capability,
+  }) {
+    if (capability == 'sandbox_network') {
+      return _sandboxEffects[effect] ??
+          KiroPermissionFieldHelp(
+            label: effect,
+            description:
+                'This is not a documented sandbox_network host effect. Use the '
+                'raw editor to review the stored rule.',
+          );
+    }
     return _effects[effect] ??
         KiroPermissionFieldHelp(
           label: effect,
@@ -333,6 +370,14 @@ class KiroPermissionsAdapter implements PolicyCardAdapter {
       final effect = rule['effect'];
       if (effect is! String || !_effectValues.contains(effect)) {
         return _unsupportedRule(index, 'effect is missing or unknown');
+      }
+      if (capability == 'sandbox_network' &&
+          effect != 'allow' &&
+          effect != 'deny') {
+        return _unsupportedRule(
+          index,
+          'sandbox_network supports only allow and deny host effects',
+        );
       }
 
       final match = _patternList(rule, 'match');

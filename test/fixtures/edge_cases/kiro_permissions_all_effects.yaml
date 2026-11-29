@@ -6,6 +6,8 @@ rules:
     effect: ask
   - capability: filesystem
     effect: allow
-  - capability: sandbox_network
+  - capability: shell
     effect: evaluate
+  - capability: sandbox_network
+    effect: allow
     match: ["api.example.com"]

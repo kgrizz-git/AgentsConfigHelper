@@ -97,11 +97,11 @@ void main() {
       final rules = presentationOf(selection)!.rules;
       expect(
         rules.map((rule) => rule.capability),
-        ['all', 'builtin', 'filesystem', 'sandbox_network'],
+        ['all', 'builtin', 'filesystem', 'shell', 'sandbox_network'],
       );
       expect(
         rules.map((rule) => rule.effect),
-        ['deny', 'ask', 'allow', 'evaluate'],
+        ['deny', 'ask', 'allow', 'evaluate', 'allow'],
       );
     });
 
@@ -143,6 +143,7 @@ void main() {
         'kiro_permissions_scalar_match.yaml',
         'kiro_permissions_non_string_match.yaml',
         'kiro_permissions_unknown_rule_key.yaml',
+        'kiro_permissions_invalid_sandbox_effect.yaml',
       ];
 
       for (final name in malformed) {
