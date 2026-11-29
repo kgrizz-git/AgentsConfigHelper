@@ -164,16 +164,17 @@ class KiroPermissionsHelp {
     'allow': KiroPermissionFieldHelp(
       label: 'Allow host',
       description:
-          'Allows sandboxed commands to reach matching hosts. Host filtering '
-          'uses first-match order; keep specific denies before broader '
-          'wildcard allows. Enterprise network denies may take precedence.',
+          'Allows sandboxed commands to reach matching hosts. Keep specific '
+          'denies before broader wildcard allows for compatibility with '
+          'first-match host filters. Enterprise network denies may take '
+          'precedence.',
     ),
     'deny': KiroPermissionFieldHelp(
       label: 'Deny host',
       description:
-          'Blocks sandboxed commands from matching hosts. Host filtering uses '
-          'first-match order; keep specific denies before broader wildcard '
-          'allows. Enterprise network denies may take precedence.',
+          'Blocks sandboxed commands from matching hosts. Keep specific denies '
+          'before broader wildcard allows for compatibility with first-match '
+          'host filters. Enterprise network denies may take precedence.',
     ),
   };
 

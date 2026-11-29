@@ -72,9 +72,10 @@ Documented capabilities are `fs_read`, `fs_write`, `shell`, `web_fetch`, `web_se
 The meta-capabilities `all`, `builtin`, and `filesystem` are also documented values.
 Tool-action effect priority is `deny > ask > allow > evaluate`; `evaluate` is the
 weakest effect and depends on Kiro's trust classifier. `sandbox_network` is a host
-filter: its `allow`/`deny` rules use first-match host ordering, and enterprise network
-denies may take precedence. The user and workspace files can also contain a top-level
-`policies` list of preset IDs; this slice does not expand or display presets.
+filter: keep its `allow`/`deny` host rules ordered for compatibility with first-match
+filters, and expect enterprise network denies to take precedence. The user and workspace
+files can also contain a top-level `policies` list of preset IDs; this slice does not
+expand or display presets.
 
 The card must describe **stored rules in this file**, not Kiro's effective decision.
 Kiro evaluates rules across user, workspace, agent, session, enterprise, and hardcoded
@@ -415,7 +416,8 @@ Opencode, and Codex card tests; Kiro must not regress their selection or fallbac
    text explaining the trust classifier dependency. `sandbox_network` is restricted to
    its documented host `allow`/`deny` effects.
 2. Should meta-capabilities be accepted? Yes; `all`, `builtin`, and `filesystem` are
-   documented capability values. `sandbox_network` remains a normal capability.
+   documented capability values. `sandbox_network` remains a separate host-filter
+   capability.
 3. Should `policies` be expanded? No. It is an unclassified top-level setting in this
    slice; a valid `rules` list still renders and the card tells the user to inspect raw
    content.
@@ -459,9 +461,10 @@ Opencode, and Codex card tests; Kiro must not regress their selection or fallbac
   optional test-hardening nits only, addressed afterward without production changes.
 - 2026-11-28 — IMPLEMENTATION CLEARED: `kilo` / `baidu/ernie-5.5-flash-preview:free`;
   no blocking findings, only defensive-code/convention nits.
-- 2026-11-29 — CHANGES REQUIRED then fixed: `opencode-go` / `hungerg-free` found the
-  `sandbox_network` host-effect help/precedence gap and the misleading all-effects
-  fixture; the sandbox restriction and host-specific help are covered above.
+- 2026-11-29 — CHANGES REQUIRED, fixed, and re-cleared: `opencode-go` / `hungerg-free`
+  found the `sandbox_network` host-effect help/precedence gap and the misleading
+  all-effects fixture; the sandbox restriction, host-specific help, fixture, and docs
+  changes above resolved it.
 - 2026-11-26 — CLEARED: `opencode` / `nvidia/moonshotai/kimi-k3.1-pro`, including the
   Sourcery generic Rules-editor mitigation.
 - 2026-11-26 — CLEARED: `kilo` / `baidu/ernie-5.5-flash-preview:free`, including the

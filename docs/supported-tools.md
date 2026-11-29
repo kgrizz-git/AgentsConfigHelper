@@ -463,7 +463,7 @@ rules:
 - **Capabilities:** `fs_read`, `fs_write`, `shell`, `web_fetch`, `web_search`, `mcp`, `subagent`, `skill`, `power`, `context`, `diagnostics`, `sandbox_network`
 - **Meta-capabilities:** `all` (every capability except `sandbox_network`), `builtin` (built-in tools), `filesystem` (`fs_read` + `fs_write`)
 - **Effects for tool actions:** `deny`, `ask`, `allow`, `evaluate` (deny > ask > allow > evaluate; `evaluate` is the weakest effect and requires Kiro's trust classifier)
-- **Sandbox network rules:** `sandbox_network` host rules use `allow` and `deny` patterns with separate first-match host filtering. Keep specific denies before broader wildcard allows; matching enterprise network denies may take precedence. The card shows stored host rules, not the effective sandbox policy.
+- **Sandbox network rules:** `sandbox_network` host rules use `allow` and `deny` patterns with separate host filtering. Keep specific denies before broader wildcard allows for compatibility with first-match host filters; matching enterprise network denies may take precedence. The card shows stored host rules, not the effective sandbox policy.
 - **Optional rule fields:** `match` and `exclude` are lists of glob-pattern strings. The card preserves omitted lists separately from explicitly empty lists.
 - **Scopes:** Kiro's hardcoded invariants, enterprise administration, user, workspace, agent, and session. The read-only card covers only the registered user file.
 - **Policy presets:** User and workspace files may list preset IDs under the top-level `policies` key. The card treats `policies` as unclassified content and does not expand presets.
