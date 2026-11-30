@@ -1,6 +1,6 @@
 # Plan: Kiro Permissions Card (roadmap Phase 4, read-only)
 
-Last reviewed: 2026-11-28
+Last reviewed: 2026-11-30
 Date: 2026-11-26
 Author: maintainers
 Status: implemented and archived 2026-11-28 — read-only Kiro permissions card shipped; no write path
@@ -465,6 +465,8 @@ Opencode, and Codex card tests; Kiro must not regress their selection or fallbac
   found the `sandbox_network` host-effect help/precedence gap and the misleading
   all-effects fixture; the sandbox restriction, host-specific help, fixture, and docs
   changes above resolved it.
+- 2026-11-30 — CLEARED: `opencode-go` / `muse-spark-1.3-contributor` full-PR review;
+  no blocking findings. Optional coverage/date nits were applied afterward.
 - 2026-11-26 — CLEARED: `opencode` / `nvidia/moonshotai/kimi-k3.1-pro`, including the
   Sourcery generic Rules-editor mitigation.
 - 2026-11-26 — CLEARED: `kilo` / `baidu/ernie-5.5-flash-preview:free`, including the

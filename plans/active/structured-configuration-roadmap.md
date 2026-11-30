@@ -1,6 +1,6 @@
 # Plan: Structured Configuration Roadmap
 
-Last reviewed: 2026-11-28
+Last reviewed: 2026-11-30
 Date: 2026-08-23
 Author: maintainers
 Status: active — Claude Code and Kiro read-only presentation shipped; structured editing and further schemas remain planned

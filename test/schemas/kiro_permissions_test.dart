@@ -386,16 +386,28 @@ void main() {
     });
 
     test('rejects a non-map rule entry with its one-based index', () {
-      final result = adapter.interpret(
+      final first = adapter.interpret(
         config: config({
           'rules': ['shell'],
         }),
         discoveredConfig: kiroConfig(),
       );
+      final second = adapter.interpret(
+        config: config({
+          'rules': [
+            {'capability': 'shell', 'effect': 'allow'},
+            'shell',
+          ],
+        }),
+        discoveredConfig: kiroConfig(),
+      );
 
-      expect(result.status, PolicyCardStatus.unsupported);
-      expect(result.unsupportedReason, contains('rule 1'));
-      expect(result.unsupportedReason, contains('not a map'));
+      expect(first.status, PolicyCardStatus.unsupported);
+      expect(first.unsupportedReason, contains('rule 1'));
+      expect(first.unsupportedReason, contains('not a map'));
+      expect(second.status, PolicyCardStatus.unsupported);
+      expect(second.unsupportedReason, contains('rule 2'));
+      expect(second.unsupportedReason, contains('not a map'));
     });
 
     test('rejects missing or unknown capabilities and effects', () {
@@ -535,12 +547,38 @@ void main() {
         }),
         discoveredConfig: kiroConfig(),
       );
+      final nullMatch = adapter.interpret(
+        config: config({
+          'rules': [
+            {
+              'capability': 'shell',
+              'effect': 'allow',
+              'match': null,
+            },
+          ],
+        }),
+        discoveredConfig: kiroConfig(),
+      );
+      final nullExclude = adapter.interpret(
+        config: config({
+          'rules': [
+            {
+              'capability': 'shell',
+              'effect': 'allow',
+              'exclude': null,
+            },
+          ],
+        }),
+        discoveredConfig: kiroConfig(),
+      );
 
       for (final selection in [
         scalarMatch,
         nonStringMatch,
         scalarExclude,
         nonStringExclude,
+        nullMatch,
+        nullExclude,
       ]) {
         expect(selection.status, PolicyCardStatus.unsupported);
         expect(selection.unsupportedReason, contains('must be a list'));
@@ -581,6 +619,42 @@ void main() {
       adapter.interpret(config: config(raw), discoveredConfig: kiroConfig());
 
       expect(jsonEncode(raw), before);
+    });
+
+    test('copies and protects rule and presentation lists', () {
+      final match = ['git *'];
+      final exclude = ['git push *'];
+      final rule = KiroPermissionRule(
+        capability: 'shell',
+        effect: 'allow',
+        match: match,
+        exclude: exclude,
+      );
+      final rules = [rule];
+      final presentation = KiroPermissionsPresentation(
+        rules: rules,
+        hasUnclassifiedSettings: false,
+      );
+
+      match.add('npm *');
+      exclude.clear();
+      rules.clear();
+
+      expect(rule.match, ['git *']);
+      expect(rule.exclude, ['git push *']);
+      expect(presentation.rules, [rule]);
+      expect(
+        () => rule.match!.add('npm *'),
+        throwsA(isA<UnsupportedError>()),
+      );
+      expect(
+        () => rule.exclude!.add('npm publish*'),
+        throwsA(isA<UnsupportedError>()),
+      );
+      expect(
+        () => presentation.rules.add(rule),
+        throwsA(isA<UnsupportedError>()),
+      );
     });
 
     test('defaults the generic Rules suppression flag to false', () {
