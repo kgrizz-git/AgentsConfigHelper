@@ -1,0 +1,5 @@
+# Synthetic malformed fixture: sandbox_network docs describe allow/deny host rules.
+rules:
+  - capability: sandbox_network
+    effect: evaluate
+    match: ["api.example.com"]

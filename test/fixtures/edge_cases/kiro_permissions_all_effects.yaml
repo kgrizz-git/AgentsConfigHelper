@@ -1,0 +1,13 @@
+# Synthetic all-effects and meta-capability fixture.
+rules:
+  - capability: all
+    effect: deny
+  - capability: builtin
+    effect: ask
+  - capability: filesystem
+    effect: allow
+  - capability: shell
+    effect: evaluate
+  - capability: sandbox_network
+    effect: allow
+    match: ["api.example.com"]
