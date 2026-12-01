@@ -420,9 +420,12 @@ Before merging the implementation PR, as the final feature-branch commit:
 - 2026-11-30 — PLAN CLEARED: `opencode` / `opencode/seaglass-alpha-free`; no blocking
   findings. `fromPath`, dedupe, glob-testability, golden, roadmap, and version-bump
   clarifications were applied afterward.
-- 2026-11-30 — CHANGES REQUIRED, fixed, re-review pending: `opencode` /
+- 2026-11-30 — CHANGES REQUIRED, fixed, and re-cleared: `opencode` /
   `nvidia/moonshotai/kimi-k3.1-pro` found that the glob test did not exercise the real
   discovery walk, the archival step left a stale status/broken parent link, and the
   `.bak` near-miss expected the wrong `matchPath` outcome. The plan now adds a defaulted
   `DiscoveryService` catalog injection seam, an archival/completion checklist, and a
   `ValidationException` assertion; the synthetic golden rows are named explicitly.
+- 2026-11-30 — FINAL PLAN CLEARED: `opencode` /
+  `nvidia/moonshotai/kimi-k3.1-pro` re-reviewed `2092c0a`; all three blockers closed,
+  no new blocking issues, and no non-blocking nits. Docs-link and diff checks pass.
