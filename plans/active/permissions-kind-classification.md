@@ -4,7 +4,7 @@ Last reviewed: 2026-11-30
 Date: 2026-11-30
 Author: maintainers
 Status: planned — no implementation yet
-Linked issue/PR: n/a (plan branch; implementation PR pending)
+Linked issue/PR: #95 (plan); implementation PR pending
 Parent roadmap: [Structured Configuration Roadmap](structured-configuration-roadmap.md)
 Research: [configuration structured-editing gap](../../docs/research/config-structured-editing-gap.md)
 
