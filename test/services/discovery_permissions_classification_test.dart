@@ -93,6 +93,42 @@ void main() {
       expect(result.items.single.isPermissions, isFalse);
     });
 
+    test('manual matching uses the injected catalog', () async {
+      final manual = await createFile(
+        p.join(project.path, 'permissions', 'manual.json'),
+      );
+      const descriptor = ToolDescriptor(
+        id: ToolId.cursor,
+        displayName: 'Synthetic Cursor',
+        targets: [
+          ConfigTarget(
+            relativePath: 'permissions/*.json',
+            format: ConfigFormat.json,
+            scope: ConfigLocationScope.project,
+            kind: ConfigSourceKind.structuredConfig,
+            isPermissions: true,
+          ),
+        ],
+      );
+
+      final result =
+          await const DiscoveryService(
+            catalog: [descriptor],
+            enableGlobTargets: false,
+          ).discoverConfigs(
+            DiscoveryRequest(
+              normalizedProjectRoots: [project.path],
+              manualPaths: [manual.path],
+              enableClineRulesFallback: false,
+            ),
+          );
+
+      expect(result.items, hasLength(1));
+      expect(result.items.single.fromManual, isTrue);
+      expect(result.items.single.descriptor?.id, ToolId.cursor);
+      expect(result.items.single.isPermissions, isTrue);
+    });
+
     test(
       'glob discovery carries classification from a synthetic catalog',
       () async {

@@ -38,10 +38,11 @@ class DiscoveryService {
   /// Whether catalog targets containing glob patterns may be enumerated.
   final bool enableGlobTargets;
 
-  /// Catalog targets scanned by this service.
+  /// Catalog targets scanned and matched by this service.
   ///
   /// Defaults to [ToolDescriptorRegistry.catalog]. Tests may inject a
-  /// synthetic catalog to exercise target-level propagation, including globs.
+  /// synthetic catalog to exercise target-level propagation, including globs
+  /// and manual matching.
   final List<ToolDescriptor> catalog;
 
   /// Scans the file system for configuration files based on the given
@@ -202,8 +203,9 @@ class DiscoveryService {
     for (final manualPath in request.manualPaths) {
       final normalizedPath = p.normalize(manualPath);
       try {
-        final match = ToolDescriptorRegistry.matchPath(
+        final match = RegistryPathMatching.matchPath(
           normalizedPath,
+          catalog: catalog,
           normalizedHomePath: request.normalizedHomePath,
           normalizedProjectRoots: request.normalizedProjectRoots,
           normalizedCopilotHomePath: effectiveCopilotHome,

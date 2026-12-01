@@ -373,8 +373,9 @@ Completed and archived 2026-12-01 in PR #96. The final feature-branch commit:
   Cursor/Kiro dedicated permission targets; propagated the flag through exact, glob,
   manual, and dedupe discovery; and mapped it to `OverviewKind.permissions` for present
   and absent overview rows.
-- Added a defaulted `DiscoveryService` catalog injection seam so the real glob walk is
-  covered with a synthetic permission target. Added model, catalog, matching, discovery,
+- Added a defaulted `DiscoveryService` catalog injection seam used for scanning, glob,
+  and manual matching, so the real glob walk and manual resolution are covered with a
+  synthetic permission target. Added model, catalog, matching, discovery,
   report/snapshot, staging-fixture, and overview-screen tests.
 - Preserved composite settings files as `config`; no content parsing, policy-card
   changes, or write path was added.
