@@ -100,8 +100,15 @@ Add the same field to:
 
 - `RegistryMatchResult` — populated from the matched catalog target; `false` for the
   unmatched manual fallback.
-- `DiscoveredConfig` — populated by `fromPath`, preserved by `copyWith`, included in
-  equality, and default `false` for existing direct constructors and fixtures.
+- `DiscoveredConfig` — added to the constructor and equality props, default `false` for
+  existing direct constructors and fixtures. `fromPath` gains an explicit
+  `bool isPermissions = false` parameter; it cannot infer this from `descriptor`.
+  `DiscoveryService` forwards `target.isPermissions` for exact/glob entries and
+  `match.isPermissions` for manual entries.
+
+Keep `DiscoveredConfig.id` derived from `kind` + the normalized path; do not add
+`isPermissions` to the id. `RegistryMatchResult` is not `Equatable` and needs no
+equality change.
 
 This is deliberately a catalog metadata flag rather than a new `ConfigSourceKind`:
 
@@ -130,6 +137,18 @@ A catalog invariant test must lock this explicit set so a future target cannot a
 permissions badge accidentally. Adding a new dedicated permission target requires
 updating the catalog and the evidence test together.
 
+Excluded by design, and worth naming in the invariant test comment:
+
+- Kiro workspace `~/.kiro/workspace-roots/<hash>/permissions.yaml` is a documented
+  dedicated permission file but is **not** a registered discovery target. This slice
+  does not add discovery targets; a manually added copy that does not resolve to a
+  catalog target remains `config`.
+- GitHub Copilot `permissions-config.json` is auto-managed application state, not a
+  registered user-editable target.
+- Cursor `cli-config.json` is documented but not registered, and is not a permission
+  file. Cursor `.cursor/settings.json` and Cursor IDE `settings.json` are composite
+  settings and remain `config`.
+
 ### Propagation
 
 1. `ConfigTarget.isPermissions` is the source of truth.
@@ -138,8 +157,12 @@ updating the catalog and the evidence test together.
 4. Manual paths copy it from `RegistryMatchResult`; a path that does not resolve to a
    catalog target stays `false`, even if its basename is `permissions.json`.
 5. `DiscoveredConfig.fromPath`, `copyWith`, equality props, and the discovery dedupe
-   merge preserve it. The dedupe merge ORs the value so catalog evidence upgrades a
-   manual duplicate and is never downgraded.
+   merge preserve it. In `addIfValid`, pass
+   `isPermissions: existing.isPermissions || config.isPermissions`: catalog evidence
+   upgrades a manual duplicate and is never downgraded. The merge still keeps the
+   first-match `kind`, `format`, `descriptor`, and `scope`; that is safe here because
+   catalog discovery runs before manual paths and the permission targets are structured
+   configs.
 6. The report maps `isPermissions == true` to `OverviewKind.permissions`; otherwise it
    retains the existing `ConfigSourceKind` mapping.
 
@@ -163,8 +186,10 @@ OverviewKind _overviewKind(ConfigSourceKind kind, {required bool isPermissions})
 }
 ```
 
-Use it from both `_entryFromDiscovered` and `_absentEntry`. `ConfigOverviewEntry.kind`
-remains the presentation field; no consumer needs a new field.
+Check `isPermissions` first so the explicit catalog signal wins; the registry invariant
+still rejects Markdown/text permission targets. Use the helper from both
+`_entryFromDiscovered` and `_absentEntry`. `ConfigOverviewEntry.kind` remains the
+presentation field; no consumer needs a new field.
 
 ### Deliberate boundaries
 
@@ -178,6 +203,12 @@ remains the presentation field; no consumer needs a new field.
 - Manual paths use catalog evidence only when `RegistryPathMatching.matchPath` resolves
   a catalog target. A user-added copy at an arbitrary path has no per-tool evidence and
   stays `config`; this is intentional rather than a basename heuristic.
+- A manual path that resolves to a catalog permission target can show the report's
+  `permissions` badge without earning a policy card, because the adapters still require
+  `fromCatalog`. That is existing adapter conservatism, not a report bug; keep report
+  classification and card eligibility separate.
+- `DiscoveredConfig.id` stays `kind` + normalized path. The new flag must not destabilize
+  selection identity.
 
 ## Test strategy
 
@@ -196,11 +227,17 @@ remains the presentation field; no consumer needs a new field.
 - `matchPath` returns true for Cursor user/project and Kiro user catalog matches.
 - `matchPath` returns false for the unmatched manual fallback and for near-miss paths
   (wrong directory, wrong basename, `.bak`, nested lookalikes).
-- `DiscoveryService` preserves the flag for exact user/project targets and glob matches.
+- `DiscoveryService` preserves the flag for exact user/project targets.
+- No real permission target currently contains a glob. Exercise glob propagation through
+  a synthetic `RegistryPathMatching.matchPath` catalog target (or an equivalent
+  target-level unit test) and assert existing glob-discovered non-permission entries
+  remain false; do not add a glob permission target just to make the test pass.
 - A manual path that resolves to a catalog target gets the flag; the same basename
   outside a catalog target does not.
 - A duplicate catalog/manual path yields one discovered item with the flag preserved.
 - Existing non-permission discovery results remain false.
+- A manual-only catalog match can show the report badge while the policy card remains
+  unavailable; pin that separation.
 
 ### Report and UI
 
@@ -212,8 +249,12 @@ remains the presentation field; no consumer needs a new field.
 - Markdown and HTML builders emit `**permissions**` and `badge-permissions`
   respectively.
 - The overview screen renders the existing permissions badge for a permission entry.
-- Update the report golden fixture/catalog with one discovered permission target and one
-  absent permission target so present and missing badge behavior are locked in.
+- Extend the synthetic catalog and `found(...)` helper in
+  `test/reports/config_overview_report_test.dart` with one discovered permission row and
+  one absent permission target, then hand-edit both checked-in snapshots
+  (`test/fixtures/config_overview_expected.md` and `.html`); there is no regeneration
+  tool. Keep Cursor's secret warning and the absent row's `expectedMissing` marker; the
+  `badge-permissions` CSS already exists.
 - Run the full suite; the Cursor and Kiro policy-card tests, selection order, and raw
   fallback must be unchanged.
 
@@ -225,10 +266,14 @@ remains the presentation field; no consumer needs a new field.
   catalog match. Do not infer from basename.
 - Update `CHANGELOG.md` with the user-visible overview-report badge fix.
 - Update `CHANGELOG.dev.md` with the catalog field, propagation, and test changes.
+- Bump `VERSION` and `pubspec.yaml` together for the user-visible report behavior
+  (PATCH, per `policies/changelog-conventions.md`), keeping the build number current.
 - Keep the focused `TO_DO.md` entry open, linked to this plan, until implementation,
   validation, review, and changelog follow-through are complete.
-- At implementation completion, record the cross-schema item in the parent roadmap
-  Phase 4 follow-up area without marking any schema complete.
+- At implementation completion, add the cross-schema item under Phase 4's follow-up
+  area in `plans/active/structured-configuration-roadmap.md` (before the
+  validation/completion section). Do not check the Kiro/Devin schema boxes or mark any
+  schema complete.
 - In the final pre-merge implementation commit, remove the focused `TO_DO.md` entry and
   move this plan to `plans/archive/` so archival rides in the implementation PR. Leave
   the parent roadmap active.
@@ -321,4 +366,10 @@ report goldens, discovery provenance tests, and all policy-card tests.
 
 ## Review record
 
-- Pending plan review.
+- 2026-11-30 — PLAN CLEARED: `opencode` / `opencode-go/muse-spark-1.3-contributor`;
+  no blocking findings. Glob-testability, manual-card separation, identity, and exclusion
+  clarifications were applied afterward.
+- 2026-11-30 — PLAN CLEARED: `opencode` / `opencode/seaglass-alpha-free`; no blocking
+  findings. `fromPath`, dedupe, glob-testability, golden, roadmap, and version-bump
+  clarifications were applied afterward.
+- Pending: `opencode` / `nvidia/moonshotai/kimi-k3.1-pro` final plan review.
