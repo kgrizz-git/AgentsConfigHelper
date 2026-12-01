@@ -6,6 +6,12 @@ Internal / developer-facing changes that do not belong in the public
 ## Unreleased
 
 ### Added
+- **Permissions-kind classification plan:** added
+  `plans/active/permissions-kind-classification.md` and its focused `TO_DO.md` entry for
+  the deferred overview-report `permissions` badge. The plan uses catalog-owned
+  dedicated-permission metadata for Cursor/Kiro, propagates it through discovery and the
+  report without content parsing or basename guessing, and covers present, absent,
+  manual, dedupe, and glob paths. Plan-only; no production behavior changed.
 - **Kiro permissions card:** new pure-Dart `KiroPermissionsAdapter` for the
   catalog-discovered user `.kiro/settings/permissions.yaml`, a read-only
   `KiroPermissionsCard`, registry wiring, and adapter/widget/ConfigEditor
