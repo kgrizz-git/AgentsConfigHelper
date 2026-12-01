@@ -19,8 +19,9 @@ Internal / developer-facing changes that do not belong in the public
   injectable catalog used for scanning, glob, and manual matching; and the overview report
   maps the flag to the existing `permissions` badge for present and absent rows.
   Composite settings remain `config`, and unmatched manual copies stay unclassified.
-  Added model, catalog, matching, discovery, report/snapshot, and overview-screen
-  coverage.
+  `DiscoveredConfig.copyWith` clears path-bound classification when the path changes
+  unless a new classification is supplied. Added model, catalog, matching, discovery,
+  report/snapshot, and overview-screen coverage.
 - **Kiro permissions card:** new pure-Dart `KiroPermissionsAdapter` for the
   catalog-discovered user `.kiro/settings/permissions.yaml`, a read-only
   `KiroPermissionsCard`, registry wiring, and adapter/widget/ConfigEditor

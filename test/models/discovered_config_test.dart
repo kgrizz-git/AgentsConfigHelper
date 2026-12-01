@@ -89,5 +89,22 @@ void main() {
         expect(cleared, equals(config));
       },
     );
+
+    test('copyWith clears path-bound permissions on a path change', () {
+      final permissions = buildConfig().copyWith(isPermissions: true);
+
+      final moved = permissions.copyWith(
+        filePath: '/some/other/config.json',
+      );
+      final explicitMoved = permissions.copyWith(
+        filePath: '/some/other/permissions.json',
+        isPermissions: true,
+      );
+
+      expect(moved.isPermissions, isFalse);
+      expect(moved.id, isNot(permissions.id));
+      expect(explicitMoved.isPermissions, isTrue);
+      expect(explicitMoved.id, isNot(permissions.id));
+    });
   });
 }

@@ -378,9 +378,10 @@ Completed and archived 2026-12-01 in PR #96. The final feature-branch commit:
   synthetic permission target. Added model, catalog, matching, discovery,
   report/snapshot, staging-fixture, and overview-screen tests.
 - Preserved composite settings files as `config`; no content parsing, policy-card
-  changes, or write path was added.
+  changes, or write path was added. `DiscoveredConfig.copyWith` clears path-bound
+  classification when the path changes unless a new classification is supplied.
 - Local validation: `dart format --output=none --set-exit-if-changed .`,
-  `flutter analyze --fatal-infos`, `flutter test` (708 tests), docs-link, pre-commit,
+  `flutter analyze --fatal-infos`, `flutter test` (709 tests), docs-link, pre-commit,
   and pre-push hooks passed.
 
 ## Risks and decisions
