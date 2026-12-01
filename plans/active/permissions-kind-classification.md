@@ -1,0 +1,324 @@
+# Plan: Permissions-Kind Classification for the Overview Report
+
+Last reviewed: 2026-11-30
+Date: 2026-11-30
+Author: maintainers
+Status: planned — no implementation yet
+Linked issue/PR: n/a (plan branch; implementation PR pending)
+Parent roadmap: [Structured Configuration Roadmap](structured-configuration-roadmap.md)
+Research: [configuration structured-editing gap](../../docs/research/config-structured-editing-gap.md)
+
+## Outcome
+
+Make the overview report's existing `permissions` badge truthful. Dedicated,
+catalog-known permission files should render as `permissions`; general settings files
+that merely contain a permissions subtree must remain `config`. The classification must
+come from reviewed per-tool catalog evidence, not from a filename or extension guess.
+
+This is a metadata and report-model slice. It reads no file contents, changes no parser,
+adds no policy-card behavior, and does not calculate any tool's effective permissions.
+
+## Why this slice
+
+The report already defines `OverviewKind.permissions` and renders a permissions badge in
+Markdown, HTML, and the in-app overview. Nothing produces that value today:
+
+- `_kindFromSourceKind` maps `ConfigSourceKind.structuredConfig` to `config` and
+  `ConfigSourceKind.instructionDocument` to `rules`.
+- `ConfigTarget`, `RegistryMatchResult`, and `DiscoveredConfig` carry no signal for a
+  dedicated permission file.
+- Therefore Cursor Agent `.cursor/permissions.json` and Kiro
+  `.kiro/settings/permissions.yaml` currently appear as `config`.
+
+This was raised by Greptile on PR #52 and deferred because a correct fix needed
+catalog-owned evidence per tool rather than a basename special case. The Cursor and Kiro
+read-only permission cards now establish which targets are dedicated permission files.
+The deferred item is ready to become a narrow, testable slice.
+
+## Scope
+
+### In scope
+
+- Add one explicit catalog-owned flag for dedicated permission files.
+- Mark only the reviewed dedicated permission targets:
+  - Cursor Agent user `~/.cursor/permissions.json`.
+  - Cursor Agent project `.cursor/permissions.json`.
+  - Kiro user `~/.kiro/settings/permissions.yaml`.
+- Propagate the flag through path matching, discovery, `DiscoveredConfig`, and the
+  overview report model.
+- Classify present and absent catalog rows as `permissions`.
+- Preserve classification through the existing discovery dedupe/provenance merge.
+- Add model, catalog, matching, discovery, report, and screen tests.
+- Update the supported-tools detection note, both changelogs, the focused `TO_DO.md`
+  entry, and the parent roadmap record at implementation time.
+
+### Out of scope
+
+- Parsing file contents to discover permissions, or inspecting permission subtrees.
+- Classifying composite settings files as permissions just because they contain a
+  `permissions` key (for example Claude settings, Codex `config.toml`, Opencode config,
+  Devin config, Antigravity settings, or Kilo config).
+- Computing effective policy, precedence, or tool behavior.
+- New cards, card changes, editing, or write paths.
+- New discovery targets or new tool support.
+- Filename, extension, directory-name, or basename guessing for manual files.
+- New overview UI, badge styling, filters, sorting, or export formats. The existing
+  `permissions` badge and CSS are reused unchanged.
+- Generalizing to other semantic roles such as MCP or secrets; this slice adds only the
+  missing `permissions` signal.
+
+## Current-state baseline (2026-11-30)
+
+- `OverviewKind` has `config`, `permissions`, `rules`, and `other`; only `config` and
+  `rules` are produced.
+- `lib/models/tool_descriptor.dart` defines `ConfigTarget` with `relativePath`, `format`,
+  `scope`, `kind`, `platform`, and `optional`. It has no permission-file metadata.
+- `lib/catalog/registry_path_matching.dart` returns a `RegistryMatchResult` with
+  `scope`, `format`, `sourceLabel`, `kind`, and `descriptor`, but no permission signal.
+- `lib/models/discovered_config.dart` carries `kind` and `format`; its `fromPath`,
+  `copyWith`, and equality props do not include permission classification.
+- `lib/services/discovery_service.dart` builds exact, glob, and manual entries from
+  catalog targets/matches and merges duplicate provenance.
+- `lib/reports/config_overview_report.dart` derives `OverviewKind` from
+  `ConfigSourceKind` for both present discovered entries and absent catalog targets.
+- The catalog contains exactly the following dedicated permission targets:
+  - Cursor Agent user `.cursor/permissions.json` (JSONC).
+  - Cursor Agent project `.cursor/permissions.json` (JSONC).
+  - Kiro user `.kiro/settings/permissions.yaml` (YAML).
+- Other registered targets are general configuration or instruction sources even when
+  their contents include a permissions section.
+
+## Design
+
+### Catalog-owned signal
+
+Add `bool isPermissions` to `ConfigTarget`, defaulting to `false`. It is true **only**
+for a target that is itself a dedicated permissions file, as evidenced by the owning
+tool's documentation and the existing read-only card review.
+
+Add the same field to:
+
+- `RegistryMatchResult` — populated from the matched catalog target; `false` for the
+  unmatched manual fallback.
+- `DiscoveredConfig` — populated by `fromPath`, preserved by `copyWith`, included in
+  equality, and default `false` for existing direct constructors and fixtures.
+
+This is deliberately a catalog metadata flag rather than a new `ConfigSourceKind`:
+
+- `ConfigSourceKind` answers whether the source is a structured config or an instruction
+  document, and schema adapters use it for eligibility. Permission files are still
+  structured configs and must continue to reach their existing cards.
+- The report needs one additional semantic fact that is independent of parser/source
+  kind. A narrow flag matches the existing `optional` catalog-metadata style and avoids
+  changing parser or adapter behavior.
+- If a future target needs another semantic role, generalize the metadata then; do not
+  add a second boolean silently.
+
+The flag is per-tool evidence: only the catalog target definition can set it. It is not
+inferred from a filename, directory, or file content.
+
+### Catalog matrix
+
+| Tool | Target | `isPermissions` | Evidence |
+| --- | --- | --- | --- |
+| Cursor Agent | user `.cursor/permissions.json` | `true` | Cursor permissions reference; read-only card |
+| Cursor Agent | project `.cursor/permissions.json` | `true` | Cursor permissions reference; read-only card |
+| Kiro | user `.kiro/settings/permissions.yaml` | `true` | Kiro permissions reference; read-only card |
+| All other current targets | — | `false` | General config, settings, or instruction source |
+
+A catalog invariant test must lock this explicit set so a future target cannot acquire a
+permissions badge accidentally. Adding a new dedicated permission target requires
+updating the catalog and the evidence test together.
+
+### Propagation
+
+1. `ConfigTarget.isPermissions` is the source of truth.
+2. Exact user/project discovery copies it into `DiscoveredConfig`.
+3. Glob discovery copies it from the target into each matched `DiscoveredConfig`.
+4. Manual paths copy it from `RegistryMatchResult`; a path that does not resolve to a
+   catalog target stays `false`, even if its basename is `permissions.json`.
+5. `DiscoveredConfig.fromPath`, `copyWith`, equality props, and the discovery dedupe
+   merge preserve it. The dedupe merge ORs the value so catalog evidence upgrades a
+   manual duplicate and is never downgraded.
+6. The report maps `isPermissions == true` to `OverviewKind.permissions`; otherwise it
+   retains the existing `ConfigSourceKind` mapping.
+
+The report must classify both present and absent catalog rows:
+
+- present discovered row: use `DiscoveredConfig.isPermissions`;
+- absent target row: use `ConfigTarget.isPermissions`;
+- manual row: use the matched `DiscoveredConfig.isPermissions`;
+- descriptor-less manual row: remains `config`/`rules` by source kind.
+
+No content is read to classify a row. A missing file can still be correctly labeled
+because its catalog target declares the role.
+
+### Report mapping
+
+Keep `_kindFromSourceKind` as the fallback. Add one small helper equivalent to:
+
+```dart
+OverviewKind _overviewKind(ConfigSourceKind kind, {required bool isPermissions}) {
+  return isPermissions ? OverviewKind.permissions : _kindFromSourceKind(kind);
+}
+```
+
+Use it from both `_entryFromDiscovered` and `_absentEntry`. `ConfigOverviewEntry.kind`
+remains the presentation field; no consumer needs a new field.
+
+### Deliberate boundaries
+
+- A settings file with a `permissions` subtree is not a permission file. Claude
+  `settings.json`, Codex `config.toml`, Opencode `opencode.json`, Devin `config.json`,
+  Antigravity `settings.json`, and Kilo config stay `config`.
+- The report still lists metadata only; it does not parse the permission file or show
+  values.
+- The policy cards remain authoritative for displaying stored permission content. This
+  plan only fixes the file-kind badge.
+- Manual paths use catalog evidence only when `RegistryPathMatching.matchPath` resolves
+  a catalog target. A user-added copy at an arbitrary path has no per-tool evidence and
+  stays `config`; this is intentional rather than a basename heuristic.
+
+## Test strategy
+
+### Model and catalog
+
+- `ConfigTarget` default is false and equality includes the flag.
+- `DiscoveredConfig.fromPath` defaults false, accepts true, `copyWith` preserves or
+  updates it, and equality distinguishes it.
+- Catalog test asserts the exact three targets with `isPermissions == true` and that
+  every other target is false.
+- Registry invariant test permits structured formats for permission targets and rejects
+  Markdown/text permission targets.
+
+### Matching and discovery
+
+- `matchPath` returns true for Cursor user/project and Kiro user catalog matches.
+- `matchPath` returns false for the unmatched manual fallback and for near-miss paths
+  (wrong directory, wrong basename, `.bak`, nested lookalikes).
+- `DiscoveryService` preserves the flag for exact user/project targets and glob matches.
+- A manual path that resolves to a catalog target gets the flag; the same basename
+  outside a catalog target does not.
+- A duplicate catalog/manual path yields one discovered item with the flag preserved.
+- Existing non-permission discovery results remain false.
+
+### Report and UI
+
+- `buildOverviewModel` labels present Cursor/Kiro permission rows `permissions`.
+- An absent dedicated permission target is labeled `permissions` and still retains its
+  existing missing/optional relevance marker.
+- Composite settings files with permissions subtrees remain `config`.
+- A descriptor-less manual `permissions.json` path remains `config` when unmatched.
+- Markdown and HTML builders emit `**permissions**` and `badge-permissions`
+  respectively.
+- The overview screen renders the existing permissions badge for a permission entry.
+- Update the report golden fixture/catalog with one discovered permission target and one
+  absent permission target so present and missing badge behavior are locked in.
+- Run the full suite; the Cursor and Kiro policy-card tests, selection order, and raw
+  fallback must be unchanged.
+
+## Docs and metadata
+
+- Add a short note under **Detection and Registry** in `docs/supported-tools.md`:
+  dedicated permission files are identified by catalog evidence; composite settings
+  files that contain a permissions subtree remain `config`; manual paths require a
+  catalog match. Do not infer from basename.
+- Update `CHANGELOG.md` with the user-visible overview-report badge fix.
+- Update `CHANGELOG.dev.md` with the catalog field, propagation, and test changes.
+- Keep the focused `TO_DO.md` entry open, linked to this plan, until implementation,
+  validation, review, and changelog follow-through are complete.
+- At implementation completion, record the cross-schema item in the parent roadmap
+  Phase 4 follow-up area without marking any schema complete.
+- In the final pre-merge implementation commit, remove the focused `TO_DO.md` entry and
+  move this plan to `plans/archive/` so archival rides in the implementation PR. Leave
+  the parent roadmap active.
+
+## Validation and gates
+
+Every implementation change must pass:
+
+```bash
+dart format --output=none --set-exit-if-changed .
+flutter analyze --fatal-infos
+flutter test
+python3 ci/scripts/check_doc_links.py --internal-only --catalog-strict
+```
+
+No analyzer, lint, or check suppressions. The full test suite includes the existing
+report goldens, discovery provenance tests, and all policy-card tests.
+
+## Acceptance criteria
+
+- [ ] Exactly Cursor Agent's user and project `.cursor/permissions.json` targets and
+      Kiro's user `.kiro/settings/permissions.yaml` target are marked as dedicated
+      permission files in the catalog.
+- [ ] The flag is propagated through `RegistryMatchResult`, discovery, and
+      `DiscoveredConfig`, including exact, glob, manual, dedupe, `copyWith`, and equality
+      paths.
+- [ ] Present and absent catalog rows for those targets render the existing
+      `permissions` badge; their formats, scopes, paths, secret warnings, and relevance
+      markers are unchanged.
+- [ ] Composite settings files with a permissions subtree remain `config`, and an
+      unmatched manual `permissions.json`-named file does not become `permissions`.
+- [ ] No file contents are read, no policy card behavior changes, and no write path is
+      added.
+- [ ] Model, catalog, matching, discovery, report, golden, and screen tests pass.
+- [ ] Docs, changelogs, roadmap follow-up, and `TO_DO.md` are updated.
+- [ ] Format, analyze, full tests, docs-link, and CI are green; the plan has been cleared
+      by the requested reviewers.
+
+## Implementation steps
+
+1. Re-check the current catalog targets and Cursor/Kiro primary documentation; record
+   any drift before coding.
+2. Add the catalog metadata and model propagation with unit tests.
+3. Update the report mapping and add present/absent/manual/composite regression tests.
+4. Update the report golden fixture and overview-screen coverage.
+5. Update docs, both changelogs, the parent roadmap follow-up, and `TO_DO.md`.
+6. Run the complete validation gates and open the implementation PR.
+7. After validation, review, and follow-through, make the final pre-merge commit that
+   removes the focused `TO_DO.md` entry and archives this plan. Do not archive on
+   `main` after merge.
+
+## Risks and decisions
+
+- **Composite files.** The main classification risk is marking a settings file as a
+  permission file just because it contains a permissions key. The catalog flag avoids
+  that; tests keep Claude, Codex, Opencode, Devin, Antigravity, and Kilo rows as
+  `config`.
+- **Manual paths.** Matching by basename would misclassify arbitrary copies. Manual
+  paths therefore receive the flag only from a resolved catalog target; unmatched
+  copies remain `config`.
+- **Dedupe.** Discovery merges provenance for a path discovered both from the catalog
+  and manually. The merge must not downgrade catalog evidence; test one duplicate path.
+- **Source-kind conflation.** Do not add a `permissions` value to `ConfigSourceKind` for
+  this slice. Permission files remain structured configs for parser and card
+  eligibility; this is report metadata only.
+- **No content access.** The report must not open permission files. Classification is
+  metadata and works for absent paths.
+- **Catalog drift.** The invariant test is the guard against a future target silently
+  acquiring or losing a permission badge.
+
+## Resolved questions
+
+1. **Which files are permissions?** Only dedicated permission files with reviewed
+   catalog targets: Cursor user/project `permissions.json` and Kiro user
+   `permissions.yaml`.
+2. **Should Claude/Codex/Opencode/Devin/Antigravity/Kilo settings be permissions?** No.
+   They are general configuration files containing a permissions section; the whole
+   file is still `config`.
+3. **Should absent permission targets show the badge?** Yes. The catalog target declares
+   the file role, so a missing Cursor/Kiro permission file is still a missing
+   permissions file.
+4. **Should a manually added path with the same basename be permissions?** Only when
+   `matchPath` resolves it to a catalog target. Otherwise it remains `config`.
+5. **Should this use a new `ConfigSourceKind` value?** No. Keep parser/card eligibility
+   behavior stable and carry an orthogonal catalog flag.
+6. **Should the report parse the file or use a policy adapter?** No. The report has no
+   parsed content, must classify absent files, and must remain metadata-only.
+7. **Should this change badge styling or filtering?** No. The existing `permissions`
+   badge and styles are reused; this fixes classification only.
+
+## Review record
+
+- Pending plan review.

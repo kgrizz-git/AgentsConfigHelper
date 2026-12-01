@@ -120,14 +120,14 @@ The durable sequence and architecture decisions are in the
       [docs/research/config-structured-editing-gap.md](docs/research/config-structured-editing-gap.md)
       and [implementation roadmap](plans/active/structured-configuration-roadmap.md).)
 
-- [ ] **Permissions-kind classification for the overview report:** the report
-      model has an `OverviewKind.permissions` badge but nothing produces it —
+- [ ] **Permissions-kind classification for the overview report:** active plan:
+      [permissions-kind classification](plans/active/permissions-kind-classification.md).
+      The report model has an `OverviewKind.permissions` badge but nothing produces it —
       known permission files (Cursor `.cursor/permissions.json`, Kiro
-      `permissions.yaml`) currently render as `config`. Classifying them needs
-      a new signal plumbed through `ConfigTarget` → match results →
-      `DiscoveredConfig` with per-tool evidence (not basename guessing), so it
-      belongs to the schema-adapter work above, not a label tweak. Raised by
-      Greptile on PR #52; deferred as requiring catalog evidence per tool.
+      `permissions.yaml`) currently render as `config`. The plan adds one catalog-owned
+      signal and propagates it through `ConfigTarget`, match results, and
+      `DiscoveredConfig` with per-tool evidence (not basename guessing). Raised by
+      Greptile on PR #52; unblocked 2026-11-30 by the Cursor and Kiro permission cards.
 
       Serialization-fidelity disclosure is shipped (Phases 1-4, merged 2026-09-07):
       persistent notices, fail-closed JSONC/YAML fallback with explicit rewrite consent,
