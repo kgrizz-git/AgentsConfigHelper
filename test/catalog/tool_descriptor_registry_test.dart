@@ -576,5 +576,75 @@ void main() {
         isFalse,
       );
     });
+
+    test('marks only dedicated permission targets', () {
+      final marked = <String>[
+        for (final descriptor in ToolDescriptorRegistry.catalog)
+          for (final target in descriptor.targets)
+            if (target.isPermissions)
+              [
+                descriptor.id.name,
+                target.scope.name,
+                target.relativePath,
+              ].join(':'),
+      ];
+
+      expect(
+        marked,
+        unorderedEquals([
+          'cursor:user:.cursor/permissions.json',
+          'cursor:project:.cursor/permissions.json',
+          'kiro:user:.kiro/settings/permissions.yaml',
+        ]),
+      );
+
+      for (final descriptor in ToolDescriptorRegistry.catalog) {
+        for (final target in descriptor.targets) {
+          if (!target.isPermissions) continue;
+          expect(target.kind, ConfigSourceKind.structuredConfig);
+          expect(
+            target.format,
+            isNot(anyOf(ConfigFormat.markdown, ConfigFormat.text)),
+          );
+        }
+      }
+    });
+
+    test('matchPath carries permission evidence from catalog targets', () {
+      const homePath = 'home_test';
+      const projectRoot = 'home_test/project';
+
+      final cursorUser = ToolDescriptorRegistry.matchPath(
+        p.normalize(p.join(homePath, '.cursor/permissions.json')),
+        normalizedHomePath: homePath,
+      );
+      expect(cursorUser.isPermissions, isTrue);
+
+      final cursorProject = ToolDescriptorRegistry.matchPath(
+        p.normalize(p.join(projectRoot, '.cursor/permissions.json')),
+        normalizedProjectRoots: [projectRoot],
+      );
+      expect(cursorProject.isPermissions, isTrue);
+
+      final kiroUser = ToolDescriptorRegistry.matchPath(
+        p.normalize(p.join(homePath, '.kiro/settings/permissions.yaml')),
+        normalizedHomePath: homePath,
+      );
+      expect(kiroUser.isPermissions, isTrue);
+
+      final unmatched = ToolDescriptorRegistry.matchPath(
+        p.normalize(p.join(homePath, 'manual/permissions.json')),
+        normalizedHomePath: homePath,
+      );
+      expect(unmatched.isPermissions, isFalse);
+
+      expect(
+        () => ToolDescriptorRegistry.matchPath(
+          p.normalize(p.join(homePath, '.cursor/permissions.json.bak')),
+          normalizedHomePath: homePath,
+        ),
+        throwsA(isA<ValidationException>()),
+      );
+    });
   });
 }

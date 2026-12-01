@@ -32,6 +32,37 @@ void main() {
       }
     });
 
+    test('dedicated permission targets are explicit and structured', () {
+      final marked = <String>[];
+      for (final descriptor in ToolDescriptorRegistry.catalog) {
+        for (final target in descriptor.targets) {
+          if (!target.isPermissions) continue;
+          marked.add(
+            '${descriptor.id.name}:${target.scope.name}:${target.relativePath}',
+          );
+          expect(
+            target.kind,
+            ConfigSourceKind.structuredConfig,
+            reason: '${descriptor.id.name} ${target.relativePath}',
+          );
+          expect(
+            target.format,
+            isNot(anyOf(ConfigFormat.markdown, ConfigFormat.text)),
+            reason: '${descriptor.id.name} ${target.relativePath}',
+          );
+        }
+      }
+
+      expect(
+        marked,
+        unorderedEquals([
+          'cursor:user:.cursor/permissions.json',
+          'cursor:project:.cursor/permissions.json',
+          'kiro:user:.kiro/settings/permissions.yaml',
+        ]),
+      );
+    });
+
     test('no duplicate (relativePath, scope, kind) targets', () {
       final seen = <String, ToolId>{};
       final allowedDuplicates = {

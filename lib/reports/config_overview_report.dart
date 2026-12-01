@@ -139,6 +139,13 @@ OverviewKind _kindFromSourceKind(ConfigSourceKind kind) {
   }
 }
 
+OverviewKind _overviewKind(
+  ConfigSourceKind kind, {
+  required bool isPermissions,
+}) {
+  return isPermissions ? OverviewKind.permissions : _kindFromSourceKind(kind);
+}
+
 String kindLabel(OverviewKind kind) {
   return kind.name;
 }
@@ -271,7 +278,7 @@ ConfigOverviewEntry _entryFromDiscovered(
       root,
       copilotHome,
     ),
-    kind: _kindFromSourceKind(item.kind),
+    kind: _overviewKind(item.kind, isPermissions: item.isPermissions),
     format: item.format,
     scope: item.scope,
     secretBearing: _isSecretBearing(tool?.id, item.filePath),
@@ -299,7 +306,7 @@ ConfigOverviewEntry _absentEntry(
       root,
       copilotHome,
     ),
-    kind: _kindFromSourceKind(target.kind),
+    kind: _overviewKind(target.kind, isPermissions: target.isPermissions),
     format: target.format,
     scope: target.scope,
     secretBearing: _isSecretBearing(tool.id, expectedPath),

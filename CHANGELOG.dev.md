@@ -12,6 +12,13 @@ Internal / developer-facing changes that do not belong in the public
   dedicated-permission metadata for Cursor/Kiro, propagates it through discovery and the
   report without content parsing or basename guessing, and covers present, absent,
   manual, dedupe, and glob paths. Plan-only; no production behavior changed.
+- **Permissions-kind classification:** `ConfigTarget`, `RegistryMatchResult`, and
+  `DiscoveredConfig` now carry catalog-owned `isPermissions` metadata for the three
+  dedicated Cursor/Kiro permission targets; `DiscoveryService` accepts a defaulted
+  injectable catalog so the real glob path can be tested; and the overview report maps
+  the flag to the existing `permissions` badge for present and absent rows. Composite
+  settings remain `config`, and unmatched manual copies stay unclassified. Added model,
+  catalog, matching, discovery, report/snapshot, and overview-screen coverage.
 - **Kiro permissions card:** new pure-Dart `KiroPermissionsAdapter` for the
   catalog-discovered user `.kiro/settings/permissions.yaml`, a read-only
   `KiroPermissionsCard`, registry wiring, and adapter/widget/ConfigEditor

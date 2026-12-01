@@ -166,12 +166,14 @@ class ToolDescriptorRegistry {
           format: ConfigFormat.jsonc,
           scope: ConfigLocationScope.user,
           kind: ConfigSourceKind.structuredConfig,
+          isPermissions: true,
         ),
         ConfigTarget(
           relativePath: '.cursor/permissions.json',
           format: ConfigFormat.jsonc,
           scope: ConfigLocationScope.project,
           kind: ConfigSourceKind.structuredConfig,
+          isPermissions: true,
         ),
         ConfigTarget(
           relativePath: '.cursorrules',
@@ -202,6 +204,7 @@ class ToolDescriptorRegistry {
           format: ConfigFormat.yaml,
           scope: ConfigLocationScope.user,
           kind: ConfigSourceKind.structuredConfig,
+          isPermissions: true,
         ),
         ConfigTarget(
           relativePath: '.kiro/steering/*.md',

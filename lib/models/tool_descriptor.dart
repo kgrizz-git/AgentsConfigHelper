@@ -110,6 +110,7 @@ class ConfigTarget extends Equatable {
     required this.kind,
     this.platform = ConfigPlatform.any,
     this.optional = false,
+    this.isPermissions = false,
   });
 
   /// The expected relative path, such as `.claude/settings.json`.
@@ -135,6 +136,15 @@ class ConfigTarget extends Equatable {
   /// healthy install may legitimately lack. Defaults to `false`.
   final bool optional;
 
+  /// Whether this target is itself a dedicated permissions file.
+  ///
+  /// True only for reviewed catalog targets such as Cursor Agent
+  /// `.cursor/permissions.json` and Kiro
+  /// `.kiro/settings/permissions.yaml`. General settings files that merely
+  /// contain a permissions subtree remain `false`. This is catalog evidence,
+  /// not a basename or content inference.
+  final bool isPermissions;
+
   @override
   List<Object?> get props => [
     relativePath,
@@ -143,6 +153,7 @@ class ConfigTarget extends Equatable {
     kind,
     platform,
     optional,
+    isPermissions,
   ];
 }
 

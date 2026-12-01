@@ -12,6 +12,7 @@ class RegistryMatchResult {
     required this.sourceLabel,
     required this.kind,
     this.descriptor,
+    this.isPermissions = false,
   });
 
   /// The matched tool descriptor, or null if this is an unknown manual file.
@@ -28,6 +29,11 @@ class RegistryMatchResult {
 
   /// The kind of the specific [ConfigTarget] that matched.
   final ConfigSourceKind kind;
+
+  /// Whether the matched catalog target is a dedicated permissions file.
+  ///
+  /// Always false for the unmatched manual fallback.
+  final bool isPermissions;
 }
 
 /// Exception thrown when a file extension is unsupported.
@@ -160,6 +166,7 @@ class RegistryPathMatching {
               format: target.format,
               sourceLabel: descriptor.displayName,
               kind: target.kind,
+              isPermissions: target.isPermissions,
             );
           }
         } else if (target.scope == ConfigLocationScope.project) {
@@ -174,6 +181,7 @@ class RegistryPathMatching {
                 format: target.format,
                 sourceLabel: descriptor.displayName,
                 kind: target.kind,
+                isPermissions: target.isPermissions,
               );
             }
           }

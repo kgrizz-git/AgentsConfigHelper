@@ -1005,6 +1005,17 @@ In Phase 1, only exact parser-supported structured config files are automaticall
 - **YAML**
 - **TOML**
 
+### Permission-file classification
+
+The overview report labels a file `permissions` only when its registered catalog target
+is itself a dedicated permissions file: Cursor Agent user/project
+`.cursor/permissions.json` and Kiro user `.kiro/settings/permissions.yaml`. General
+settings files that contain a permissions subtree (for example Claude
+`settings.json`, Codex `config.toml`, Opencode config, Devin `config.json`,
+Antigravity settings, or Kilo config) remain `config`. A manually added path gets the
+classification only when it resolves to a catalog target; the report never infers it
+from a basename or file contents.
+
 ### Deferred Sources
 
 Raw editing of these sources is available via the raw-text editor. What remains deferred is their **structured parsing and validation**: Markdown rules, system prompts, glob-matched directories, and instruction sources (like `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `.mdc` files) now appear in sidebar discovery, but are not parsed as structured data.

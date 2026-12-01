@@ -16,6 +16,7 @@ class DiscoveredConfig extends Equatable {
     required this.sourceLabel,
     this.fromCatalog = false,
     this.fromManual = false,
+    this.isPermissions = false,
   });
 
   /// Factory that automatically derives the [id] from the normalized
@@ -29,6 +30,7 @@ class DiscoveredConfig extends Equatable {
     ToolDescriptor? descriptor,
     bool fromCatalog = false,
     bool fromManual = false,
+    bool isPermissions = false,
   }) {
     final normalizedPath = p.normalize(filePath);
     return DiscoveredConfig(
@@ -41,6 +43,7 @@ class DiscoveredConfig extends Equatable {
       sourceLabel: sourceLabel,
       fromCatalog: fromCatalog,
       fromManual: fromManual,
+      isPermissions: isPermissions,
     );
   }
 
@@ -74,6 +77,13 @@ class DiscoveredConfig extends Equatable {
   /// True if this source was explicitly added manually by the user.
   final bool fromManual;
 
+  /// Whether catalog evidence identifies this file as a dedicated permissions
+  /// file.
+  ///
+  /// False for general settings files that contain a permissions subtree and
+  /// for manual paths that do not resolve to a catalog target.
+  final bool isPermissions;
+
   /// True if this source was explicitly added manually by the user.
   /// Derived from [fromManual] for backward compatibility.
   bool get isManual => fromManual;
@@ -89,6 +99,7 @@ class DiscoveredConfig extends Equatable {
     String? sourceLabel,
     bool? fromCatalog,
     bool? fromManual,
+    bool? isPermissions,
   }) {
     final nextKind = kind ?? this.kind;
     final nextFilePath = filePath != null
@@ -111,6 +122,7 @@ class DiscoveredConfig extends Equatable {
       sourceLabel: sourceLabel ?? this.sourceLabel,
       fromCatalog: fromCatalog ?? this.fromCatalog,
       fromManual: fromManual ?? this.fromManual,
+      isPermissions: isPermissions ?? this.isPermissions,
     );
   }
 
@@ -125,5 +137,6 @@ class DiscoveredConfig extends Equatable {
     sourceLabel,
     fromCatalog,
     fromManual,
+    isPermissions,
   ];
 }

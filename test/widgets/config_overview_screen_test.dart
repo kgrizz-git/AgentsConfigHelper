@@ -15,6 +15,7 @@ import 'package:agents_config_helper/state/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
 class _StubDiscoveryService extends DiscoveryService {
   new(this._result);
@@ -424,5 +425,44 @@ void main() {
     expect(content, contains('Audit view'));
     expect(content, contains('.config/Cursor/User/settings.json'));
     expect(content, contains('other OS'));
+  });
+
+  testWidgets('renders the existing permissions badge', (tester) async {
+    final home = Directory.systemTemp.createTempSync('ach_overview_perm');
+    addTearDown(() {
+      if (home.existsSync()) home.deleteSync(recursive: true);
+    });
+    final filePath = p.join(
+      home.path,
+      '.kiro',
+      'settings',
+      'permissions.yaml',
+    );
+
+    await _pumpScreen(
+      tester,
+      homeDirectoryResolver: () => home.path,
+      discovery: DiscoveryResult(
+        items: [
+          DiscoveredConfig(
+            id: 'structuredConfig:$filePath',
+            filePath: filePath,
+            descriptor: const ToolDescriptor(
+              id: ToolId.kiro,
+              displayName: 'Kiro',
+              targets: [],
+            ),
+            scope: ConfigLocationScope.user,
+            kind: ConfigSourceKind.structuredConfig,
+            format: ConfigFormat.yaml,
+            sourceLabel: 'Kiro',
+            fromCatalog: true,
+            isPermissions: true,
+          ),
+        ],
+      ),
+    );
+
+    expect(find.text('permissions'), findsWidgets);
   });
 }

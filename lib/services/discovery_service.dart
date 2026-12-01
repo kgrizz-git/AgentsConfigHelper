@@ -23,6 +23,7 @@ class DiscoveryService {
     this.maxGlobEntitiesVisited = 5000,
     this.fileOperations = const LocalFileOperations(),
     this.enableGlobTargets = true,
+    this.catalog = ToolDescriptorRegistry.catalog,
   });
 
   /// Maximum matching entries retained per glob target.
@@ -36,6 +37,12 @@ class DiscoveryService {
 
   /// Whether catalog targets containing glob patterns may be enumerated.
   final bool enableGlobTargets;
+
+  /// Catalog targets scanned by this service.
+  ///
+  /// Defaults to [ToolDescriptorRegistry.catalog]. Tests may inject a
+  /// synthetic catalog to exercise target-level propagation, including globs.
+  final List<ToolDescriptor> catalog;
 
   /// Scans the file system for configuration files based on the given
   /// [request].
@@ -92,6 +99,7 @@ class DiscoveryService {
         items[idx] = existing.copyWith(
           fromCatalog: existing.fromCatalog || config.fromCatalog,
           fromManual: existing.fromManual || config.fromManual,
+          isPermissions: existing.isPermissions || config.isPermissions,
         );
         return false;
       }
@@ -143,6 +151,7 @@ class DiscoveryService {
           sourceLabel: descriptor.displayName,
           descriptor: descriptor,
           fromCatalog: true,
+          isPermissions: target.isPermissions,
         );
         await addIfValid(config);
       } else {
@@ -172,7 +181,7 @@ class DiscoveryService {
 
     // 2. Project targets
     for (final root in request.normalizedProjectRoots) {
-      for (final descriptor in ToolDescriptorRegistry.catalog) {
+      for (final descriptor in catalog) {
         for (final target in descriptor.targets) {
           if (target.scope == ConfigLocationScope.project) {
             final expectedPattern = p.normalize(
@@ -209,6 +218,7 @@ class DiscoveryService {
           sourceLabel: match.sourceLabel,
           descriptor: match.descriptor,
           fromManual: true,
+          isPermissions: match.isPermissions,
         );
 
         await addIfValid(config);
@@ -314,6 +324,7 @@ class DiscoveryService {
               sourceLabel: descriptor.displayName,
               descriptor: descriptor,
               fromCatalog: true,
+              isPermissions: target.isPermissions,
             );
             await addIfValid(config);
           }
@@ -371,7 +382,7 @@ class DiscoveryService {
     final copilotHome = normalizedCopilotHomePath;
     if (home == null && copilotHome == null) return;
 
-    for (final descriptor in ToolDescriptorRegistry.catalog) {
+    for (final descriptor in catalog) {
       for (final target in descriptor.targets) {
         if (target.scope != ConfigLocationScope.user) continue;
         if (home == null &&

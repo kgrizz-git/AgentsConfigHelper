@@ -75,6 +75,11 @@ uses [Semantic Versioning](https://semver.org/).
 - UI typeface is now Manrope (code and paths stay JetBrains Mono).
 
 ### Fixed
+- **Overview permissions badge.** Dedicated Cursor Agent `.cursor/permissions.json`
+  and Kiro `.kiro/settings/permissions.yaml` files now show the `permissions` badge
+  in the overview report instead of `config`. General settings files that contain a
+  permissions section remain `config`, and manually added copies are not inferred by
+  filename.
 - **Descriptor-based POSIX saves.** On macOS and Linux, config saves apply the
   destination mode directly on the open temporary file, closing the path-based
   mode window. The parent directory is fsynced after the atomic replace on a

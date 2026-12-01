@@ -45,6 +45,10 @@ void main() {
           fixture('workspace/AGENTS.md'),
         ]),
       );
+      final kiro = result.items.firstWhere(
+        (item) => item.filePath == fixture('.kiro/settings/permissions.yaml'),
+      );
+      expect(kiro.isPermissions, isTrue);
     },
   );
 
