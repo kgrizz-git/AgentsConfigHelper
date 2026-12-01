@@ -48,6 +48,9 @@ The deferred item is ready to become a narrow, testable slice.
   overview report model.
 - Classify present and absent catalog rows as `permissions`.
 - Preserve classification through the existing discovery dedupe/provenance merge.
+- Add a defaulted catalog-injection seam to `DiscoveryService` so the actual glob
+  construction path can be tested with a synthetic permission target; production
+  behavior continues to use the static registry catalog.
 - Add model, catalog, matching, discovery, report, and screen tests.
 - Update the supported-tools detection note, both changelogs, the focused `TO_DO.md`
   entry, and the parent roadmap record at implementation time.
@@ -78,7 +81,9 @@ The deferred item is ready to become a narrow, testable slice.
 - `lib/models/discovered_config.dart` carries `kind` and `format`; its `fromPath`,
   `copyWith`, and equality props do not include permission classification.
 - `lib/services/discovery_service.dart` builds exact, glob, and manual entries from
-  catalog targets/matches and merges duplicate provenance.
+  catalog targets/matches and merges duplicate provenance. It reads
+  `ToolDescriptorRegistry.catalog` directly, so tests cannot currently exercise a
+  synthetic glob permission target through the real discovery walk.
 - `lib/reports/config_overview_report.dart` derives `OverviewKind` from
   `ConfigSourceKind` for both present discovered entries and absent catalog targets.
 - The catalog contains exactly the following dedicated permission targets:
@@ -176,6 +181,16 @@ The report must classify both present and absent catalog rows:
 No content is read to classify a row. A missing file can still be correctly labeled
 because its catalog target declares the role.
 
+### Testability seam
+
+`DiscoveryService` currently reads the static registry in both its user-target and
+project-target loops. Add a defaulted `List<ToolDescriptor> catalog` (or equivalent
+injected catalog) parameter that defaults to `ToolDescriptorRegistry.catalog`, and use
+that field in both loops. Production callers and test-root behavior keep the same
+catalog; tests can inject one synthetic glob permission target to drive
+`_enumerateGlobTarget` through the real discovery walk. Do not add a production glob
+target merely to make the test possible.
+
 ### Report mapping
 
 Keep `_kindFromSourceKind` as the fallback. Add one small helper equivalent to:
@@ -225,13 +240,16 @@ presentation field; no consumer needs a new field.
 ### Matching and discovery
 
 - `matchPath` returns true for Cursor user/project and Kiro user catalog matches.
-- `matchPath` returns false for the unmatched manual fallback and for near-miss paths
-  (wrong directory, wrong basename, `.bak`, nested lookalikes).
+- `matchPath` returns false for the unmatched manual fallback and for
+  supported-extension near-miss paths (wrong directory, wrong basename, nested
+  lookalikes). An unsupported-extension near miss such as `.cursor/permissions.json.bak`
+  throws `ValidationException`; assert that exception rather than expecting a false
+  result.
 - `DiscoveryService` preserves the flag for exact user/project targets.
-- No real permission target currently contains a glob. Exercise glob propagation through
-  a synthetic `RegistryPathMatching.matchPath` catalog target (or an equivalent
-  target-level unit test) and assert existing glob-discovered non-permission entries
-  remain false; do not add a glob permission target just to make the test pass.
+- Exercise the real glob construction path by injecting a synthetic catalog containing a
+  glob target marked `isPermissions: true`, running `DiscoveryService` against a temporary
+  project tree, and asserting the matched item carries the flag. Also assert existing
+  glob-discovered non-permission entries remain false.
 - A manual path that resolves to a catalog target gets the flag; the same basename
   outside a catalog target does not.
 - A duplicate catalog/manual path yields one discovered item with the flag preserved.
@@ -250,11 +268,14 @@ presentation field; no consumer needs a new field.
   respectively.
 - The overview screen renders the existing permissions badge for a permission entry.
 - Extend the synthetic catalog and `found(...)` helper in
-  `test/reports/config_overview_report_test.dart` with one discovered permission row and
-  one absent permission target, then hand-edit both checked-in snapshots
-  (`test/fixtures/config_overview_expected.md` and `.html`); there is no regeneration
-  tool. Keep Cursor's secret warning and the absent row's `expectedMissing` marker; the
-  `badge-permissions` CSS already exists.
+  `test/reports/config_overview_report_test.dart` with a present Kiro user
+  `.kiro/settings/permissions.yaml` row and an absent Cursor user
+  `.cursor/permissions.json` target. Cursor is already configured by its discovered rule,
+  so the absent row stays `expectedMissing` and secret-bearing; avoid an absent Cursor
+  project target because it fans out per project root, and avoid an absent Kiro target
+  because it would be `notConfigured` without another Kiro discovery. Hand-edit both
+  checked-in snapshots (`test/fixtures/config_overview_expected.md` and `.html`); there
+  is no regeneration tool. The `badge-permissions` CSS already exists.
 - Run the full suite; the Cursor and Kiro policy-card tests, selection order, and raw
   fallback must be unchanged.
 
@@ -274,9 +295,8 @@ presentation field; no consumer needs a new field.
   area in `plans/active/structured-configuration-roadmap.md` (before the
   validation/completion section). Do not check the Kiro/Devin schema boxes or mark any
   schema complete.
-- In the final pre-merge implementation commit, remove the focused `TO_DO.md` entry and
-  move this plan to `plans/archive/` so archival rides in the implementation PR. Leave
-  the parent roadmap active.
+- Completion and archival follow the checklist below; the final archival commit must not
+  leave a stale plan status or a link that only resolves from `plans/active/`.
 
 ## Validation and gates
 
@@ -300,6 +320,8 @@ report goldens, discovery provenance tests, and all policy-card tests.
 - [ ] The flag is propagated through `RegistryMatchResult`, discovery, and
       `DiscoveredConfig`, including exact, glob, manual, dedupe, `copyWith`, and equality
       paths.
+- [ ] Glob propagation is exercised through the real `DiscoveryService` walk using an
+      injected synthetic catalog, not only through path matching.
 - [ ] Present and absent catalog rows for those targets render the existing
       `permissions` badge; their formats, scopes, paths, secret warnings, and relevance
       markers are unchanged.
@@ -308,7 +330,11 @@ report goldens, discovery provenance tests, and all policy-card tests.
 - [ ] No file contents are read, no policy card behavior changes, and no write path is
       added.
 - [ ] Model, catalog, matching, discovery, report, golden, and screen tests pass.
-- [ ] Docs, changelogs, roadmap follow-up, and `TO_DO.md` are updated.
+- [ ] Docs, changelogs, roadmap follow-up, `VERSION`, `pubspec.yaml`, and `TO_DO.md` are
+      updated.
+- [ ] The final archival commit updates the plan status and parent link, links the
+      roadmap item to the archived plan, removes the focused `TO_DO.md` entry, and
+      re-runs the docs-link gate after the move.
 - [ ] Format, analyze, full tests, docs-link, and CI are green; the plan has been cleared
       by the requested reviewers.
 
@@ -316,14 +342,33 @@ report goldens, discovery provenance tests, and all policy-card tests.
 
 1. Re-check the current catalog targets and Cursor/Kiro primary documentation; record
    any drift before coding.
-2. Add the catalog metadata and model propagation with unit tests.
-3. Update the report mapping and add present/absent/manual/composite regression tests.
+2. Add the catalog metadata, the defaulted `DiscoveryService` catalog injection seam,
+   and model propagation with unit tests.
+3. Update the report mapping and add present/absent/manual/composite regression tests,
+   including a real glob-discovery test through the injected catalog.
 4. Update the report golden fixture and overview-screen coverage.
-5. Update docs, both changelogs, the parent roadmap follow-up, and `TO_DO.md`.
+5. Update docs, both changelogs, the parent roadmap follow-up, `VERSION`, `pubspec.yaml`,
+   and `TO_DO.md`.
 6. Run the complete validation gates and open the implementation PR.
-7. After validation, review, and follow-through, make the final pre-merge commit that
-   removes the focused `TO_DO.md` entry and archives this plan. Do not archive on
-   `main` after merge.
+7. After validation, review, and follow-through, complete the archival checklist below
+   in the final pre-merge commit. Do not archive on `main` after merge.
+
+## Completion and archival
+
+Before merging the implementation PR, as the final feature-branch commit:
+
+- Record implementation evidence and review clearances in this plan, update
+  `Last reviewed`, `Linked issue/PR`, `Status` to implemented/archived with the date, and
+  change the `Parent roadmap` link to
+  `../active/structured-configuration-roadmap.md` for the plan's archived location.
+- Add the cross-schema roadmap item under Phase 4's follow-up area, linking the archived
+  plan at `../archive/permissions-kind-classification.md` after the move; do not check
+  any schema completion box.
+- Remove the focused `TO_DO.md` entry and move this plan from `plans/active/` to
+  `plans/archive/`.
+- Re-run `python3 ci/scripts/check_doc_links.py --internal-only --catalog-strict` after
+  the move, plus the normal gates, so the archival commit itself is checked.
+- Keep the parent roadmap active. Do not archive this plan directly on `main`.
 
 ## Risks and decisions
 
@@ -343,6 +388,9 @@ report goldens, discovery provenance tests, and all policy-card tests.
   metadata and works for absent paths.
 - **Catalog drift.** The invariant test is the guard against a future target silently
   acquiring or losing a permission badge.
+- **Catalog injection.** The new `DiscoveryService` parameter must default to
+  `ToolDescriptorRegistry.catalog` and preserve production/test-root behavior; it exists
+  so the real glob walk can be tested with a synthetic permission target.
 
 ## Resolved questions
 
@@ -372,4 +420,9 @@ report goldens, discovery provenance tests, and all policy-card tests.
 - 2026-11-30 — PLAN CLEARED: `opencode` / `opencode/seaglass-alpha-free`; no blocking
   findings. `fromPath`, dedupe, glob-testability, golden, roadmap, and version-bump
   clarifications were applied afterward.
-- Pending: `opencode` / `nvidia/moonshotai/kimi-k3.1-pro` final plan review.
+- 2026-11-30 — CHANGES REQUIRED, fixed, re-review pending: `opencode` /
+  `nvidia/moonshotai/kimi-k3.1-pro` found that the glob test did not exercise the real
+  discovery walk, the archival step left a stale status/broken parent link, and the
+  `.bak` near-miss expected the wrong `matchPath` outcome. The plan now adds a defaulted
+  `DiscoveryService` catalog injection seam, an archival/completion checklist, and a
+  `ValidationException` assertion; the synthetic golden rows are named explicitly.
