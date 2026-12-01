@@ -380,7 +380,7 @@ Completed and archived 2026-12-01 in PR #96. The final feature-branch commit:
 - Preserved composite settings files as `config`; no content parsing, policy-card
   changes, or write path was added.
 - Local validation: `dart format --output=none --set-exit-if-changed .`,
-  `flutter analyze --fatal-infos`, `flutter test` (707 tests), docs-link, pre-commit,
+  `flutter analyze --fatal-infos`, `flutter test` (708 tests), docs-link, pre-commit,
   and pre-push hooks passed.
 
 ## Risks and decisions

@@ -93,6 +93,48 @@ void main() {
       expect(result.items.single.isPermissions, isFalse);
     });
 
+    test('dedupe upgrades permission evidence', () async {
+      await createFile(p.join(home.path, '.cursor', 'permissions.json'));
+      const base = ToolDescriptor(
+        id: ToolId.cursor,
+        displayName: 'Synthetic Cursor',
+        targets: [
+          ConfigTarget(
+            relativePath: '.cursor/permissions.json',
+            format: ConfigFormat.jsonc,
+            scope: ConfigLocationScope.user,
+            kind: ConfigSourceKind.structuredConfig,
+          ),
+        ],
+      );
+      const marked = ToolDescriptor(
+        id: ToolId.cursor,
+        displayName: 'Synthetic Cursor Permissions',
+        targets: [
+          ConfigTarget(
+            relativePath: '.cursor/permissions.json',
+            format: ConfigFormat.jsonc,
+            scope: ConfigLocationScope.user,
+            kind: ConfigSourceKind.structuredConfig,
+            isPermissions: true,
+          ),
+        ],
+      );
+
+      final result =
+          await const DiscoveryService(
+            catalog: [base, marked],
+          ).discoverConfigs(
+            DiscoveryRequest(
+              normalizedHomePath: home.path,
+              enableClineRulesFallback: false,
+            ),
+          );
+
+      expect(result.items, hasLength(1));
+      expect(result.items.single.isPermissions, isTrue);
+    });
+
     test('manual matching uses the injected catalog', () async {
       final manual = await createFile(
         p.join(project.path, 'permissions', 'manual.json'),
