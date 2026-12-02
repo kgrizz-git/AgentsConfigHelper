@@ -72,8 +72,8 @@ preferences.
 - Unit tests for the pure label helper and extracted root matcher.
 - Widget tests for the sidebar display, including distinct roots and unchanged
   user-scope/manual behavior.
-- A CI change if needed so the new path-sensitive helper test also runs on
-  Windows, as described under Validation and gates.
+- A CI change to add the new path-sensitive helper test file to the Windows job, as
+  described under Validation and gates.
 - Updating the focused `TO_DO.md` entry to link this plan and to retain the alias
   follow-up as separate deferred work.
 
@@ -114,6 +114,9 @@ regression guard; the report must not change behavior. This avoids two divergent
 longest-match implementations.
 
 The helpers must not perform file I/O, mutate inputs, or depend on Riverpod/Flutter.
+`mostSpecificProjectRootFor` accepts raw roots and normalizes them internally, which is
+idempotent. The overview report currently passes already-normalized roots, so replacing
+`_findProjectRoot` does not move the report’s normalization boundary.
 
 Rules:
 
@@ -134,10 +137,12 @@ Rules:
    - if the root has no useful final segment, such as `/`, use the normalized root
      string as the fallback label, even if that renders as `/`;
    - if two or more labels are still identical, progressively prepend one more parent
-     segment, e.g. `src/app` then `alpha/src/app`, until every label is unique;
-   - if even the full normalized root string collides after deduplication, use the
-     normalized root string for that colliding group; identical normalized roots are
-     deduplicated before labels are built.
+     segment, e.g. `src/app` then `alpha/src/app`, until every label is unique or the
+     full normalized root is reached; escalation terminates at the full normalized root;
+   - deduplicate identical normalized roots before labeling.
+   Display segments must be joined with a canonical `/` separator, independent of host
+   path style, so `alpha/src/app` is the same label on POSIX and Windows. Root-fallback
+   strings remain host-normalized path strings.
    For example, `/x/alpha/src/app` and `/y/beta/src/app` become
    `alpha/src/app` and `beta/src/app`, not `src/app`.
 5. Prefix the root label to the existing `sourceLabel` with an em dash:
@@ -240,8 +245,8 @@ Add `test/widgets/main_shell_project_labels_test.dart`:
 - The existing nested-root overview test remains the regression guard for report root
   matching.
 - No changes are expected to `DiscoveredConfig`, discovery matching,
-  `DiscoveryPreferences`, `ConfigService`, overview reports, or policy cards beyond the
-  display-only helper.
+  `DiscoveryPreferences`, `ConfigService`, or policy cards beyond the display-only
+  helper and the behavior-preserving report matcher extraction.
 
 ## Docs and metadata
 
@@ -282,22 +287,15 @@ flutter pub run dart_code_linter:metrics analyze lib --set-exit-on-violation-lev
 python3 ci/scripts/check_doc_links.py --internal-only --catalog-strict
 ```
 
-The implementation must also satisfy CI’s coverage floor:
-
-```bash
-flutter pub run dart_code_linter:metrics analyze lib --set-exit-on-violation-level=warning
-```
-
-CI enforces a minimum 80% coverage floor when running `flutter test --coverage`; the new
-pure helper must be fully covered by `test/services/project_root_labels_test.dart`.
+CI enforces a minimum 80% coverage floor when running `flutter test --coverage` and
+checking `coverage/lcov.info`; the new pure helper must be fully covered by
+`test/services/project_root_labels_test.dart`.
 
 The full `flutter test` suite runs on `ubuntu-latest` in CI. The Windows job currently
 runs only `test/services/file_operations_atomic_windows_test.dart`. Because
-`package:path` is platform-sensitive, the implementation PR must add the new helper test
-file to the Windows step if Windows path-style coverage is required, or explicitly state
-that Windows behavior relies on host-style reasoning plus the existing Windows-specific
-step. The preferred choice is to add the new test file to Windows so the same assertions
-run with Windows path semantics.
+`package:path` is platform-sensitive, the implementation PR must add
+`test/services/project_root_labels_test.dart` to the Windows job so the helper assertions
+run with Windows path semantics; this is required, not optional.
 
 No analyzer/lint/check suppressions. The plan-only branch only needs diff checks,
 markdownlint/pre-commit, and docs-link coverage as applicable.
@@ -330,8 +328,7 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
    a behavior-preserving extraction.
 5. Wire `MainShell` to the sidebar label helper and add widget tests that source roots
    from preferences.
-6. Add the new helper test file to the Windows CI step if Windows path coverage is
-   required.
+6. Add the new helper test file to the Windows CI step.
 7. Update docs/changelogs/version and `TO_DO.md`.
 8. Run the full validation gates and open the implementation PR.
 9. In the final pre-merge implementation commit, move the plan to `plans/archive/`,
@@ -352,7 +349,7 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
 - **Cross-platform paths.** Use existing `package:path` semantics and run the new helper
   tests on Windows through CI; do not add a new path abstraction or custom Windows
   behavior. The full suite itself remains Linux-hosted, so Windows coverage is an
-  explicit CI decision, not an implicit side effect.
+  explicit required CI step, not an implicit side effect.
 - **macOS case-folding.** Project-root deduplication only folds case on Windows, so two
   spellings of one directory on case-insensitive macOS storage can remain distinct and
   produce near-identical labels. That is pre-existing discovery behavior and is out of
@@ -383,4 +380,11 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
 
 ## Review record
 
-- Pending plan review of the blocker-fix revision.
+- 2026-12-02 — CHANGES REQUIRED, fixed, and re-cleared: `opencode` /
+  `opencode-go/deepseek-v4.1-flash` initially found widget-test root sourcing, duplicate
+  label escalation, shared matcher extraction, validation-gate/cross-platform, and
+  changelog/archival blockers. The fix pass at `971caa4` was re-cleared with no blocking
+  findings.
+- 2026-12-02 — CHANGES REQUIRED, fixed, and re-cleared: `kilo` /
+  `kilo/baidu/ernie-5.5-flash-preview:free` initially found the cross-platform coverage
+  contradiction. The fix pass at `971caa4` was re-cleared with no blocking findings.
