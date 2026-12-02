@@ -88,11 +88,17 @@ The durable sequence and architecture decisions are in the
 
 ### Project workspace labels
 
-- [ ] Make project-scope sidebar entries distinguish their root
-      (for example, `workspace — AGENTS.md`) instead of repeating only the tool/file name.
-      Then consider user-editable project aliases stored in discovery preferences; preserve the
-      canonical path for matching, handle duplicate names clearly, and add migration/widget
-      coverage before exposing rename controls.
+- [ ] **Project workspace root labels:** active plan:
+      [project workspace labels](plans/active/project-workspace-labels.md).
+      Make project-scope sidebar entries distinguish their root
+      (for example, `workspace-a — Cursor Agent`) instead of repeating only the tool/file
+      name. This is a display-only slice: no alias persistence, rename controls, discovery
+      matching changes, or `DiscoveredConfig.id` changes.
+
+- [ ] **Project workspace root aliases (follow-up):** after root labels are shipped,
+      consider user-editable project aliases stored in discovery preferences. Preserve the
+      canonical path for matching and discovery identity, handle duplicate names clearly,
+      and add migration/widget coverage before exposing rename controls.
 
 ### Safe exploratory testing
 
