@@ -11,10 +11,9 @@ Tracking: [TO_DO.md — Project workspace labels](../../TO_DO.md#project-workspa
 
 Make project-scope sidebar entries identify which registered project root produced
 them, so multiple roots no longer repeat indistinguishable tool/file labels. A
-project-scoped entry such as Cursor Agent should render as
-`workspace-a — Cursor Agent` rather than only `Cursor Agent`, while its full path and
-file identity remain unchanged. Aliases, renaming, and preference persistence are
-future follow-ups, not this slice.
+project-scoped entry should render its root label on a separate line above the existing
+tool/file label, while its full path and file identity remain unchanged. Aliases,
+renaming, and preference persistence are future follow-ups, not this slice.
 
 ## Why this slice
 
@@ -60,8 +59,10 @@ preferences.
 
 ### In scope
 
-- A deterministic, pure-Dart helper that produces a sidebar title for a
+- A deterministic, pure-Dart label model that produces a sidebar display label for a
   `DiscoveredConfig`.
+- An optional `SidebarItem` root-label slot so root and tool labels render as separate
+  lines at narrow sidebar widths.
 - A pure-shared project-root matcher used by both the sidebar label helper and the
   overview report’s existing nested-root logic, extracted without behavior change.
 - A root-derived prefix for project-scope entries only, for example
@@ -96,22 +97,29 @@ Add small pure-Dart helpers, for example in
 `lib/services/project_root_labels.dart`:
 
 ```dart
-String? mostSpecificProjectRootFor({
-  required String absolutePath,
-  required List<String> projectRoots,
-});
+class SidebarLabel {
+  const SidebarLabel({this.rootLabel, required this.title});
 
-String sidebarTitleFor({
+  /// Null for entries that are not project-root attributed.
+  final String? rootLabel;
+
+  /// The existing tool/file label to render under the root label.
+  final String title;
+}
+
+SidebarLabel sidebarLabelFor({
   required DiscoveredConfig item,
   required List<String> projectRoots,
 });
 ```
 
-`mostSpecificProjectRootFor` must be used by `sidebarTitleFor` and must replace the
-private `_findProjectRoot` matcher in `lib/reports/config_overview_report.dart` as a
-behavior-preserving extraction. The existing nested-root report test remains the
-regression guard; the report must not change behavior. This avoids two divergent
-longest-match implementations.
+`sidebarLabelFor` must not concatenate the root and tool label into one ellipsized
+string. It returns the root derivation and tool label separately so `SidebarItem` can
+render them as separate lines. `mostSpecificProjectRootFor` remains the shared matcher
+and must replace the private `_findProjectRoot` matcher in
+`lib/reports/config_overview_report.dart` as a behavior-preserving extraction. The
+existing nested-root report test remains the regression guard; the report must not
+change behavior. This avoids two divergent longest-match implementations.
 
 The helpers must not perform file I/O, mutate inputs, or depend on Riverpod/Flutter.
 `mostSpecificProjectRootFor` accepts raw roots and normalizes them internally, which is
@@ -145,19 +153,47 @@ Rules:
    strings remain host-normalized path strings.
    For example, `/x/alpha/src/app` and `/y/beta/src/app` become
    `alpha/src/app` and `beta/src/app`, not `src/app`.
-5. Prefix the root label to the existing `sourceLabel` with an em dash:
-   `workspace-a — Cursor Agent`.
+5. Return a `SidebarLabel` whose `rootLabel` is the derived unique root label and whose
+   `title` is `item.sourceLabel`. Do not concatenate them into one string.
 6. If a project-scope item has no containing registered root, return
-   `item.sourceLabel` unchanged. Do not infer a project root from the file path.
+   `SidebarLabel(rootLabel: null, title: item.sourceLabel)`. Do not infer a project
+   root from the file path.
+
+### SidebarItem narrow-width strategy
+
+`SidebarItem` must gain an optional root/title-prefix slot, for example
+`titlePrefix`, rendered as a separate line above `title`. This is required so a long
+root label cannot hide the tool/file label and cannot truncate two distinct roots to the
+same visible string.
+
+Rules:
+
+- The root label line must wrap rather than silently end-ellipsize whenever it does not
+  fit the sidebar width. It may use a bounded number of lines if necessary, but the
+  minimum-width widget test must prove distinct root labels are not collapsed to the
+  same visible text.
+- The tool/file label (`title`) remains its own line below the root label and may use
+  normal ellipsization independently.
+- The full canonical `configItem.filePath` remains the `subtitle`.
+- If the product later wants a full-text hover/semantics affordance, expose the complete
+  root label, tool label, and path there; this plan only requires visible distinction at
+  the minimum width.
 
 ### MainShell wiring
 
-In the sidebar item builder, compute the title through the helper:
+In the sidebar item builder, compute the display label through the helper:
 
 ```dart
-final title = sidebarTitleFor(
+final label = sidebarLabelFor(
   item: configItem,
   projectRoots: result.projectRoots,
+);
+
+return SidebarItem(
+  titlePrefix: label.rootLabel,
+  title: label.title,
+  subtitle: configItem.filePath,
+  // ...
 );
 ```
 
@@ -190,8 +226,8 @@ This plan ships root labels only and keeps aliases as durable `TO_DO.md` follow-
 
 Add `test/services/project_root_labels_test.dart`:
 
-- `mostSpecificProjectRootFor` and `sidebarTitleFor` cases:
-  - a single project root labels the item as `workspace-a — <sourceLabel>`;
+- `mostSpecificProjectRootFor` and `sidebarLabelFor` cases:
+  - a single project root returns `SidebarLabel(rootLabel: 'workspace-a', title: '<sourceLabel>')`;
   - nested roots choose the most specific root, with the outer root listed first to
     prove longest-match rather than list order;
   - duplicate final segments disambiguate with progressively prepended parent segments,
@@ -228,15 +264,16 @@ Add `test/widgets/main_shell_project_labels_test.dart`:
   store pattern from `test/widget_test.dart` rather than relying on a fake
   `DiscoveryResult` with roots.
 - Stub the discovery service to return two same-tool project-scope configs under those
-  roots and assert distinct sidebar titles render.
+  roots and assert both full root labels render as distinct `titlePrefix` lines while
+  both tool/file labels remain visible.
 - Assert a user-scope config does not render a root prefix.
 - Assert a manual-scope/non-catalog config does not render a root prefix.
 - Assert selecting a row still loads by `DiscoveredConfig.id` and the full canonical
   path remains rendered.
-- At the sidebar’s concrete minimum width, assert the row mounts with the title and
-  subtitle present and does not throw a layout overflow. The implementation must not
-  claim the long title always fits; `SidebarItem` ellipsizes text, so the real
-  regression risk is truncation of the tool label at narrow width.
+- At the sidebar’s concrete minimum width, assert that distinct root labels are not
+  collapsed into the same visible text and the tool/file label is not hidden by the
+  root label. Assert the layout does not throw an overflow. The implementation must not
+  rely on a single ellipsized title containing both the root and tool label.
 
 ### Regression coverage
 
@@ -246,7 +283,8 @@ Add `test/widgets/main_shell_project_labels_test.dart`:
   matching.
 - No changes are expected to `DiscoveredConfig`, discovery matching,
   `DiscoveryPreferences`, `ConfigService`, or policy cards beyond the display-only
-  helper and the behavior-preserving report matcher extraction.
+  helper, the optional `SidebarItem` root-label slot, and the behavior-preserving report
+  matcher extraction.
 
 ## Docs and metadata
 
@@ -303,8 +341,10 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
 ## Acceptance criteria
 
 - [ ] The plan is reviewed and cleared.
-- [ ] Project-scope sidebar entries show a project-root prefix; user-scope and
-      manual-scope/non-catalog entries do not gain one.
+- [ ] Project-scope sidebar entries show a project-root label above the tool/file label;
+      user-scope and manual-scope/non-catalog entries do not gain one.
+- [ ] At the minimum sidebar width, distinct root labels do not collapse to the same
+      visible text and the tool/file label remains visible.
 - [ ] The most specific containing root is selected for nested roots.
 - [ ] Duplicate root labels disambiguate by escalating parent segments, not merely one
       parent segment.
@@ -326,8 +366,8 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
 3. Add the pure root matcher and label helper with unit tests.
 4. Replace the overview report’s private nested-root matcher with the shared helper as
    a behavior-preserving extraction.
-5. Wire `MainShell` to the sidebar label helper and add widget tests that source roots
-   from preferences.
+5. Wire `MainShell` and `SidebarItem` to the sidebar label helper with a separate
+   root-label line, and add widget tests that source roots from preferences.
 6. Add the new helper test file to the Windows CI step.
 7. Update docs/changelogs/version and `TO_DO.md`.
 8. Run the full validation gates and open the implementation PR.
@@ -342,6 +382,10 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
 - **Ambiguous basenames.** Roots with the same final segment, and roots whose one-parent
   context still collides, must not render identically. Escalating parent segments with a
   normalized-root fallback is required.
+- **Narrow-width truncation.** A single ellipsized title cannot preserve both distinct
+  root labels and the tool label. Root and tool labels must render separately, and the
+  root label must wrap enough to preserve visible distinction at the sidebar’s minimum
+  width.
 - **Nested roots.** Longest-match semantics are required to avoid attributing a nested
   project file to an outer root.
 - **Duplicate matcher drift.** The sidebar helper must use the same longest-match
