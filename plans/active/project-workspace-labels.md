@@ -65,8 +65,8 @@ preferences.
   lines at narrow sidebar widths.
 - A pure-shared project-root matcher used by both the sidebar label helper and the
   overview report’s existing nested-root logic, extracted without behavior change.
-- A root-derived prefix for project-scope entries only, for example
-  `workspace-a — Cursor Agent`.
+- A root-derived separate line for project-scope entries only, for example
+  `workspace-a` above `Cursor Agent`.
 - Correct selection of the most specific containing project root, including nested
   roots.
 - Human-readable duplicate root label disambiguation with escalating parent segments.
@@ -412,8 +412,9 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
 
 ## Resolved questions
 
-1. **Where should the root label go?** In the sidebar title prefix, not the subtitle.
-   The tool label is the repeated ambiguity; the canonical path remains the subtitle.
+1. **Where should the root label go?** On its own line above the tool/file label, not
+   concatenated into the title and not in the subtitle. The tool label is the repeated
+   ambiguity; the canonical path remains the subtitle.
 2. **Should aliases be included?** No. Root labels are the bounded display slice;
    aliases remain a separate follow-up with persistence and migration requirements.
 3. **Should project roots be inferred for unmatched manual paths?** No. Manual-scope
