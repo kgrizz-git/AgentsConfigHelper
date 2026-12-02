@@ -4,7 +4,7 @@ Last reviewed: 2026-12-02
 Date: 2026-12-02
 Author: maintainers
 Status: planned — no implementation yet
-Linked issue/PR: n/a (plan branch; implementation PR pending)
+Linked issue/PR: #97 (plan); implementation PR pending
 Tracking: [TO_DO.md — Project workspace labels](../../TO_DO.md#project-workspace-labels)
 
 ## Outcome
@@ -442,3 +442,10 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
 - 2026-12-02 — PLAN CLEARED: `opencode` /
   `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` reviewed the current plan-only PR; no
   blocking findings. Its naming nit was applied afterward.
+- 2026-12-02 — PLAN CLEARED: `kilo` /
+  `kilo/baidu/ernie-5.5-flash-preview:free` re-reviewed the current plan-only PR; no
+  blocking findings.
+- 2026-12-02 — CHANGES REQUIRED, fixed, and re-cleared: `cursor` /
+  `cursor/composer-2.5` found remaining combined-title wording in the plan and focused
+  `TO_DO.md` entry. The separate-line wording fixes in `584681f` were re-cleared with no
+  blocking findings.
