@@ -48,11 +48,11 @@ preferences.
   `test/reports/config_overview_report_test.dart:572-625`.
 - The overview report also already renders project-scope display paths as
   `<root-basename>/<relative-path>` in `_displayPath`
-  (`lib/reports/config_overview_report.dart:205-223`). The sidebar’s proposed
-  `<root-label> — <tool-label>` convention is intentionally different and is a compact
-  sidebar affordance, not a replacement for the report’s display path; unifying them is
-  out of scope.
-- Project-scope identity is unaffected by any proposed display prefix:
+  (`lib/reports/config_overview_report.dart:205-223`). The sidebar’s proposed separate
+  `<root-label>` line above `<tool-label>` convention is intentionally different and is
+  a compact sidebar affordance, not a replacement for the report’s display path;
+  unifying them is out of scope.
+- Project-scope identity is unaffected by any proposed display label:
   `DiscoveredConfig.id` remains `kind:normalizedPath`.
 
 ## Scope
