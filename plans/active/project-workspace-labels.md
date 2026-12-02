@@ -41,7 +41,18 @@ preferences.
 - `DiscoveryPreferencesStore` already normalizes and deduplicates project roots and
   stores them as canonical path strings. Matching behavior depends on those canonical
   paths.
-- There is no existing pure helper for a sidebar label and no alias/rename API.
+- There is no existing sidebar label helper and no alias/rename API.
+- The overview report already contains the exact “most specific root wins” matching logic
+  in `lib/reports/config_overview_report.dart`: `_findProjectRoot`
+  (`lib/reports/config_overview_report.dart:239-250`) chooses the longest containing
+  root so nested files are not attributed to an outer root. Existing coverage lives at
+  `test/reports/config_overview_report_test.dart:572-625`.
+- The overview report also already renders project-scope display paths as
+  `<root-basename>/<relative-path>` in `_displayPath`
+  (`lib/reports/config_overview_report.dart:205-223`). The sidebar’s proposed
+  `<root-label> — <tool-label>` convention is intentionally different and is a compact
+  sidebar affordance, not a replacement for the report’s display path; unifying them is
+  out of scope.
 - Project-scope identity is unaffected by any proposed display prefix:
   `DiscoveredConfig.id` remains `kind:normalizedPath`.
 
@@ -51,15 +62,18 @@ preferences.
 
 - A deterministic, pure-Dart helper that produces a sidebar title for a
   `DiscoveredConfig`.
+- A pure-shared project-root matcher used by both the sidebar label helper and the
+  overview report’s existing nested-root logic, extracted without behavior change.
 - A root-derived prefix for project-scope entries only, for example
   `workspace-a — Cursor Agent`.
 - Correct selection of the most specific containing project root, including nested
   roots.
-- Human-readable duplicate root basename disambiguation, for example
-  `alpha/workspace — Cursor Agent`.
-- Unit tests for the pure label helper.
+- Human-readable duplicate root label disambiguation with escalating parent segments.
+- Unit tests for the pure label helper and extracted root matcher.
 - Widget tests for the sidebar display, including distinct roots and unchanged
   user-scope/manual behavior.
+- A CI change if needed so the new path-sensitive helper test also runs on
+  Windows, as described under Validation and gates.
 - Updating the focused `TO_DO.md` entry to link this plan and to retain the alias
   follow-up as separate deferred work.
 
@@ -76,42 +90,59 @@ preferences.
 
 ## Design
 
-### Pure label helper
+### Pure label and root-matching helpers
 
-Add a small pure-Dart helper, for example in
-`lib/services/sidebar_labels.dart`:
+Add small pure-Dart helpers, for example in
+`lib/services/project_root_labels.dart`:
 
 ```dart
+String? mostSpecificProjectRootFor({
+  required String absolutePath,
+  required List<String> projectRoots,
+});
+
 String sidebarTitleFor({
   required DiscoveredConfig item,
   required List<String> projectRoots,
 });
 ```
 
-The helper must not perform file I/O, mutate inputs, or depend on Riverpod/Flutter.
+`mostSpecificProjectRootFor` must be used by `sidebarTitleFor` and must replace the
+private `_findProjectRoot` matcher in `lib/reports/config_overview_report.dart` as a
+behavior-preserving extraction. The existing nested-root report test remains the
+regression guard; the report must not change behavior. This avoids two divergent
+longest-match implementations.
+
+The helpers must not perform file I/O, mutate inputs, or depend on Riverpod/Flutter.
 
 Rules:
 
 1. If `item.scope != ConfigLocationScope.project`, return `item.sourceLabel`
-   unchanged. User and manual entries must not gain a root label.
+   unchanged. User-scope entries and manual-scope paths without a catalog project
+   match must not gain a root label. A manually added file whose registry match has
+   `scope: project` follows the project rule, because discovery persists
+   `fromManual: true` even for project-scope catalog matches.
 2. Normalize the item path and each project root with `package:path`, using the same
    normalized-path semantics already used elsewhere in discovery and reporting. Do not
    rewrite `DiscoveredConfig`.
 3. Determine the containing roots with existing `p.isWithin` semantics and pick the
    longest normalized root as the most specific match. This matters for nested roots:
    `/tmp/root` and `/tmp/root/inner` should attribute `/tmp/root/inner/...` to
-   `inner`, not `root`.
-4. If the project root is `/`, has an empty basename, or otherwise has no useful final
-   segment, use a stable fallback such as the normalized root string rather than
-   inventing a name.
-5. Build root labels from the set of unique normalized roots:
-   - default label: the final path segment, e.g. `workspace-a`;
-   - if two or more unique roots share the same final segment, label each with enough
-     parent context, e.g. `alpha/workspace-a` and `beta/workspace-a`;
-   - if parent context is unavailable, use the normalized root string.
-6. Prefix the root label to the existing `sourceLabel` with an em dash:
+   `inner`, not `root`. List order in tests must be outer-first to prove this rule.
+4. Build root labels from the set of unique normalized roots, not from the item path:
+   - start with the final path segment, e.g. `workspace-a`;
+   - if the root has no useful final segment, such as `/`, use the normalized root
+     string as the fallback label, even if that renders as `/`;
+   - if two or more labels are still identical, progressively prepend one more parent
+     segment, e.g. `src/app` then `alpha/src/app`, until every label is unique;
+   - if even the full normalized root string collides after deduplication, use the
+     normalized root string for that colliding group; identical normalized roots are
+     deduplicated before labels are built.
+   For example, `/x/alpha/src/app` and `/y/beta/src/app` become
+   `alpha/src/app` and `beta/src/app`, not `src/app`.
+5. Prefix the root label to the existing `sourceLabel` with an em dash:
    `workspace-a — Cursor Agent`.
-7. If a project-scope item has no containing registered root, return
+6. If a project-scope item has no containing registered root, return
    `item.sourceLabel` unchanged. Do not infer a project root from the file path.
 
 ### MainShell wiring
@@ -152,38 +183,65 @@ This plan ships root labels only and keeps aliases as durable `TO_DO.md` follow-
 
 ### Pure helper tests
 
-Add `test/services/sidebar_labels_test.dart`:
+Add `test/services/project_root_labels_test.dart`:
 
-- A single project root labels the item as `workspace-a — <sourceLabel>`.
-- Nested roots choose the most specific root.
-- Duplicate root basenames are disambiguated with parent context.
-- A user-scope item returns `sourceLabel` unchanged.
-- A manual/unmatched item returns `sourceLabel` unchanged.
-- A project-scope item whose path is outside all roots returns `sourceLabel`
-  unchanged.
-- Root paths with no useful basename fall back deterministically.
-- The helper does not mutate the input item or roots.
-- Existing path normalization semantics cover Windows and POSIX tests; run the full
-  suite on the normal CI matrix.
+- `mostSpecificProjectRootFor` and `sidebarTitleFor` cases:
+  - a single project root labels the item as `workspace-a — <sourceLabel>`;
+  - nested roots choose the most specific root, with the outer root listed first to
+    prove longest-match rather than list order;
+  - duplicate final segments disambiguate with progressively prepended parent segments,
+    including a case where one parent context still collides, e.g. `/x/alpha/src/app`
+    and `/y/beta/src/app`;
+  - sibling-style roots such as `/root` and `/root2` do not match by naive prefix
+    comparison;
+  - an empty `projectRoots` list returns `sourceLabel`;
+  - a project-scope item outside every root returns `sourceLabel`;
+  - a project root with no useful final segment deterministically falls back to its
+    normalized root string.
+- `sidebarTitleFor` scope cases:
+  - a user-scope item returns `sourceLabel`;
+  - a manual-scope item returns `sourceLabel`;
+  - a project-scope catalog match that also has `fromManual: true` follows the project
+    rule, matching real `RegistryPathMatching` behavior;
+  - explicit `isPermissions`-style unrelated model flags do not affect labels.
+- Normalization/idempotence:
+  - already-normalized roots are not rewritten;
+  - the helper does not mutate the item or roots.
+
+`package:path` uses the host path style, so these tests exercise the host semantics on
+the runner. Windows coverage requires adding this test file to the Windows job; see
+Validation and gates.
 
 ### MainShell widget tests
 
-Add or extend `test/widgets/main_shell_project_labels_test.dart`:
+Add `test/widgets/main_shell_project_labels_test.dart`:
 
-- A fake `DiscoveryResult` with two project roots and two same-tool project-scope
-  configs renders distinct sidebar titles.
-- A user-scope config does not render a root prefix.
-- Selecting an item still loads by its canonical `DiscoveredConfig.id`; the label does
-  not affect identity.
-- The full file path remains rendered.
-- Narrow sidebar layout does not overflow the row.
+- Override `discoveryPreferencesStoreProvider` to return a fake store whose
+  `DiscoveryPreferences.projectRoots` contains two roots, because
+  `DiscoveryController._runDiscovery` rebuilds `DiscoveryResult.projectRoots` from
+  preferences and ignores the service result’s `projectRoots`. Use the existing fake
+  store pattern from `test/widget_test.dart` rather than relying on a fake
+  `DiscoveryResult` with roots.
+- Stub the discovery service to return two same-tool project-scope configs under those
+  roots and assert distinct sidebar titles render.
+- Assert a user-scope config does not render a root prefix.
+- Assert a manual-scope/non-catalog config does not render a root prefix.
+- Assert selecting a row still loads by `DiscoveredConfig.id` and the full canonical
+  path remains rendered.
+- At the sidebar’s concrete minimum width, assert the row mounts with the title and
+  subtitle present and does not throw a layout overflow. The implementation must not
+  claim the long title always fits; `SidebarItem` ellipsizes text, so the real
+  regression risk is truncation of the tool label at narrow width.
 
 ### Regression coverage
 
-- Existing `main_shell` tests, overview tests, discovery tests, and preference tests
-  must remain green.
-- No changes to `DiscoveredConfig`, `DiscoveryService`, `DiscoveryPreferences`,
-  `ConfigService`, or report models are expected.
+- Existing `main_shell`, overview report, discovery, and preferences tests must remain
+  green after the behavior-preserving `mostSpecificProjectRootFor` extraction.
+- The existing nested-root overview test remains the regression guard for report root
+  matching.
+- No changes are expected to `DiscoveredConfig`, discovery matching,
+  `DiscoveryPreferences`, `ConfigService`, overview reports, or policy cards beyond the
+  display-only helper.
 
 ## Docs and metadata
 
@@ -192,23 +250,25 @@ Add or extend `test/widgets/main_shell_project_labels_test.dart`:
 - Add this plan under `plans/active/`.
 - Link the focused `TO_DO.md` entry to this plan.
 - Keep the alias exploration as a separate follow-up bullet.
-- Do not update user-facing or developer changelogs for a plan-only change unless
-  repository convention explicitly requires it for new plan files; for implementation,
-  follow the changelog policy.
+- Add a developer-changelog entry under `CHANGELOG.dev.md` for plan-only additions,
+  following the existing precedent that records new focused plans as plan-only entries.
 
 ### Implementation follow-through
 
 When the user later approves implementation:
 
 - Update `CHANGELOG.md` under Added or Changed for the user-visible sidebar behavior.
-- Update `CHANGELOG.dev.md` for the helper, wiring, and tests.
+- Update `CHANGELOG.dev.md` for the helper, extraction, wiring, tests, and any CI change.
 - Bump `VERSION` and `pubspec.yaml` together per
-  `policies/changelog-conventions.md` if the release policy requires a version bump for
-  the shipped behavior.
+  `policies/changelog-conventions.md` for the shipped user-visible behavior.
 - Keep the alias follow-up open in `TO_DO.md` unless it is separately planned and
   completed.
-- Archive this plan in the final pre-merge implementation commit only after validation,
-  review, and changelog follow-through are complete. Do not archive directly on `main`.
+- In the final pre-merge implementation commit, after validation, review, and changelog
+  follow-through:
+  1. move this plan from `plans/active/` to `plans/archive/`;
+  2. remove the completed root-labels `TO_DO.md` entry and retain the alias follow-up;
+  3. record the plan archival in `CHANGELOG.dev.md`.
+- Do not archive directly on `main`.
 
 ## Validation and gates
 
@@ -218,8 +278,26 @@ Every future implementation change must pass:
 dart format --output=none --set-exit-if-changed .
 flutter analyze --fatal-infos
 flutter test
+flutter pub run dart_code_linter:metrics analyze lib --set-exit-on-violation-level=warning
 python3 ci/scripts/check_doc_links.py --internal-only --catalog-strict
 ```
+
+The implementation must also satisfy CI’s coverage floor:
+
+```bash
+flutter pub run dart_code_linter:metrics analyze lib --set-exit-on-violation-level=warning
+```
+
+CI enforces a minimum 80% coverage floor when running `flutter test --coverage`; the new
+pure helper must be fully covered by `test/services/project_root_labels_test.dart`.
+
+The full `flutter test` suite runs on `ubuntu-latest` in CI. The Windows job currently
+runs only `test/services/file_operations_atomic_windows_test.dart`. Because
+`package:path` is platform-sensitive, the implementation PR must add the new helper test
+file to the Windows step if Windows path-style coverage is required, or explicitly state
+that Windows behavior relies on host-style reasoning plus the existing Windows-specific
+step. The preferred choice is to add the new test file to Windows so the same assertions
+run with Windows path semantics.
 
 No analyzer/lint/check suppressions. The plan-only branch only needs diff checks,
 markdownlint/pre-commit, and docs-link coverage as applicable.
@@ -227,38 +305,58 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
 ## Acceptance criteria
 
 - [ ] The plan is reviewed and cleared.
-- [ ] Project-scope sidebar entries show a project-root prefix; user-scope and manual
-      entries do not.
+- [ ] Project-scope sidebar entries show a project-root prefix; user-scope and
+      manual-scope/non-catalog entries do not gain one.
 - [ ] The most specific containing root is selected for nested roots.
-- [ ] Duplicate root basenames are disambiguated.
+- [ ] Duplicate root labels disambiguate by escalating parent segments, not merely one
+      parent segment.
 - [ ] The full canonical path remains visible and `DiscoveredConfig.id` behavior is
       unchanged.
-- [ ] Pure helper and MainShell widget tests cover the new behavior and edge cases.
+- [ ] Pure helper and MainShell widget tests cover the new behavior and edge cases,
+      including preference-sourced roots in widget tests.
+- [ ] The shared root matcher extraction preserves overview report behavior.
 - [ ] `TO_DO.md` links the active plan and records aliases as deferred follow-up.
-- [ ] Format, analyze, full tests, docs-link, and CI are green after implementation.
+- [ ] `CHANGELOG.dev.md` records this plan-only addition.
+- [ ] Format, analyze, full tests, metrics, docs-link, coverage, and CI are green after
+      implementation.
 - [ ] No production implementation is started before explicit user approval.
 
 ## Implementation steps
 
 1. Approve the plan through review.
 2. Wait for the user’s implementation approval.
-3. Add the pure helper with unit tests.
-4. wire `MainShell` to the helper and add widget tests.
-5. Update docs/changelogs/version and `TO_DO.md`.
-6. Run the full validation gates and open the implementation PR.
-7. In the final pre-merge implementation commit, archive this plan and record the
-   alias follow-up separately.
+3. Add the pure root matcher and label helper with unit tests.
+4. Replace the overview report’s private nested-root matcher with the shared helper as
+   a behavior-preserving extraction.
+5. Wire `MainShell` to the sidebar label helper and add widget tests that source roots
+   from preferences.
+6. Add the new helper test file to the Windows CI step if Windows path coverage is
+   required.
+7. Update docs/changelogs/version and `TO_DO.md`.
+8. Run the full validation gates and open the implementation PR.
+9. In the final pre-merge implementation commit, move the plan to `plans/archive/`,
+   remove the completed root-labels `TO_DO.md` entry, keep the alias follow-up, and
+   record the archival in `CHANGELOG.dev.md`.
 
 ## Risks and decisions
 
 - **Display-only boundary.** The root label must not imply a new identity. Keep
   `DiscoveredConfig.id` and discovery matching unchanged.
-- **Ambiguous basenames.** Two roots named `workspace-a` in different parents must not
-  render identically. Parent-context disambiguation is required.
+- **Ambiguous basenames.** Roots with the same final segment, and roots whose one-parent
+  context still collides, must not render identically. Escalating parent segments with a
+  normalized-root fallback is required.
 - **Nested roots.** Longest-match semantics are required to avoid attributing a nested
   project file to an outer root.
-- **Cross-platform paths.** Use existing `package:path` normalization and CI coverage
-  rather than adding a new path abstraction or custom Windows behavior.
+- **Duplicate matcher drift.** The sidebar helper must use the same longest-match
+  matcher as the overview report, extracted without report behavior change.
+- **Cross-platform paths.** Use existing `package:path` semantics and run the new helper
+  tests on Windows through CI; do not add a new path abstraction or custom Windows
+  behavior. The full suite itself remains Linux-hosted, so Windows coverage is an
+  explicit CI decision, not an implicit side effect.
+- **macOS case-folding.** Project-root deduplication only folds case on Windows, so two
+  spellings of one directory on case-insensitive macOS storage can remain distinct and
+  produce near-identical labels. That is pre-existing discovery behavior and is out of
+  scope for this display-only slice.
 - **Alias scope creep.** Aliases require persistence and migration work. Keep them out
   of this display-only slice.
 - **No root inference.** If an item is not under a scanned root, the helper must fail
@@ -271,13 +369,18 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
    The tool label is the repeated ambiguity; the canonical path remains the subtitle.
 2. **Should aliases be included?** No. Root labels are the bounded display slice;
    aliases remain a separate follow-up with persistence and migration requirements.
-3. **Should project roots be inferred for unmatched manual paths?** No. Manual entries
-   stay unchanged.
+3. **Should project roots be inferred for unmatched manual paths?** No. Manual-scope
+   entries and user-scope entries stay unchanged. A manually added file whose catalog
+   registry match has project scope follows the project rule.
 4. **Should discovery, report, or preference models change?** No. This is a display
-   change only.
-5. **Should this ship before review/user approval?** No. Review the plan, clear it, and
+   change only. The report’s private root matcher is replaced by a shared pure matcher
+   without behavior change.
+5. **Should Windows path behavior be asserted?** Yes for this helper. The implementation
+   PR adds the new test file to the Windows CI step, rather than claiming universal
+   coverage from a Linux-only suite.
+6. **Should this ship before review/user approval?** No. Review the plan, clear it, and
    wait for explicit implementation approval.
 
 ## Review record
 
-- Pending plan review.
+- Pending plan review of the blocker-fix revision.

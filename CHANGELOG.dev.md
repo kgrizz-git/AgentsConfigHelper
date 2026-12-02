@@ -6,6 +6,11 @@ Internal / developer-facing changes that do not belong in the public
 ## Unreleased
 
 ### Added
+- **Project workspace labels plan:** added
+  `plans/active/project-workspace-labels.md` and its focused `TO_DO.md` entry for
+  distinguishing project-scope sidebar entries by their project root. The plan is
+  display-only, uses a shared longest-match root helper, defers user-editable aliases,
+  and does not authorize implementation. Plan-only at this time.
 - **Permissions-kind classification plan:** added the now-archived
   `plans/archive/permissions-kind-classification.md` and its focused `TO_DO.md` entry for
   the deferred overview-report `permissions` badge. The plan uses catalog-owned
