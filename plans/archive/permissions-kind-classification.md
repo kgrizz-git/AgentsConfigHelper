@@ -455,15 +455,21 @@ Completed and archived 2026-12-01 in PR #96. The final feature-branch commit:
   `opencode/seaglass-alpha-free` reviewed the full implementation PR at `bafc29b`; no
   blocking findings. Their non-blocking nits were applied in `970c776` and `77e3c6b`,
   and the remaining worthwhile nits were applied afterward.
-- 2026-12-02 — CHANGES REQUIRED, fixed, and re-cleared before these entries were
+- 2026-12-01 — CHANGES REQUIRED, fixed, and re-cleared before these entries were
   updated: Sourcery found that manual paths ignored the injected discovery catalog,
   that dedupe merge regressions were not covered, and that `DiscoveredConfig.copyWith`
   could retain a stale permissions flag. The manual-catalog fix landed in `970c776`,
   the dedupe regression test in `77e3c6b`, and the `copyWith` guard in `c1c0169`.
-- 2026-12-02 — IMPLEMENTATION CLEARED: `opencode` /
+- 2026-12-01 — IMPLEMENTATION CLEARED: `opencode` /
   `opencode-go/deepseek-v4.1-flash` reviewed the local fix head `c1c0169`; no blocking
   findings.
-- 2026-12-02 — IMPLEMENTATION CLEARED: `opencode` /
+- 2026-12-01 — IMPLEMENTATION CLEARED: `opencode` /
   `opencode/hy4-flash-free` reviewed the local fix head `c1c0169`; no blocking
   findings. The exact `opencode-go/hy4-flash-free` route was unavailable, so the
   available free Hy4 Flash route was used.
+- 2026-12-01 — IMPLEMENTATION RE-CLEARED: `opencode` /
+  `opencode-go/deepseek-v4.1-flash` reviewed the nit-fix head `79bdf8f`; no blocking
+  findings.
+- 2026-12-01 — IMPLEMENTATION RE-CLEARED: `opencode` /
+  `opencode/hy4-flash-free` reviewed the nit-fix head `79bdf8f`; no blocking
+  findings.

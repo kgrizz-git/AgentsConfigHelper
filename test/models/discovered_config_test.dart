@@ -90,7 +90,7 @@ void main() {
       },
     );
 
-    test('copyWith clears path-bound permissions on a path change', () {
+    test('copyWith clears permissions on a path change', () {
       final permissions = buildConfig().copyWith(isPermissions: true);
 
       final moved = permissions.copyWith(
@@ -107,7 +107,7 @@ void main() {
       expect(explicitMoved.id, isNot(permissions.id));
     });
 
-    test('copyWith clears path-bound permissions on a source-kind change', () {
+    test('copyWith clears permissions on a source-kind change', () {
       final permissions = buildConfig().copyWith(isPermissions: true);
 
       final kindChanged = permissions.copyWith(
