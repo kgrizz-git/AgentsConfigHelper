@@ -463,6 +463,6 @@ void main() {
       ),
     );
 
-    expect(find.text('permissions'), findsWidgets);
+    expect(find.text('permissions'), findsOneWidget);
   });
 }

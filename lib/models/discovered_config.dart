@@ -106,6 +106,7 @@ class DiscoveredConfig extends Equatable {
         ? p.normalize(filePath)
         : this.filePath;
     final pathChanged = filePath != null && nextFilePath != this.filePath;
+    final kindChanged = kind != null && nextKind != this.kind;
     // Keep id synchronized with kind + filePath (as the factory derives it)
     // whenever either changes, unless an explicit id is supplied.
     final nextId =
@@ -113,11 +114,11 @@ class DiscoveredConfig extends Equatable {
         (filePath != null || kind != null
             ? '${nextKind.name}:$nextFilePath'
             : this.id);
-    // The permission classification is path/target evidence, so a changed
-    // path must not silently retain the previous badge unless a caller
-    // explicitly supplies the classification for that new path.
+    // The permission classification is target/source evidence, so a changed
+    // path or source kind must not silently retain the previous badge unless a
+    // caller explicitly supplies the classification for the new source.
     final nextIsPermissions =
-        isPermissions ?? (!pathChanged && this.isPermissions);
+        isPermissions ?? (!(pathChanged || kindChanged) && this.isPermissions);
     return DiscoveredConfig(
       id: nextId,
       filePath: nextFilePath,

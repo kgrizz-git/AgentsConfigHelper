@@ -118,30 +118,9 @@ The durable sequence and architecture decisions are in the
       unsupported or ambiguous content. Enable editing only after lossless/minimal-patch
       fixture coverage, then add parser/UI tests per schema. (See gap analysis in
       [docs/research/config-structured-editing-gap.md](docs/research/config-structured-editing-gap.md)
-      and [implementation roadmap](plans/active/structured-configuration-roadmap.md).)
-
-Serialization-fidelity disclosure is shipped (Phases 1-4, merged 2026-09-07):
-persistent notices, fail-closed JSONC/YAML fallback with explicit rewrite consent,
-and opt-in TOML structured editing. See the archived
-[formatting-fidelity disclosure plan](plans/archive/formatting-fidelity-disclosure.md).
-
-**Prerequisite shipped (PR #41, merged 2026-09-07):** the Claude-only card wiring
-in `ConfigEditor` was extracted into a shared pure-Dart adapter + selection
-registry so Cursor (Phase 4A) and later tools register at one point. See the archived
-[policy-card adapter registry plan](plans/archive/policy-card-adapter-registry.md).
-
-**Shipped (Phase 4A, 2026-09-07):** read-only Cursor Agent `permissions.json`
-card — the first non-Claude consumer of the shared registry. Renders
-`mcpAllowlist`/`terminalAllowlist`/`autoRun` fields (distinguishing omitted vs
-explicit `[]`), with plain-language help and a doc link; unknown/malformed shapes
-stay raw-editor-first; never writes. See the archived
-[Cursor permissions card plan](plans/archive/cursor-permissions-card.md).
-
-**Shipped (Phase 4, item 1, 2026-09-08):** read-only Opencode `permission`
-card — a global scalar action or per-tool simple actions and granular
-`pattern → action` rules, with plain-language help and a doc link;
-unknown/malformed shapes stay raw-editor-first; never writes. See the archived
-[Opencode permissions card plan](plans/archive/opencode-permissions-card.md).
+      and [implementation roadmap](plans/active/structured-configuration-roadmap.md).
+      Completed disclosure and read-only card slices are recorded in the changelogs and
+      archived plans; this entry tracks remaining structured-presentation work.)
 
 - [ ] **Plain-language configuration help:** For the structured rule/permission UI, add
       contextual hover help that explains each setting in plain language and links to the

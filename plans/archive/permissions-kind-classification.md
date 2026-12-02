@@ -378,11 +378,13 @@ Completed and archived 2026-12-01 in PR #96. The final feature-branch commit:
   synthetic permission target. Added model, catalog, matching, discovery,
   report/snapshot, staging-fixture, and overview-screen tests.
 - Preserved composite settings files as `config`; no content parsing, policy-card
-  changes, or write path was added. `DiscoveredConfig.copyWith` clears path-bound
-  classification when the path changes unless a new classification is supplied.
-- Local validation: `dart format --output=none --set-exit-if-changed .`,
-  `flutter analyze --fatal-infos`, `flutter test` (709 tests), docs-link, pre-commit,
-  and pre-push hooks passed.
+  changes, or write path was added. `DiscoveredConfig.copyWith` clears path- or
+  source-kind-bound classification when either changes unless a new classification is
+  supplied.
+- Local validation on the final implementation head: `dart format --output=none
+  --set-exit-if-changed .`, `flutter analyze --fatal-infos`, `flutter test`
+  (710 tests), docs-link, and pre-commit hooks passed. Pre-push and CI run when the
+  implementation PR is pushed and were not run for the unpushed review commits.
 
 ## Risks and decisions
 
@@ -443,3 +445,25 @@ Completed and archived 2026-12-01 in PR #96. The final feature-branch commit:
 - 2026-11-30 — FINAL PLAN CLEARED: `opencode` /
   `nvidia/moonshotai/kimi-k3.1-pro` re-reviewed `2092c0a`; all three blockers closed,
   no new blocking issues, and no non-blocking nits. Docs-link and diff checks pass.
+
+## Implementation review record
+
+- 2026-12-01 — IMPLEMENTATION CLEARED: `opencode` /
+  `opencode-go/muse-spark-1.3-contributor` reviewed the full implementation PR at
+  `bafc29b`; no blocking findings.
+- 2026-12-01 — IMPLEMENTATION CLEARED: `opencode` /
+  `opencode/seaglass-alpha-free` reviewed the full implementation PR at `bafc29b`; no
+  blocking findings. Their non-blocking nits were applied in `970c776` and `77e3c6b`,
+  and the remaining worthwhile nits were applied afterward.
+- 2026-12-02 — CHANGES REQUIRED, fixed, and re-cleared before these entries were
+  updated: Sourcery found that manual paths ignored the injected discovery catalog,
+  that dedupe merge regressions were not covered, and that `DiscoveredConfig.copyWith`
+  could retain a stale permissions flag. The manual-catalog fix landed in `970c776`,
+  the dedupe regression test in `77e3c6b`, and the `copyWith` guard in `c1c0169`.
+- 2026-12-02 — IMPLEMENTATION CLEARED: `opencode` /
+  `opencode-go/deepseek-v4.1-flash` reviewed the local fix head `c1c0169`; no blocking
+  findings.
+- 2026-12-02 — IMPLEMENTATION CLEARED: `opencode` /
+  `opencode/hy4-flash-free` reviewed the local fix head `c1c0169`; no blocking
+  findings. The exact `opencode-go/hy4-flash-free` route was unavailable, so the
+  available free Hy4 Flash route was used.

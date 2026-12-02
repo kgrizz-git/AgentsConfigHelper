@@ -106,5 +106,22 @@ void main() {
       expect(explicitMoved.isPermissions, isTrue);
       expect(explicitMoved.id, isNot(permissions.id));
     });
+
+    test('copyWith clears path-bound permissions on a source-kind change', () {
+      final permissions = buildConfig().copyWith(isPermissions: true);
+
+      final kindChanged = permissions.copyWith(
+        kind: ConfigSourceKind.instructionDocument,
+      );
+      final explicitKindChanged = permissions.copyWith(
+        kind: ConfigSourceKind.instructionDocument,
+        isPermissions: true,
+      );
+
+      expect(kindChanged.isPermissions, isFalse);
+      expect(kindChanged.id, isNot(permissions.id));
+      expect(explicitKindChanged.isPermissions, isTrue);
+      expect(explicitKindChanged.id, isNot(permissions.id));
+    });
   });
 }
