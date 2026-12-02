@@ -9,6 +9,7 @@ Generated at 2026-09-11 22:27:02 UTC
 - [Alpha Tool](#alpha-tool)
 - [Beta Tool](#beta-tool)
 - [Cursor Agent](#cursor-agent)
+- [Kiro](#kiro)
 - [Other](#other)
 
 ## Alpha Tool
@@ -39,9 +40,15 @@ Generated at 2026-09-11 22:27:02 UTC
 
 ⚠ **Secrets**: The following files may contain sensitive values:
 
+- .cursor/permissions.json
 - proj1/.cursor/rules/foo.mdc
 
+- **permissions** .cursor/permissions.json — JSONC, user ⚠ secrets ⚠ missing
 - **rules** [proj1/.cursor/rules/foo.mdc](file://<HOME>/proj1/.cursor/rules/foo.mdc) — Markdown, project ⚠ secrets
+
+## Kiro
+
+- **permissions** [.kiro/settings/permissions.yaml](file://<HOME>/.kiro/settings/permissions.yaml) — YAML, user
 
 ## Other
 

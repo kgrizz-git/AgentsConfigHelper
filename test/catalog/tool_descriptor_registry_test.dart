@@ -576,5 +576,42 @@ void main() {
         isFalse,
       );
     });
+
+    test('matchPath carries permission evidence from catalog targets', () {
+      const homePath = 'home_test';
+      const projectRoot = 'home_test/project';
+
+      final cursorUser = ToolDescriptorRegistry.matchPath(
+        p.normalize(p.join(homePath, '.cursor/permissions.json')),
+        normalizedHomePath: homePath,
+      );
+      expect(cursorUser.isPermissions, isTrue);
+
+      final cursorProject = ToolDescriptorRegistry.matchPath(
+        p.normalize(p.join(projectRoot, '.cursor/permissions.json')),
+        normalizedProjectRoots: [projectRoot],
+      );
+      expect(cursorProject.isPermissions, isTrue);
+
+      final kiroUser = ToolDescriptorRegistry.matchPath(
+        p.normalize(p.join(homePath, '.kiro/settings/permissions.yaml')),
+        normalizedHomePath: homePath,
+      );
+      expect(kiroUser.isPermissions, isTrue);
+
+      final unmatched = ToolDescriptorRegistry.matchPath(
+        p.normalize(p.join(homePath, 'manual/permissions.json')),
+        normalizedHomePath: homePath,
+      );
+      expect(unmatched.isPermissions, isFalse);
+
+      expect(
+        () => ToolDescriptorRegistry.matchPath(
+          p.normalize(p.join(homePath, '.cursor/permissions.json.bak')),
+          normalizedHomePath: homePath,
+        ),
+        throwsA(isA<ValidationException>()),
+      );
+    });
   });
 }

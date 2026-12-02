@@ -1,11 +1,11 @@
 # Plan: Permissions-Kind Classification for the Overview Report
 
-Last reviewed: 2026-11-30
+Last reviewed: 2026-12-01
 Date: 2026-11-30
 Author: maintainers
-Status: planned — no implementation yet
-Linked issue/PR: #95 (plan); implementation PR pending
-Parent roadmap: [Structured Configuration Roadmap](structured-configuration-roadmap.md)
+Status: implemented and archived 2026-12-01 — catalog-owned permissions classification shipped
+Linked issue/PR: #95 (plan), #96 (implementation)
+Parent roadmap: [Structured Configuration Roadmap](../active/structured-configuration-roadmap.md)
 Research: [configuration structured-editing gap](../../docs/research/config-structured-editing-gap.md)
 
 ## Outcome
@@ -314,29 +314,29 @@ report goldens, discovery provenance tests, and all policy-card tests.
 
 ## Acceptance criteria
 
-- [ ] Exactly Cursor Agent's user and project `.cursor/permissions.json` targets and
+- [x] Exactly Cursor Agent's user and project `.cursor/permissions.json` targets and
       Kiro's user `.kiro/settings/permissions.yaml` target are marked as dedicated
       permission files in the catalog.
-- [ ] The flag is propagated through `RegistryMatchResult`, discovery, and
+- [x] The flag is propagated through `RegistryMatchResult`, discovery, and
       `DiscoveredConfig`, including exact, glob, manual, dedupe, `copyWith`, and equality
       paths.
-- [ ] Glob propagation is exercised through the real `DiscoveryService` walk using an
+- [x] Glob propagation is exercised through the real `DiscoveryService` walk using an
       injected synthetic catalog, not only through path matching.
-- [ ] Present and absent catalog rows for those targets render the existing
+- [x] Present and absent catalog rows for those targets render the existing
       `permissions` badge; their formats, scopes, paths, secret warnings, and relevance
       markers are unchanged.
-- [ ] Composite settings files with a permissions subtree remain `config`, and an
+- [x] Composite settings files with a permissions subtree remain `config`, and an
       unmatched manual `permissions.json`-named file does not become `permissions`.
-- [ ] No file contents are read, no policy card behavior changes, and no write path is
+- [x] No file contents are read, no policy card behavior changes, and no write path is
       added.
-- [ ] Model, catalog, matching, discovery, report, golden, and screen tests pass.
-- [ ] Docs, changelogs, roadmap follow-up, `VERSION`, `pubspec.yaml`, and `TO_DO.md` are
+- [x] Model, catalog, matching, discovery, report, golden, and screen tests pass.
+- [x] Docs, changelogs, roadmap follow-up, `VERSION`, `pubspec.yaml`, and `TO_DO.md` are
       updated.
-- [ ] The final archival commit updates the plan status and parent link, links the
+- [x] The final archival commit updates the plan status and parent link, links the
       roadmap item to the archived plan, removes the focused `TO_DO.md` entry, and
       re-runs the docs-link gate after the move.
-- [ ] Format, analyze, full tests, docs-link, and CI are green; the plan has been cleared
-      by the requested reviewers.
+- [x] Format, analyze, full tests, and docs-link pass locally; PR #96 CI is tracked on
+      the implementation PR. The plan was cleared by the requested reviewers.
 
 ## Implementation steps
 
@@ -355,20 +355,36 @@ report goldens, discovery provenance tests, and all policy-card tests.
 
 ## Completion and archival
 
-Before merging the implementation PR, as the final feature-branch commit:
+Completed and archived 2026-12-01 in PR #96. The final feature-branch commit:
 
-- Record implementation evidence and review clearances in this plan, update
-  `Last reviewed`, `Linked issue/PR`, `Status` to implemented/archived with the date, and
-  change the `Parent roadmap` link to
-  `../active/structured-configuration-roadmap.md` for the plan's archived location.
-- Add the cross-schema roadmap item under Phase 4's follow-up area, linking the archived
-  plan at `../archive/permissions-kind-classification.md` after the move; do not check
-  any schema completion box.
-- Remove the focused `TO_DO.md` entry and move this plan from `plans/active/` to
-  `plans/archive/`.
-- Re-run `python3 ci/scripts/check_doc_links.py --internal-only --catalog-strict` after
-  the move, plus the normal gates, so the archival commit itself is checked.
-- Keep the parent roadmap active. Do not archive this plan directly on `main`.
+- recorded the implementation evidence below and updated `Last reviewed`,
+  `Linked issue/PR`, `Status`, and the `Parent roadmap` link for the archived location;
+- added the Phase 4 follow-up roadmap item linking this archived plan without checking
+  any schema completion box;
+- removed the focused `TO_DO.md` entry and moved this plan from `plans/active/` to
+  `plans/archive/`;
+- re-ran the docs-link gate and normal validation after the move. The parent roadmap
+  remains active; this plan was not archived directly on `main`.
+
+## Implementation record
+
+- Implemented in PR #96. Added catalog-owned `isPermissions` metadata to `ConfigTarget`,
+  `RegistryMatchResult`, and `DiscoveredConfig`; marked only the three reviewed
+  Cursor/Kiro dedicated permission targets; propagated the flag through exact, glob,
+  manual, and dedupe discovery; and mapped it to `OverviewKind.permissions` for present
+  and absent overview rows.
+- Added a defaulted `DiscoveryService` catalog injection seam used for scanning, glob,
+  and manual matching, so the real glob walk and manual resolution are covered with a
+  synthetic permission target. Added model, catalog, matching, discovery,
+  report/snapshot, staging-fixture, and overview-screen tests.
+- Preserved composite settings files as `config`; no content parsing, policy-card
+  changes, or write path was added. `DiscoveredConfig.copyWith` clears path- or
+  source-kind-bound classification when either changes unless a new classification is
+  supplied.
+- Local validation on the final implementation head: `dart format --output=none
+  --set-exit-if-changed .`, `flutter analyze --fatal-infos`, `flutter test`
+  (710 tests), docs-link, and pre-commit hooks passed. Pre-push and CI run when the
+  implementation PR is pushed and were not run for the unpushed review commits.
 
 ## Risks and decisions
 
@@ -429,3 +445,31 @@ Before merging the implementation PR, as the final feature-branch commit:
 - 2026-11-30 — FINAL PLAN CLEARED: `opencode` /
   `nvidia/moonshotai/kimi-k3.1-pro` re-reviewed `2092c0a`; all three blockers closed,
   no new blocking issues, and no non-blocking nits. Docs-link and diff checks pass.
+
+## Implementation review record
+
+- 2026-12-01 — IMPLEMENTATION CLEARED: `opencode` /
+  `opencode-go/muse-spark-1.3-contributor` reviewed the full implementation PR at
+  `bafc29b`; no blocking findings.
+- 2026-12-01 — IMPLEMENTATION CLEARED: `opencode` /
+  `opencode/seaglass-alpha-free` reviewed the full implementation PR at `bafc29b`; no
+  blocking findings. Their non-blocking nits were applied in `970c776` and `77e3c6b`,
+  and the remaining worthwhile nits were applied afterward.
+- 2026-12-01 — CHANGES REQUIRED, fixed, and re-cleared before these entries were
+  updated: Sourcery found that manual paths ignored the injected discovery catalog,
+  that dedupe merge regressions were not covered, and that `DiscoveredConfig.copyWith`
+  could retain a stale permissions flag. The manual-catalog fix landed in `970c776`,
+  the dedupe regression test in `77e3c6b`, and the `copyWith` guard in `c1c0169`.
+- 2026-12-01 — IMPLEMENTATION CLEARED: `opencode` /
+  `opencode-go/deepseek-v4.1-flash` reviewed the local fix head `c1c0169`; no blocking
+  findings.
+- 2026-12-01 — IMPLEMENTATION CLEARED: `opencode` /
+  `opencode/hy4-flash-free` reviewed the local fix head `c1c0169`; no blocking
+  findings. The exact `opencode-go/hy4-flash-free` route was unavailable, so the
+  available free Hy4 Flash route was used.
+- 2026-12-01 — IMPLEMENTATION RE-CLEARED: `opencode` /
+  `opencode-go/deepseek-v4.1-flash` reviewed the nit-fix head `79bdf8f`; no blocking
+  findings.
+- 2026-12-01 — IMPLEMENTATION RE-CLEARED: `opencode` /
+  `opencode/hy4-flash-free` reviewed the nit-fix head `79bdf8f`; no blocking
+  findings.

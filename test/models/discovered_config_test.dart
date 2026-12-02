@@ -52,6 +52,76 @@ void main() {
       expect(config.filePath, normalized);
       expect(config.filePath, isNot(contains('..')));
       expect(config.scope, ConfigLocationScope.project);
+      expect(config.isPermissions, isFalse);
+    });
+
+    test('fromPath accepts and preserves a permissions classification', () {
+      final config = DiscoveredConfig.fromPath(
+        filePath: '/some/path/.cursor/permissions.json',
+        scope: ConfigLocationScope.user,
+        kind: ConfigSourceKind.structuredConfig,
+        format: ConfigFormat.jsonc,
+        sourceLabel: 'Cursor Agent',
+        fromCatalog: true,
+        isPermissions: true,
+      );
+
+      expect(config.isPermissions, isTrue);
+      expect(
+        config.id,
+        '${ConfigSourceKind.structuredConfig.name}:'
+        '${p.normalize('/some/path/.cursor/permissions.json')}',
+      );
+    });
+
+    test(
+      'copyWith preserves, updates, and equality distinguishes permissions',
+      () {
+        final config = buildConfig();
+        final permissions = config.copyWith(isPermissions: true);
+        final cleared = permissions.copyWith(isPermissions: false);
+
+        expect(config.isPermissions, isFalse);
+        expect(permissions.isPermissions, isTrue);
+        expect(permissions, isNot(equals(config)));
+        expect(permissions.id, config.id);
+        expect(cleared.isPermissions, isFalse);
+        expect(cleared, equals(config));
+      },
+    );
+
+    test('copyWith clears permissions on a path change', () {
+      final permissions = buildConfig().copyWith(isPermissions: true);
+
+      final moved = permissions.copyWith(
+        filePath: '/some/other/config.json',
+      );
+      final explicitMoved = permissions.copyWith(
+        filePath: '/some/other/permissions.json',
+        isPermissions: true,
+      );
+
+      expect(moved.isPermissions, isFalse);
+      expect(moved.id, isNot(permissions.id));
+      expect(explicitMoved.isPermissions, isTrue);
+      expect(explicitMoved.id, isNot(permissions.id));
+    });
+
+    test('copyWith clears permissions on a source-kind change', () {
+      final permissions = buildConfig().copyWith(isPermissions: true);
+
+      final kindChanged = permissions.copyWith(
+        kind: ConfigSourceKind.instructionDocument,
+      );
+      final explicitKindChanged = permissions.copyWith(
+        kind: ConfigSourceKind.instructionDocument,
+        isPermissions: true,
+      );
+
+      expect(kindChanged.isPermissions, isFalse);
+      expect(kindChanged.id, isNot(permissions.id));
+      expect(explicitKindChanged.isPermissions, isTrue);
+      expect(explicitKindChanged.id, isNot(permissions.id));
     });
   });
 }

@@ -16,6 +16,7 @@ class DiscoveredConfig extends Equatable {
     required this.sourceLabel,
     this.fromCatalog = false,
     this.fromManual = false,
+    this.isPermissions = false,
   });
 
   /// Factory that automatically derives the [id] from the normalized
@@ -29,6 +30,7 @@ class DiscoveredConfig extends Equatable {
     ToolDescriptor? descriptor,
     bool fromCatalog = false,
     bool fromManual = false,
+    bool isPermissions = false,
   }) {
     final normalizedPath = p.normalize(filePath);
     return DiscoveredConfig(
@@ -41,6 +43,7 @@ class DiscoveredConfig extends Equatable {
       sourceLabel: sourceLabel,
       fromCatalog: fromCatalog,
       fromManual: fromManual,
+      isPermissions: isPermissions,
     );
   }
 
@@ -74,6 +77,13 @@ class DiscoveredConfig extends Equatable {
   /// True if this source was explicitly added manually by the user.
   final bool fromManual;
 
+  /// Whether catalog evidence identifies this file as a dedicated permissions
+  /// file.
+  ///
+  /// False for general settings files that contain a permissions subtree and
+  /// for manual paths that do not resolve to a catalog target.
+  final bool isPermissions;
+
   /// True if this source was explicitly added manually by the user.
   /// Derived from [fromManual] for backward compatibility.
   bool get isManual => fromManual;
@@ -89,11 +99,14 @@ class DiscoveredConfig extends Equatable {
     String? sourceLabel,
     bool? fromCatalog,
     bool? fromManual,
+    bool? isPermissions,
   }) {
     final nextKind = kind ?? this.kind;
     final nextFilePath = filePath != null
         ? p.normalize(filePath)
         : this.filePath;
+    final pathChanged = filePath != null && nextFilePath != this.filePath;
+    final kindChanged = kind != null && nextKind != this.kind;
     // Keep id synchronized with kind + filePath (as the factory derives it)
     // whenever either changes, unless an explicit id is supplied.
     final nextId =
@@ -101,6 +114,11 @@ class DiscoveredConfig extends Equatable {
         (filePath != null || kind != null
             ? '${nextKind.name}:$nextFilePath'
             : this.id);
+    // The permission classification is target/source evidence, so a changed
+    // path or source kind must not silently retain the previous badge unless a
+    // caller explicitly supplies the classification for the new source.
+    final nextIsPermissions =
+        isPermissions ?? (!(pathChanged || kindChanged) && this.isPermissions);
     return DiscoveredConfig(
       id: nextId,
       filePath: nextFilePath,
@@ -111,6 +129,7 @@ class DiscoveredConfig extends Equatable {
       sourceLabel: sourceLabel ?? this.sourceLabel,
       fromCatalog: fromCatalog ?? this.fromCatalog,
       fromManual: fromManual ?? this.fromManual,
+      isPermissions: nextIsPermissions,
     );
   }
 
@@ -125,5 +144,6 @@ class DiscoveredConfig extends Equatable {
     sourceLabel,
     fromCatalog,
     fromManual,
+    isPermissions,
   ];
 }

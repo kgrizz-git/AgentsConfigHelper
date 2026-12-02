@@ -284,6 +284,15 @@ Resolved during implementation (2026-09-07):
    so a `.json` Cursor file that parses as JSONC opens with a "JSONC" notice. A fixtures
    test asserts this. This phase adds no write control.
 
+#### Phase 4 follow-up — permissions-kind classification (implemented 2026-12-01)
+
+- [x] Classify dedicated Cursor Agent `.cursor/permissions.json` and Kiro
+      `.kiro/settings/permissions.yaml` catalog targets as `permissions` in the overview
+      report via catalog-owned `ConfigTarget.isPermissions` metadata propagated through
+      matching and discovery. Composite settings files remain `config`, and unmatched
+      manual paths are not inferred by basename or content. See the
+      [archived plan](../archive/permissions-kind-classification.md).
+
 ### Phase 5 — regression and platform confidence
 
 - [ ] Complete the remaining safe-testing regression work: default-mode startup coverage,

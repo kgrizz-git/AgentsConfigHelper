@@ -68,10 +68,30 @@ void main() {
             displayName: 'Cursor Agent',
             targets: [
               ConfigTarget(
+                relativePath: '.cursor/permissions.json',
+                format: ConfigFormat.jsonc,
+                scope: ConfigLocationScope.user,
+                kind: ConfigSourceKind.structuredConfig,
+                isPermissions: true,
+              ),
+              ConfigTarget(
                 relativePath: '.cursor/rules/*.mdc',
                 format: ConfigFormat.markdown,
                 scope: ConfigLocationScope.project,
                 kind: ConfigSourceKind.instructionDocument,
+              ),
+            ],
+          ),
+          const ToolDescriptor(
+            id: ToolId.kiro,
+            displayName: 'Kiro',
+            targets: [
+              ConfigTarget(
+                relativePath: '.kiro/settings/permissions.yaml',
+                format: ConfigFormat.yaml,
+                scope: ConfigLocationScope.user,
+                kind: ConfigSourceKind.structuredConfig,
+                isPermissions: true,
               ),
             ],
           ),
@@ -82,8 +102,9 @@ void main() {
           ToolDescriptor tool,
           ConfigLocationScope scope,
           ConfigSourceKind kind,
-          ConfigFormat format,
-        ) {
+          ConfigFormat format, {
+          bool isPermissions = false,
+        }) {
           final filePath = p.join(homePath, relativePath);
           return DiscoveredConfig(
             id: '${kind.name}:$filePath',
@@ -94,6 +115,7 @@ void main() {
             format: format,
             sourceLabel: tool.displayName,
             fromCatalog: true,
+            isPermissions: isPermissions,
           );
         }
 
@@ -143,6 +165,14 @@ void main() {
               ConfigLocationScope.project,
               ConfigSourceKind.instructionDocument,
               ConfigFormat.markdown,
+            ),
+            found(
+              '.kiro/settings/permissions.yaml',
+              catalog[3],
+              ConfigLocationScope.user,
+              ConfigSourceKind.structuredConfig,
+              ConfigFormat.yaml,
+              isPermissions: true,
             ),
             DiscoveredConfig(
               id: 'instructionDocument:$outsidePath',
