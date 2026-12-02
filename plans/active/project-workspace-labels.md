@@ -12,7 +12,7 @@ Tracking: [TO_DO.md — Project workspace labels](../../TO_DO.md#project-workspa
 Make project-scope sidebar entries identify which registered project root produced
 them, so multiple roots no longer repeat indistinguishable tool/file labels. A
 project-scoped entry should render its root label on a separate line above the existing
-tool/file label, while its full path and file identity remain unchanged. Aliases,
+tool/file label, while its canonical path and file identity remain unchanged. Aliases,
 renaming, and preference persistence are future follow-ups, not this slice.
 
 ## Why this slice
@@ -174,7 +174,10 @@ Rules:
   same visible text.
 - The tool/file label (`title`) remains its own line below the root label and may use
   normal ellipsization independently.
-- The full canonical `configItem.filePath` remains the `subtitle`.
+- The full canonical `configItem.filePath` remains the `subtitle` value, but the
+  subtitle may ellipsize at narrow widths. Preserving full path visibility is not
+  required unless the implementation also specifies bounded subtitle wrapping and a
+  corresponding minimum-width test.
 - If the product later wants a full-text hover/semantics affordance, expose the complete
   root label, tool label, and path there; this plan only requires visible distinction at
   the minimum width.
@@ -199,7 +202,8 @@ return SidebarItem(
 
 Keep the `subtitle` as the canonical `configItem.filePath`. No root-derived text is
 added to the subtitle, because the full path is the secondary disambiguator and should
-remain stable.
+remain stable. The subtitle may ellipsize at narrow widths; full path visibility is not
+a minimum-width assertion in this slice.
 
 The builder may compute the label inline per item. The number of project roots and
 sidebar items is small; no caching or indexing is needed. If future profiling shows
@@ -268,8 +272,9 @@ Add `test/widgets/main_shell_project_labels_test.dart`:
   both tool/file labels remain visible.
 - Assert a user-scope config does not render a root prefix.
 - Assert a manual-scope/non-catalog config does not render a root prefix.
-- Assert selecting a row still loads by `DiscoveredConfig.id` and the full canonical
-  path remains rendered.
+- Assert selecting a row still loads by `DiscoveredConfig.id` and
+  `configItem.filePath` remains the rendered subtitle value. Do not assert that the
+  entire path is visible at minimum width.
 - At the sidebar’s concrete minimum width, assert that distinct root labels are not
   collapsed into the same visible text and the tool/file label is not hidden by the
   root label. Assert the layout does not throw an overflow. The implementation must not
@@ -348,8 +353,9 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
 - [ ] The most specific containing root is selected for nested roots.
 - [ ] Duplicate root labels disambiguate by escalating parent segments, not merely one
       parent segment.
-- [ ] The full canonical path remains visible and `DiscoveredConfig.id` behavior is
-      unchanged.
+- [ ] `configItem.filePath` remains the `subtitle` value and `DiscoveredConfig.id`
+      behavior is unchanged. The full canonical path is not guaranteed to remain fully
+      visible when the sidebar is at its minimum width.
 - [ ] Pure helper and MainShell widget tests cover the new behavior and edge cases,
       including preference-sourced roots in widget tests.
 - [ ] The shared root matcher extraction preserves overview report behavior.
