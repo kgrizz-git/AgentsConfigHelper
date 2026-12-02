@@ -243,7 +243,7 @@ Add `test/services/project_root_labels_test.dart`:
   - a project-scope item outside every root returns `sourceLabel`;
   - a project root with no useful final segment deterministically falls back to its
     normalized root string.
-- `sidebarTitleFor` scope cases:
+- `sidebarLabelFor(...).title` scope cases:
   - a user-scope item returns `sourceLabel`;
   - a manual-scope item returns `sourceLabel`;
   - a project-scope catalog match that also has `fromManual: true` follows the project
@@ -438,3 +438,6 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
 - 2026-12-02 — CHANGES REQUIRED, fixed, and re-cleared: `kilo` /
   `kilo/baidu/ernie-5.5-flash-preview:free` initially found the cross-platform coverage
   contradiction. The fix pass at `971caa4` was re-cleared with no blocking findings.
+- 2026-12-02 — PLAN CLEARED: `opencode` /
+  `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` reviewed the current plan-only PR; no
+  blocking findings. Its naming nit was applied afterward.
