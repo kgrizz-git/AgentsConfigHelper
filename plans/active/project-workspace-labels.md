@@ -3,7 +3,7 @@
 Last reviewed: 2026-12-02
 Date: 2026-12-02
 Author: maintainers
-Status: implementation in progress — chunk 1 root-label helper shipped locally; UI wiring, Windows coverage, changelog, and archival remain
+Status: implementation in progress — chunks 1-2 complete; Windows CI coverage, docs/changelog/version, and archival remain
 Linked issue/PR: #97 (plan merged); implementation PR pending on `feat/project-workspace-labels`
 Tracking: [TO_DO.md — Project workspace labels](../../TO_DO.md#project-workspace-labels)
 
@@ -461,3 +461,10 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
   `opencode/nemotron-3.5-super-vl-free` reviewed the same chunk and confirmed the nit
   fixes at `b2d9b35`. The requested Kilo Nemotron route was credit-blocked, so the
   available free Nemotron 3.5 Super route was used.
+- 2026-12-02 — IMPLEMENTATION CHUNK 2 CLEARED: `opencode` /
+  `opencode/hy4-flash-free` reviewed the sidebar wiring, root-prefix wrapping, minimum
+  width, scope cases, and selection identity at `77a93f7`; no blocking findings.
+- 2026-12-02 — IMPLEMENTATION CHUNK 2 CLEARED: `opencode` /
+  `opencode/nemotron-3.5-super-vl-free` reviewed the same chunk at `77a93f7` and confirmed
+  the prior wrapping/minimum-width/missing-case blockers were fixed; no blocking
+  findings.

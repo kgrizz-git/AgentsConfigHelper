@@ -67,7 +67,7 @@ class _MixedScopesDiscoveryService extends DiscoveryService {
           fromCatalog: true,
         ),
         DiscoveredConfig.fromPath(
-          filePath: '/user/scopes/claude/settings.json',
+          filePath: '/alpha/very-long-workspace/app/.claude/settings.json',
           descriptor: const ToolDescriptor(
             id: ToolId.claudeCode,
             displayName: 'Claude Code',
@@ -80,7 +80,7 @@ class _MixedScopesDiscoveryService extends DiscoveryService {
           fromCatalog: true,
         ),
         DiscoveredConfig.fromPath(
-          filePath: '/manual/scopes/unknown.json',
+          filePath: '/alpha/very-long-workspace/app/manual.json',
           scope: ConfigLocationScope.manual,
           kind: ConfigSourceKind.structuredConfig,
           format: ConfigFormat.json,
