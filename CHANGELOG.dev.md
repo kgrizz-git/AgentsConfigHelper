@@ -26,6 +26,10 @@ Internal / developer-facing changes that do not belong in the public
   drives or shares were previously untested. Added
   `test/services/project_root_labels_windows_test.dart`, run by the Windows CI job along
   the existing helper tests.
+- **Project workspace labels test hardening:** the sibling-prefix and
+  duplicate-final-segment assertions only checked the matching side, so a string-prefix
+  matcher or a uniform collision label would still pass. Added the non-matching sibling
+  root and the second root's label to those assertions.
 - **Permissions-kind classification plan:** added the now-archived
   `plans/archive/permissions-kind-classification.md` and its focused `TO_DO.md` entry for
   the deferred overview-report `permissions` badge. The plan uses catalog-owned

@@ -54,6 +54,14 @@ void main() {
         ),
         p.normalize('/tmp/root2'),
       );
+
+      expect(
+        mostSpecificProjectRootFor(
+          absolutePath: '/tmp/root2/config.json',
+          projectRoots: ['/tmp/root'],
+        ),
+        isNull,
+      );
     });
 
     test('returns null for empty or non-containing roots', () {
@@ -86,12 +94,20 @@ void main() {
     });
 
     test('disambiguates duplicate final segments with parent context', () {
+      final roots = ['/x/alpha/src/app', '/y/beta/src/app'];
       final label = sidebarLabelFor(
         item: configAt(filePath: '/x/alpha/src/app/config.json'),
-        projectRoots: ['/x/alpha/src/app', '/y/beta/src/app'],
+        projectRoots: roots,
+      );
+
+      final siblingLabel = sidebarLabelFor(
+        item: configAt(filePath: '/y/beta/src/app/config.json'),
+        projectRoots: roots,
       );
 
       expect(label.rootLabel, 'alpha/src/app');
+      expect(siblingLabel.rootLabel, 'beta/src/app');
+      expect(label.rootLabel, isNot(siblingLabel.rootLabel));
       expect(label.title, 'Cursor Agent');
     });
 
