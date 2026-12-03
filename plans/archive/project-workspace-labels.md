@@ -482,6 +482,17 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
   `opencode/seaglass-alpha-free` reviewed the final docs-only chunk at `4c7a5ed` as the
   alternate free reviewer after Hy4 Flash Free hit its provider usage limit; no blocking
   findings. Remote CI still needs to be confirmed after pushing the implementation PR.
+- 2026-12-03 — POST-PUSH FOLLOW-UP: Greptile reported one non-blocking P2 — the Windows
+  test run only used `/`-prefixed paths, so drive-letter roots, UNC share roots, and
+  identical suffixes across drives or shares were unverified. Added
+  `test/services/project_root_labels_windows_test.dart` (Windows-only) and included it
+  in the Windows CI test command. Re-review routes: `opencode/hy4-flash-free` errored on
+  a provider free-usage limit before producing a verdict, so
+  `opencode/seaglass-alpha-free` substituted for it; `kilo/nvidia/nemotron-3.5-super-vl:free`
+  supplied the Nemotron slot after the paid `kilo` Nemotron route was credit-blocked.
+  Both cleared the follow-up; the one worthwhile test-name nit and the drive-vs-share
+  equal-depth gap were fixed before pushing. Sourcery posted a reviewer's guide only —
+  no findings. Greptile was not retriggered; the finding arrived from its existing review.
 
 ## Implementation record
 

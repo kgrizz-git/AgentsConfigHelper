@@ -21,6 +21,11 @@ Internal / developer-facing changes that do not belong in the public
   Labels escalate parent segments for duplicate roots; user-scope and manual-scope entries stay
   unchanged. Added the helper test to the Windows CI job using a pwsh-compatible
   command.
+- **Project workspace labels Windows coverage:** `_displaySegments` strips
+  drive-letter and UNC prefixes, so drive/share roots and colliding suffixes across
+  drives or shares were previously untested. Added
+  `test/services/project_root_labels_windows_test.dart`, run by the Windows CI job along
+  the existing helper tests.
 - **Permissions-kind classification plan:** added the now-archived
   `plans/archive/permissions-kind-classification.md` and its focused `TO_DO.md` entry for
   the deferred overview-report `permissions` badge. The plan uses catalog-owned

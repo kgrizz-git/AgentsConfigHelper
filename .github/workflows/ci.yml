@@ -236,7 +236,7 @@ jobs:
       - run: flutter pub get
 
       - if: matrix.os == 'windows-latest'
-        run: flutter test test/services/file_operations_atomic_windows_test.dart test/services/project_root_labels_test.dart
+        run: flutter test test/services/file_operations_atomic_windows_test.dart test/services/project_root_labels_test.dart test/services/project_root_labels_windows_test.dart
 
       - if: matrix.os == 'macos-latest'
         run: |
