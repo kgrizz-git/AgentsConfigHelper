@@ -101,12 +101,18 @@ String _rootLabelFor(String normalizedRoot, List<String> projectRoots) {
 }
 
 List<String> _displaySegments(String normalizedRoot) {
+  final rootPrefix = p.rootPrefix(normalizedRoot);
+  if (p.equals(rootPrefix, normalizedRoot)) {
+    return const [];
+  }
+  final relativePath = p.relative(normalizedRoot, from: rootPrefix);
   return p
-      .split(normalizedRoot)
+      .split(relativePath)
       .where(
         (segment) =>
             segment.isNotEmpty && segment != '/' && segment != p.separator,
       )
+      .map((segment) => segment.replaceAll(r'\', '/'))
       .toList();
 }
 

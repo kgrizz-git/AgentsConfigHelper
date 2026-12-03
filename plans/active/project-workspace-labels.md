@@ -3,8 +3,8 @@
 Last reviewed: 2026-12-02
 Date: 2026-12-02
 Author: maintainers
-Status: planned — no implementation yet
-Linked issue/PR: #97 (plan); implementation PR pending
+Status: implementation in progress — chunk 1 root-label helper shipped locally; UI wiring, Windows coverage, changelog, and archival remain
+Linked issue/PR: #97 (plan merged); implementation PR pending on `feat/project-workspace-labels`
 Tracking: [TO_DO.md — Project workspace labels](../../TO_DO.md#project-workspace-labels)
 
 ## Outcome
@@ -254,8 +254,10 @@ Add `test/services/project_root_labels_test.dart`:
   - the helper does not mutate the item or roots.
 
 `package:path` uses the host path style, so these tests exercise the host semantics on
-the runner. Windows coverage requires adding this test file to the Windows job; see
-Validation and gates.
+the runner. Expected root strings must be derived with `p.normalize`, `p.relative`, or
+another host-style-aware helper rather than POSIX literals, so the same file can pass on
+Windows when added to the Windows job. Windows coverage requires adding this test file to
+the Windows job; see Validation and gates.
 
 ### MainShell widget tests
 

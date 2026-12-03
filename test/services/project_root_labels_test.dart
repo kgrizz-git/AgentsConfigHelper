@@ -3,11 +3,14 @@ import 'package:agents_config_helper/models/tool_config.dart';
 import 'package:agents_config_helper/models/tool_descriptor.dart';
 import 'package:agents_config_helper/services/project_root_labels.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 DiscoveredConfig configAt({
   required String filePath,
   ConfigLocationScope scope = ConfigLocationScope.project,
   String sourceLabel = 'Cursor Agent',
+  bool fromManual = false,
+  bool isPermissions = false,
 }) {
   return DiscoveredConfig.fromPath(
     filePath: filePath,
@@ -16,6 +19,8 @@ DiscoveredConfig configAt({
     format: ConfigFormat.jsonc,
     sourceLabel: sourceLabel,
     fromCatalog: true,
+    fromManual: fromManual,
+    isPermissions: isPermissions,
   );
 }
 
@@ -27,7 +32,7 @@ void main() {
           absolutePath: '/tmp/workspace-a/config.json',
           projectRoots: ['/tmp/workspace-a'],
         ),
-        '/tmp/workspace-a',
+        p.normalize('/tmp/workspace-a'),
       );
     });
 
@@ -37,7 +42,7 @@ void main() {
           absolutePath: '/tmp/root/inner/config.json',
           projectRoots: ['/tmp/root', '/tmp/root/inner'],
         ),
-        '/tmp/root/inner',
+        p.normalize('/tmp/root/inner'),
       );
     });
 
@@ -47,7 +52,7 @@ void main() {
           absolutePath: '/tmp/root2/config.json',
           projectRoots: ['/tmp/root', '/tmp/root2'],
         ),
-        '/tmp/root2',
+        p.normalize('/tmp/root2'),
       );
     });
 
@@ -98,7 +103,7 @@ void main() {
           projectRoots: ['/'],
         );
 
-        expect(label.rootLabel, '/');
+        expect(label.rootLabel, p.normalize('/'));
         expect(label.title, 'Cursor Agent');
       },
     );
@@ -128,6 +133,32 @@ void main() {
       );
 
       expect(label.rootLabel, isNull);
+      expect(label.title, 'Cursor Agent');
+    });
+
+    test('project-scope manual matches still receive a root label', () {
+      final label = sidebarLabelFor(
+        item: configAt(
+          filePath: '/tmp/workspace-a/config.json',
+          fromManual: true,
+        ),
+        projectRoots: ['/tmp/workspace-a'],
+      );
+
+      expect(label.rootLabel, 'workspace-a');
+      expect(label.title, 'Cursor Agent');
+    });
+
+    test('permissions classification does not change the display label', () {
+      final label = sidebarLabelFor(
+        item: configAt(
+          filePath: '/tmp/workspace-a/config.json',
+          isPermissions: true,
+        ),
+        projectRoots: ['/tmp/workspace-a'],
+      );
+
+      expect(label.rootLabel, 'workspace-a');
       expect(label.title, 'Cursor Agent');
     });
 
