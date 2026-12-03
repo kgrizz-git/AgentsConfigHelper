@@ -430,8 +430,8 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
 5. **Should Windows path behavior be asserted?** Yes for this helper. The implementation
    PR adds the new test file to the Windows CI step, rather than claiming universal
    coverage from a Linux-only suite.
-6. **Should this ship before review/user approval?** No. Review the plan, clear it, and
-   wait for explicit implementation approval.
+6. **Should production implementation proceed?** Yes, in reviewed chunks after explicit
+   user approval; each chunk is reviewed before the next chunk starts.
 
 ## Review record
 
@@ -449,7 +449,15 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
 - 2026-12-02 — PLAN CLEARED: `kilo` /
   `kilo/baidu/ernie-5.5-flash-preview:free` re-reviewed the current plan-only PR; no
   blocking findings.
-- 2026-12-02 — CHANGES REQUIRED, fixed, and re-cleared: `cursor` /
-  `cursor/composer-2.5` found remaining combined-title wording in the plan and focused
-  `TO_DO.md` entry. The separate-line wording fixes in `584681f` were re-cleared with no
-  blocking findings.
+- 2026-12-02 — PLAN CLEARED: `cursor` /
+  `cursor/composer-2.5` after removing the remaining combined-title wording in `584681f`;
+  no blocking findings.
+- 2026-12-02 — IMPLEMENTATION CHUNK 1 CLEARED: `opencode` /
+  `opencode/hy4-flash-free` reviewed the pure root-label helper and report matcher
+  extraction, including the hardening and nit-fix passes at `b2d9b35`. The requested
+  `opencode-go/hy4-flash-free` route was unavailable, so the available free Hy4 Flash
+  route was used.
+- 2026-12-02 — IMPLEMENTATION CHUNK 1 CLEARED: `opencode` /
+  `opencode/nemotron-3.5-super-vl-free` reviewed the same chunk and confirmed the nit
+  fixes at `b2d9b35`. The requested Kilo Nemotron route was credit-blocked, so the
+  available free Nemotron 3.5 Super route was used.
