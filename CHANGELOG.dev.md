@@ -6,11 +6,20 @@ Internal / developer-facing changes that do not belong in the public
 ## Unreleased
 
 ### Added
-- **Project workspace labels plan:** added
-  `plans/active/project-workspace-labels.md` and its focused `TO_DO.md` entry for
+- **Project workspace labels plan:** added the now-archived
+  `plans/archive/project-workspace-labels.md` and its focused `TO_DO.md` entry for
   distinguishing project-scope sidebar entries by their project root. The plan is
   display-only, uses a shared longest-match root helper, defers user-editable aliases,
-  and does not authorize implementation. Plan-only at this time.
+  and was implemented in reviewed chunks on `feat/project-workspace-labels`.
+- **Project workspace labels:** project-scope sidebar entries now render a
+  distinct project-root label above the existing tool/file label. Added
+  `lib/services/project_root_labels.dart`, extracted the overview report’s
+  `_findProjectRoot` logic to the shared `mostSpecificProjectRootFor`, added a
+  wrapping `SidebarItem.titlePrefix`, wired `MainShell` to preference-sourced
+  project roots, and covered matcher/label/scope/narrow-width/selection behavior.
+  Labels escalate parent segments for duplicate roots; user and manual entries stay
+  unchanged. Added the helper test to the Windows CI job using a pwsh-compatible
+  command.
 - **Permissions-kind classification plan:** added the now-archived
   `plans/archive/permissions-kind-classification.md` and its focused `TO_DO.md` entry for
   the deferred overview-report `permissions` badge. The plan uses catalog-owned

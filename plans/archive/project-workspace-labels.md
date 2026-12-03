@@ -1,11 +1,11 @@
 # Plan: Project Workspace Labels
 
-Last reviewed: 2026-12-02
+Last reviewed: 2026-12-03
 Date: 2026-12-02
 Author: maintainers
-Status: implementation in progress — chunks 1-2 complete; Windows CI coverage, docs/changelog/version, and archival remain
+Status: implemented and archived 2026-12-03 — project workspace root labels shipped on `feat/project-workspace-labels`
 Linked issue/PR: #97 (plan merged); implementation PR pending on `feat/project-workspace-labels`
-Tracking: [TO_DO.md — Project workspace labels](../../TO_DO.md#project-workspace-labels)
+Tracking: [TO_DO.md — Project workspace aliases](../../TO_DO.md#project-workspace-aliases)
 
 ## Outcome
 
@@ -468,3 +468,19 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
   `opencode/nemotron-3.5-super-vl-free` reviewed the same chunk at `77a93f7` and confirmed
   the prior wrapping/minimum-width/missing-case blockers were fixed; no blocking
   findings.
+- 2026-12-03 — IMPLEMENTATION CHUNK 3 CLEARED: `opencode` /
+  `opencode/hy4-flash-free` found the Windows pwsh backslash-continuation blocker; the
+  single-line fix at `472b176` was re-cleared with no blocking findings.
+- 2026-12-03 — IMPLEMENTATION CHUNK 3 CLEARED: `opencode` /
+  `opencode/nemotron-3.5-super-vl-free` independently found the same Windows blocker; the
+  single-line fix at `472b176` was re-cleared with no blocking findings.
+
+## Implementation record
+
+- Implemented in reviewed chunks on `feat/project-workspace-labels`:
+  1. `lib/services/project_root_labels.dart`, report matcher extraction, and helper tests.
+  2. `SidebarItem.titlePrefix`, `MainShell` wiring, and widget tests.
+  3. Windows CI coverage with a pwsh-compatible single-line command.
+  4. docs, developer/public changelogs, `VERSION`/`pubspec.yaml`, `TO_DO.md`, and archival.
+- The shared matcher preserves overview report behavior; no discovery, preferences,
+  report-model, alias, or write-path changes.
