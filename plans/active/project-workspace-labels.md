@@ -80,8 +80,8 @@ preferences.
 
 ### Out of scope
 
-- Any implementation code in this plan branch. The production change is not started
-  until the user says so.
+- Any implementation beyond the approved display-only slice in this branch. User approval
+  was given; implementation proceeds in reviewed chunks.
 - User-editable project aliases, rename controls, alias persistence, and migration.
 - Changing `DiscoveredConfig.id`, discovery matching, `DiscoveryPreferences`,
   project-root add/remove behavior, or report/overview classification.
@@ -365,12 +365,14 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
 - [ ] `CHANGELOG.dev.md` records this plan-only addition.
 - [ ] Format, analyze, full tests, metrics, docs-link, coverage, and CI are green after
       implementation.
-- [ ] No production implementation is started before explicit user approval.
+- [ ] Every implementation chunk is reviewed by the requested reviewers before the next
+      chunk starts.
 
 ## Implementation steps
 
 1. Approve the plan through review.
-2. Wait for the user’s implementation approval.
+2. Implement in reviewed chunks after user approval; each chunk is reviewed by the
+   requested reviewers before the next chunk starts.
 3. Add the pure root matcher and label helper with unit tests.
 4. Replace the overview report’s private nested-root matcher with the shared helper as
    a behavior-preserving extraction.

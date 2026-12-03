@@ -112,7 +112,11 @@ List<String> _displaySegments(String normalizedRoot) {
         (segment) =>
             segment.isNotEmpty && segment != '/' && segment != p.separator,
       )
-      .map((segment) => segment.replaceAll(r'\', '/'))
+      .map(
+        (segment) => p.style == p.Style.windows
+            ? segment.replaceAll(r'\', '/')
+            : segment,
+      )
       .toList();
 }
 
