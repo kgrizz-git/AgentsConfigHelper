@@ -70,6 +70,7 @@ class SidebarItem extends StatelessWidget {
                   if (titlePrefix != null) ...[
                     Text(
                       titlePrefix!,
+                      softWrap: true,
                       style: AppTextStyles.uiSecondary.copyWith(
                         color: isActive
                             ? Colors.white
