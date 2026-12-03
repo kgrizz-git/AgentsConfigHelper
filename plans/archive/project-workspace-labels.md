@@ -336,36 +336,38 @@ CI enforces a minimum 80% coverage floor when running `flutter test --coverage` 
 checking `coverage/lcov.info`; the new pure helper must be fully covered by
 `test/services/project_root_labels_test.dart`.
 
-The full `flutter test` suite runs on `ubuntu-latest` in CI. The Windows job currently
-runs only `test/services/file_operations_atomic_windows_test.dart`. Because
-`package:path` is platform-sensitive, the implementation PR must add
+The full `flutter test` suite runs on `ubuntu-latest` in CI. The Windows job originally
+ran only `test/services/file_operations_atomic_windows_test.dart`. Because
+`package:path` is platform-sensitive, the implementation PR had to add
 `test/services/project_root_labels_test.dart` to the Windows job so the helper assertions
-run with Windows path semantics; this is required, not optional.
+run with Windows path semantics; this was required, not optional. It shipped, and a later
+post-push follow-up added `test/services/project_root_labels_windows_test.dart` for
+drive-letter and UNC roots.
 
 No analyzer/lint/check suppressions. The plan-only branch only needs diff checks,
 markdownlint/pre-commit, and docs-link coverage as applicable.
 
 ## Acceptance criteria
 
-- [ ] The plan is reviewed and cleared.
-- [ ] Project-scope sidebar entries show a project-root label above the tool/file label;
+- [x] The plan is reviewed and cleared.
+- [x] Project-scope sidebar entries show a project-root label above the tool/file label;
       user-scope and manual-scope/non-catalog entries do not gain one.
-- [ ] At the minimum sidebar width, distinct root labels do not collapse to the same
+- [x] At the minimum sidebar width, distinct root labels do not collapse to the same
       visible text and the tool/file label remains visible.
-- [ ] The most specific containing root is selected for nested roots.
-- [ ] Duplicate root labels disambiguate by escalating parent segments, not merely one
+- [x] The most specific containing root is selected for nested roots.
+- [x] Duplicate root labels disambiguate by escalating parent segments, not merely one
       parent segment.
-- [ ] `configItem.filePath` remains the `subtitle` value and `DiscoveredConfig.id`
+- [x] `configItem.filePath` remains the `subtitle` value and `DiscoveredConfig.id`
       behavior is unchanged. The full canonical path is not guaranteed to remain fully
       visible when the sidebar is at its minimum width.
-- [ ] Pure helper and MainShell widget tests cover the new behavior and edge cases,
+- [x] Pure helper and MainShell widget tests cover the new behavior and edge cases,
       including preference-sourced roots in widget tests.
-- [ ] The shared root matcher extraction preserves overview report behavior.
-- [ ] `TO_DO.md` links the archived plan and records aliases as deferred follow-up.
-- [ ] `CHANGELOG.dev.md` records this plan-only addition.
-- [ ] Format, analyze, full tests, metrics, docs-link, coverage, and CI are green after
+- [x] The shared root matcher extraction preserves overview report behavior.
+- [x] `TO_DO.md` links the archived plan and records aliases as deferred follow-up.
+- [x] `CHANGELOG.dev.md` records this plan-only addition.
+- [x] Format, analyze, full tests, metrics, docs-link, coverage, and CI are green after
       implementation.
-- [ ] Every implementation chunk is reviewed by the requested reviewers before the next
+- [x] Every implementation chunk is reviewed by the requested reviewers before the next
       chunk starts.
 
 ## Implementation steps
@@ -493,6 +495,19 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
   Both cleared the follow-up; the one worthwhile test-name nit and the drive-vs-share
   equal-depth gap were fixed before pushing. Sourcery posted a reviewer's guide only —
   no findings. Greptile was not retriggered; the finding arrived from its existing review.
+- 2026-12-03 — FULL-PR REVIEW CLEARED: `cursor/grok-4.7` reviewed the whole PR at
+  `0c3ca21` in `plan` mode with `auto_accept: true`, as a full-PR audit rather than a
+  chunk review. It independently traced `package:path` 1.9.1 internals, verified the
+  Windows expectations against the real Windows context rather than the CI log alone,
+  read the Windows CI job log to confirm the new tests executed, ran the local gates, and
+  read the whole diff against `main`. No correctness bugs; verdict CLEARED. It found no
+  issue in the display-only scope, matcher/label logic, report extraction, sidebar
+  wiring, or selection identity, and found no overclaims about local Windows runs, remote
+  CI, or the manual windowing smoke matrix. Its two non-blocking nits are applied here:
+  the stale "Windows job runs only the atomic test" validation sentence, and the
+  previously unchecked acceptance criteria that disagreed with the archived status. Its
+  own verdict reached the parent only because the Cursor deliverable was recovered from
+  the agent trace after a `CreatePlan` call swallowed the final message.
 
 ## Implementation record
 
