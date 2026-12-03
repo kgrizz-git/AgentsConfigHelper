@@ -7,6 +7,7 @@ import 'package:agents_config_helper/models/discovered_config.dart';
 import 'package:agents_config_helper/models/discovery_result.dart';
 import 'package:agents_config_helper/models/tool_config.dart';
 import 'package:agents_config_helper/models/tool_descriptor.dart';
+import 'package:agents_config_helper/services/project_root_labels.dart';
 import 'package:path/path.dart' as p;
 
 /// The kind of configuration source shown in the overview report.
@@ -236,19 +237,6 @@ int _toolIndex(ToolId? toolId, List<ToolDescriptor> catalog) {
   return index == -1 ? catalog.length : index;
 }
 
-String? _findProjectRoot(String absolutePath, List<String> normalizedRoots) {
-  // Nested roots are allowed, so select the longest (most specific) match —
-  // first-match order would attribute nested-project files to the outer root.
-  String? mostSpecificRoot;
-  for (final root in normalizedRoots) {
-    if (p.isWithin(root, absolutePath) &&
-        (mostSpecificRoot == null || root.length > mostSpecificRoot.length)) {
-      mostSpecificRoot = root;
-    }
-  }
-  return mostSpecificRoot;
-}
-
 int _scopeOrder(ConfigLocationScope scope) {
   switch (scope) {
     case ConfigLocationScope.user:
@@ -446,7 +434,10 @@ List<ConfigOverviewEntry> buildOverviewModel(
     // Such items belong to their owning tool, not to Other.
     final tool = item.descriptor;
     if (tool != null && (item.fromCatalog || item.fromManual)) {
-      final root = _findProjectRoot(normalizedPath, normalizedRoots);
+      final root = mostSpecificProjectRootFor(
+        absolutePath: normalizedPath,
+        projectRoots: normalizedRoots,
+      );
       entries.add(
         _entryFromDiscovered(
           item,
