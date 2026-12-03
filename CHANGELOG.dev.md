@@ -18,7 +18,7 @@ Internal / developer-facing changes that do not belong in the public
   `_findProjectRoot` logic to the shared `mostSpecificProjectRootFor`, added a
   wrapping `SidebarItem.titlePrefix`, wired `MainShell` to preference-sourced
   project roots, and covered matcher/label/scope/narrow-width/selection behavior.
-  Labels escalate parent segments for duplicate roots; user and manual entries stay
+  Labels escalate parent segments for duplicate roots; user-scope and manual-scope entries stay
   unchanged. Added the helper test to the Windows CI job using a pwsh-compatible
   command.
 - **Permissions-kind classification plan:** added the now-archived

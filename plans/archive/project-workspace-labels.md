@@ -361,7 +361,7 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
 - [ ] Pure helper and MainShell widget tests cover the new behavior and edge cases,
       including preference-sourced roots in widget tests.
 - [ ] The shared root matcher extraction preserves overview report behavior.
-- [ ] `TO_DO.md` links the active plan and records aliases as deferred follow-up.
+- [ ] `TO_DO.md` links the archived plan and records aliases as deferred follow-up.
 - [ ] `CHANGELOG.dev.md` records this plan-only addition.
 - [ ] Format, analyze, full tests, metrics, docs-link, coverage, and CI are green after
       implementation.
@@ -412,7 +412,8 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
   of this display-only slice.
 - **No root inference.** If an item is not under a scanned root, the helper must fail
   closed to the existing label rather than guessing a project name.
-- **User approval gate.** This plan does not authorize implementation.
+- **Approval gate.** Production implementation proceeded only after explicit user approval,
+  in reviewed chunks.
 
 ## Resolved questions
 
@@ -474,6 +475,13 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
 - 2026-12-03 — IMPLEMENTATION CHUNK 3 CLEARED: `opencode` /
   `opencode/nemotron-3.5-super-vl-free` independently found the same Windows blocker; the
   single-line fix at `472b176` was re-cleared with no blocking findings.
+- 2026-12-03 — FINAL DOCS/VERSION/ARCHIVAL CHUNK CLEARED: `opencode` /
+  `opencode/nemotron-3.5-super-vl-free` reviewed the final docs-only chunk at `0a3d316`
+  and re-cleared the wording fixes at `4c7a5ed`; no blocking findings.
+- 2026-12-03 — FINAL DOCS/VERSION/ARCHIVAL CHUNK CLEARED: `opencode` /
+  `opencode/seaglass-alpha-free` reviewed the final docs-only chunk at `4c7a5ed` as the
+  alternate free reviewer after Hy4 Flash Free hit its provider usage limit; no blocking
+  findings. Remote CI still needs to be confirmed after pushing the implementation PR.
 
 ## Implementation record
 
