@@ -9,6 +9,7 @@ import 'package:agents_config_helper/screens/recovery_handler.dart';
 import 'package:agents_config_helper/screens/shell_sidebar_header.dart';
 import 'package:agents_config_helper/screens/toml_opt_in_controller.dart';
 import 'package:agents_config_helper/screens/tool_id_icons.dart';
+import 'package:agents_config_helper/services/project_root_labels.dart';
 import 'package:agents_config_helper/state/providers.dart';
 import 'package:agents_config_helper/theme/app_colors.dart';
 import 'package:agents_config_helper/theme/app_text_styles.dart';
@@ -453,8 +454,13 @@ class _MainShellState extends ConsumerState<MainShell>
                         itemCount: result.items.length,
                         itemBuilder: (context, index) {
                           final configItem = result.items[index];
+                          final label = sidebarLabelFor(
+                            item: configItem,
+                            projectRoots: result.projectRoots,
+                          );
                           return SidebarItem(
-                            title: configItem.sourceLabel,
+                            titlePrefix: label.rootLabel,
+                            title: label.title,
                             subtitle: configItem.filePath,
                             icon: configItem.descriptor != null
                                 ? iconForToolId(configItem.descriptor!.id)
