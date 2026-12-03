@@ -7,10 +7,11 @@ Internal / developer-facing changes that do not belong in the public
 
 ### Added
 - **Project workspace labels plan:** added the now-archived
-  `plans/archive/project-workspace-labels.md` and its focused `TO_DO.md` entry for
+  `plans/archive/project-workspace-labels.md` and a focused `TO_DO.md` entry for
   distinguishing project-scope sidebar entries by their project root. The plan is
   display-only, uses a shared longest-match root helper, defers user-editable aliases,
-  and was implemented in reviewed chunks on `feat/project-workspace-labels`.
+  and was implemented in reviewed chunks on `feat/project-workspace-labels`; the retained
+  `TO_DO.md` entry is the alias follow-up.
 - **Project workspace labels:** project-scope sidebar entries now render a
   distinct project-root label above the existing tool/file label. Added
   `lib/services/project_root_labels.dart`, extracted the overview report’s
