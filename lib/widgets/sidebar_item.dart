@@ -10,6 +10,7 @@ class SidebarItem extends StatelessWidget {
     required this.icon,
     super.key,
     this.subtitle,
+    this.titlePrefix,
     this.isActive = false,
     this.onTap,
     this.onRemove,
@@ -17,6 +18,12 @@ class SidebarItem extends StatelessWidget {
 
   /// The entry label.
   final String title;
+
+  /// An optional root/label line rendered above [title].
+  ///
+  /// It wraps rather than ellipsizing so a long root label cannot silently
+  /// collapse distinct project roots to the same visible text.
+  final String? titlePrefix;
 
   /// An optional subtitle (e.g. file path).
   final String? subtitle;
@@ -60,6 +67,18 @@ class SidebarItem extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (titlePrefix != null) ...[
+                    Text(
+                      titlePrefix!,
+                      softWrap: true,
+                      style: AppTextStyles.uiSecondary.copyWith(
+                        color: isActive
+                            ? Colors.white
+                            : AppColors.textPrimaryDark,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                  ],
                   Text(
                     title,
                     style: AppTextStyles.uiBase.copyWith(

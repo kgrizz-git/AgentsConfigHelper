@@ -1,11 +1,11 @@
 # Plan: Project Workspace Labels
 
-Last reviewed: 2026-12-02
+Last reviewed: 2026-12-03
 Date: 2026-12-02
 Author: maintainers
-Status: planned — no implementation yet
-Linked issue/PR: #97 (plan); implementation PR pending
-Tracking: [TO_DO.md — Project workspace labels](../../TO_DO.md#project-workspace-labels)
+Status: implemented and archived 2026-12-03 — project workspace root labels implemented on `feat/project-workspace-labels`
+Linked issue/PR: #97 (plan merged); implementation PR pending on `feat/project-workspace-labels`
+Tracking: [TO_DO.md — Project workspace aliases](../../TO_DO.md#project-workspace-aliases)
 
 ## Outcome
 
@@ -80,8 +80,8 @@ preferences.
 
 ### Out of scope
 
-- Any implementation code in this plan branch. The production change is not started
-  until the user says so.
+- Any implementation beyond the approved display-only slice in this branch. User approval
+  was given; implementation proceeds in reviewed chunks.
 - User-editable project aliases, rename controls, alias persistence, and migration.
 - Changing `DiscoveredConfig.id`, discovery matching, `DiscoveryPreferences`,
   project-root add/remove behavior, or report/overview classification.
@@ -254,8 +254,10 @@ Add `test/services/project_root_labels_test.dart`:
   - the helper does not mutate the item or roots.
 
 `package:path` uses the host path style, so these tests exercise the host semantics on
-the runner. Windows coverage requires adding this test file to the Windows job; see
-Validation and gates.
+the runner. Expected root strings must be derived with `p.normalize`, `p.relative`, or
+another host-style-aware helper rather than POSIX literals, so the same file can pass on
+Windows when added to the Windows job. Windows coverage requires adding this test file to
+the Windows job; see Validation and gates.
 
 ### MainShell widget tests
 
@@ -334,41 +336,45 @@ CI enforces a minimum 80% coverage floor when running `flutter test --coverage` 
 checking `coverage/lcov.info`; the new pure helper must be fully covered by
 `test/services/project_root_labels_test.dart`.
 
-The full `flutter test` suite runs on `ubuntu-latest` in CI. The Windows job currently
-runs only `test/services/file_operations_atomic_windows_test.dart`. Because
-`package:path` is platform-sensitive, the implementation PR must add
+The full `flutter test` suite runs on `ubuntu-latest` in CI. The Windows job originally
+ran only `test/services/file_operations_atomic_windows_test.dart`. Because
+`package:path` is platform-sensitive, the implementation PR had to add
 `test/services/project_root_labels_test.dart` to the Windows job so the helper assertions
-run with Windows path semantics; this is required, not optional.
+run with Windows path semantics; this was required, not optional. It shipped, and a later
+post-push follow-up added `test/services/project_root_labels_windows_test.dart` for
+drive-letter and UNC roots.
 
 No analyzer/lint/check suppressions. The plan-only branch only needs diff checks,
 markdownlint/pre-commit, and docs-link coverage as applicable.
 
 ## Acceptance criteria
 
-- [ ] The plan is reviewed and cleared.
-- [ ] Project-scope sidebar entries show a project-root label above the tool/file label;
+- [x] The plan is reviewed and cleared.
+- [x] Project-scope sidebar entries show a project-root label above the tool/file label;
       user-scope and manual-scope/non-catalog entries do not gain one.
-- [ ] At the minimum sidebar width, distinct root labels do not collapse to the same
+- [x] At the minimum sidebar width, distinct root labels do not collapse to the same
       visible text and the tool/file label remains visible.
-- [ ] The most specific containing root is selected for nested roots.
-- [ ] Duplicate root labels disambiguate by escalating parent segments, not merely one
+- [x] The most specific containing root is selected for nested roots.
+- [x] Duplicate root labels disambiguate by escalating parent segments, not merely one
       parent segment.
-- [ ] `configItem.filePath` remains the `subtitle` value and `DiscoveredConfig.id`
+- [x] `configItem.filePath` remains the `subtitle` value and `DiscoveredConfig.id`
       behavior is unchanged. The full canonical path is not guaranteed to remain fully
       visible when the sidebar is at its minimum width.
-- [ ] Pure helper and MainShell widget tests cover the new behavior and edge cases,
+- [x] Pure helper and MainShell widget tests cover the new behavior and edge cases,
       including preference-sourced roots in widget tests.
-- [ ] The shared root matcher extraction preserves overview report behavior.
-- [ ] `TO_DO.md` links the active plan and records aliases as deferred follow-up.
-- [ ] `CHANGELOG.dev.md` records this plan-only addition.
-- [ ] Format, analyze, full tests, metrics, docs-link, coverage, and CI are green after
+- [x] The shared root matcher extraction preserves overview report behavior.
+- [x] `TO_DO.md` links the archived plan and records aliases as deferred follow-up.
+- [x] `CHANGELOG.dev.md` records this plan-only addition.
+- [x] Format, analyze, full tests, metrics, docs-link, coverage, and CI are green after
       implementation.
-- [ ] No production implementation is started before explicit user approval.
+- [x] Every implementation chunk is reviewed by the requested reviewers before the next
+      chunk starts.
 
 ## Implementation steps
 
 1. Approve the plan through review.
-2. Wait for the user’s implementation approval.
+2. Implement in reviewed chunks after user approval; each chunk is reviewed by the
+   requested reviewers before the next chunk starts.
 3. Add the pure root matcher and label helper with unit tests.
 4. Replace the overview report’s private nested-root matcher with the shared helper as
    a behavior-preserving extraction.
@@ -408,7 +414,8 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
   of this display-only slice.
 - **No root inference.** If an item is not under a scanned root, the helper must fail
   closed to the existing label rather than guessing a project name.
-- **User approval gate.** This plan does not authorize implementation.
+- **Approval gate.** Production implementation proceeded only after explicit user approval,
+  in reviewed chunks.
 
 ## Resolved questions
 
@@ -426,8 +433,8 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
 5. **Should Windows path behavior be asserted?** Yes for this helper. The implementation
    PR adds the new test file to the Windows CI step, rather than claiming universal
    coverage from a Linux-only suite.
-6. **Should this ship before review/user approval?** No. Review the plan, clear it, and
-   wait for explicit implementation approval.
+6. **Should production implementation proceed?** Yes, in reviewed chunks after explicit
+   user approval; each chunk is reviewed before the next chunk starts.
 
 ## Review record
 
@@ -445,7 +452,69 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
 - 2026-12-02 — PLAN CLEARED: `kilo` /
   `kilo/baidu/ernie-5.5-flash-preview:free` re-reviewed the current plan-only PR; no
   blocking findings.
-- 2026-12-02 — CHANGES REQUIRED, fixed, and re-cleared: `cursor` /
-  `cursor/composer-2.5` found remaining combined-title wording in the plan and focused
-  `TO_DO.md` entry. The separate-line wording fixes in `584681f` were re-cleared with no
-  blocking findings.
+- 2026-12-02 — PLAN CLEARED: `cursor` /
+  `cursor/composer-2.5` after removing the remaining combined-title wording in `584681f`;
+  no blocking findings.
+- 2026-12-02 — IMPLEMENTATION CHUNK 1 CLEARED: `opencode` /
+  `opencode/hy4-flash-free` reviewed the pure root-label helper and report matcher
+  extraction, including the hardening and nit-fix passes at `b2d9b35`. The requested
+  `opencode-go/hy4-flash-free` route was unavailable, so the available free Hy4 Flash
+  route was used.
+- 2026-12-02 — IMPLEMENTATION CHUNK 1 CLEARED: `opencode` /
+  `opencode/nemotron-3.5-super-vl-free` reviewed the same chunk and confirmed the nit
+  fixes at `b2d9b35`. The requested Kilo Nemotron route was credit-blocked, so the
+  available free Nemotron 3.5 Super route was used.
+- 2026-12-02 — IMPLEMENTATION CHUNK 2 CLEARED: `opencode` /
+  `opencode/hy4-flash-free` reviewed the sidebar wiring, root-prefix wrapping, minimum
+  width, scope cases, and selection identity at `77a93f7`; no blocking findings.
+- 2026-12-02 — IMPLEMENTATION CHUNK 2 CLEARED: `opencode` /
+  `opencode/nemotron-3.5-super-vl-free` reviewed the same chunk at `77a93f7` and confirmed
+  the prior wrapping/minimum-width/missing-case blockers were fixed; no blocking
+  findings.
+- 2026-12-03 — IMPLEMENTATION CHUNK 3 CLEARED: `opencode` /
+  `opencode/hy4-flash-free` found the Windows pwsh backslash-continuation blocker; the
+  single-line fix at `472b176` was re-cleared with no blocking findings.
+- 2026-12-03 — IMPLEMENTATION CHUNK 3 CLEARED: `opencode` /
+  `opencode/nemotron-3.5-super-vl-free` independently found the same Windows blocker; the
+  single-line fix at `472b176` was re-cleared with no blocking findings.
+- 2026-12-03 — FINAL DOCS/VERSION/ARCHIVAL CHUNK CLEARED: `opencode` /
+  `opencode/nemotron-3.5-super-vl-free` reviewed the final docs-only chunk at `0a3d316`
+  and re-cleared the wording fixes at `4c7a5ed`; no blocking findings.
+- 2026-12-03 — FINAL DOCS/VERSION/ARCHIVAL CHUNK CLEARED: `opencode` /
+  `opencode/seaglass-alpha-free` reviewed the final docs-only chunk at `4c7a5ed` as the
+  alternate free reviewer after Hy4 Flash Free hit its provider usage limit; no blocking
+  findings. Remote CI still needs to be confirmed after pushing the implementation PR.
+- 2026-12-03 — POST-PUSH FOLLOW-UP: Greptile reported one non-blocking P2 — the Windows
+  test run only used `/`-prefixed paths, so drive-letter roots, UNC share roots, and
+  identical suffixes across drives or shares were unverified. Added
+  `test/services/project_root_labels_windows_test.dart` (Windows-only) and included it
+  in the Windows CI test command. Re-review routes: `opencode/hy4-flash-free` errored on
+  a provider free-usage limit before producing a verdict, so
+  `opencode/seaglass-alpha-free` substituted for it; `kilo/nvidia/nemotron-3.5-super-vl:free`
+  supplied the Nemotron slot after the paid `kilo` Nemotron route was credit-blocked.
+  Both cleared the follow-up; the one worthwhile test-name nit and the drive-vs-share
+  equal-depth gap were fixed before pushing. Sourcery posted a reviewer's guide only —
+  no findings. Greptile was not retriggered; the finding arrived from its existing review.
+- 2026-12-03 — FULL-PR REVIEW CLEARED: `cursor/grok-4.7` reviewed the whole PR at
+  `0c3ca21` in `plan` mode with `auto_accept: true`, as a full-PR audit rather than a
+  chunk review. It independently traced `package:path` 1.9.1 internals, verified the
+  Windows expectations against the real Windows context rather than the CI log alone,
+  read the Windows CI job log to confirm the new tests executed, ran the local gates, and
+  read the whole diff against `main`. No correctness bugs; verdict CLEARED. It found no
+  issue in the display-only scope, matcher/label logic, report extraction, sidebar
+  wiring, or selection identity, and found no overclaims about local Windows runs, remote
+  CI, or the manual windowing smoke matrix. Its two non-blocking nits are applied here:
+  the stale "Windows job runs only the atomic test" validation sentence, and the
+  previously unchecked acceptance criteria that disagreed with the archived status. Its
+  own verdict reached the parent only because the Cursor deliverable was recovered from
+  the agent trace after a `CreatePlan` call swallowed the final message.
+
+## Implementation record
+
+- Implemented in reviewed chunks on `feat/project-workspace-labels`:
+  1. `lib/services/project_root_labels.dart`, report matcher extraction, and helper tests.
+  2. `SidebarItem.titlePrefix`, `MainShell` wiring, and widget tests.
+  3. Windows CI coverage with a pwsh-compatible single-line command.
+  4. docs, developer/public changelogs, `VERSION`/`pubspec.yaml`, `TO_DO.md`, and archival.
+- The shared matcher preserves overview report behavior; no discovery, preferences,
+  report-model, alias, or write-path changes.

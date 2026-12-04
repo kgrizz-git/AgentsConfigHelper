@@ -10,6 +10,13 @@ uses [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Added
+- **Project root sidebar labels.** Project-scope sidebar entries now show which
+  registered project root they came from: the root label renders on its own line
+  above the tool label and wraps at narrow sidebar widths so distinct roots do not
+  collapse to the same visible text. The canonical file path remains the subtitle;
+  user-scope and manual-scope entries are unchanged. User-editable project aliases
+  remain
+  deferred.
 - **Kiro permissions card.** The editor now shows the capability rules stored
   in a catalog-discovered `~/.kiro/settings/permissions.yaml` — capability,
   effect, and optional match/exclude patterns — in a read-only card. Malformed

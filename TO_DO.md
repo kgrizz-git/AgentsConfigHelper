@@ -7,7 +7,7 @@ items from the body; do not add more than needed to restore the queue. Each item
 its full entry, which remains the source of scope and completion detail.
 
 1. [Structured configuration presentation](#structured-configuration-presentation)
-2. [Project workspace labels](#project-workspace-labels)
+2. [Project workspace aliases](#project-workspace-aliases)
 3. [macOS local execution follow-through](#macos-local-execution-follow-through)
 4. [Tool catalog integrity acceptance](#tool-catalog-integrity-acceptance-follow-through)
 5. [Safe exploratory testing](#safe-exploratory-testing)
@@ -86,19 +86,15 @@ its full entry, which remains the source of scope and completion detail.
 The durable sequence and architecture decisions are in the
 [Structured Configuration Roadmap](plans/active/structured-configuration-roadmap.md).
 
-### Project workspace labels
+### Project workspace aliases
 
-- [ ] **Project workspace root labels:** active plan:
-      [project workspace labels](plans/active/project-workspace-labels.md).
-      Make project-scope sidebar entries distinguish their root
-      (for example, a `workspace-a` line above `Cursor Agent`) instead of repeating only
-      the tool/file name. This is a display-only slice: no alias persistence, rename
-      controls, discovery matching changes, or `DiscoveredConfig.id` changes.
-
-- [ ] **Project workspace root aliases (follow-up):** after root labels are shipped,
-      consider user-editable project aliases stored in discovery preferences. Preserve the
-      canonical path for matching and discovery identity, handle duplicate names clearly,
-      and add migration/widget coverage before exposing rename controls.
+- [ ] **Project workspace root aliases (follow-up):** project-scope sidebar entries now
+      show their project root on a separate line above the tool/file label; see the
+      archived [project workspace labels plan](plans/archive/project-workspace-labels.md).
+      Remaining follow-up: consider user-editable project aliases stored in discovery
+      preferences. Preserve the canonical path for matching and discovery identity, handle
+      duplicate names clearly, and add migration/widget coverage before exposing rename
+      controls.
 
 ### Safe exploratory testing
 

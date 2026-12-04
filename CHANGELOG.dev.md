@@ -6,11 +6,30 @@ Internal / developer-facing changes that do not belong in the public
 ## Unreleased
 
 ### Added
-- **Project workspace labels plan:** added
-  `plans/active/project-workspace-labels.md` and its focused `TO_DO.md` entry for
+- **Project workspace labels plan:** added the now-archived
+  `plans/archive/project-workspace-labels.md` and a focused `TO_DO.md` entry for
   distinguishing project-scope sidebar entries by their project root. The plan is
   display-only, uses a shared longest-match root helper, defers user-editable aliases,
-  and does not authorize implementation. Plan-only at this time.
+  and was implemented in reviewed chunks on `feat/project-workspace-labels`; the retained
+  `TO_DO.md` entry is the alias follow-up.
+- **Project workspace labels:** project-scope sidebar entries now render a
+  distinct project-root label above the existing tool/file label. Added
+  `lib/services/project_root_labels.dart`, extracted the overview report’s
+  `_findProjectRoot` logic to the shared `mostSpecificProjectRootFor`, added a
+  wrapping `SidebarItem.titlePrefix`, wired `MainShell` to preference-sourced
+  project roots, and covered matcher/label/scope/narrow-width/selection behavior.
+  Labels escalate parent segments for duplicate roots; user-scope and manual-scope entries stay
+  unchanged. Added the helper test to the Windows CI job using a pwsh-compatible
+  command.
+- **Project workspace labels Windows coverage:** `_displaySegments` strips
+  drive-letter and UNC prefixes, so drive/share roots and colliding suffixes across
+  drives or shares were previously untested. Added
+  `test/services/project_root_labels_windows_test.dart`, run by the Windows CI job along
+  the existing helper tests.
+- **Project workspace labels test hardening:** the sibling-prefix and
+  duplicate-final-segment assertions only checked the matching side, so a string-prefix
+  matcher or a uniform collision label would still pass. Added the non-matching sibling
+  root and the second root's label to those assertions.
 - **Permissions-kind classification plan:** added the now-archived
   `plans/archive/permissions-kind-classification.md` and its focused `TO_DO.md` entry for
   the deferred overview-report `permissions` badge. The plan uses catalog-owned
