@@ -4,7 +4,7 @@ Last reviewed: 2026-12-03
 Date: 2026-12-02
 Author: maintainers
 Status: implemented and archived 2026-12-03 — project workspace root labels implemented on `feat/project-workspace-labels`
-Linked issue/PR: #97 (plan merged); implementation PR pending on `feat/project-workspace-labels`
+Linked issue/PR: #97 (plan merged); implementation merged in #98
 Tracking: [TO_DO.md — Project workspace aliases](../../TO_DO.md#project-workspace-aliases)
 
 ## Outcome
@@ -483,7 +483,8 @@ markdownlint/pre-commit, and docs-link coverage as applicable.
 - 2026-12-03 — FINAL DOCS/VERSION/ARCHIVAL CHUNK CLEARED: `opencode` /
   `opencode/seaglass-alpha-free` reviewed the final docs-only chunk at `4c7a5ed` as the
   alternate free reviewer after Hy4 Flash Free hit its provider usage limit; no blocking
-  findings. Remote CI still needs to be confirmed after pushing the implementation PR.
+  findings. Remote CI was confirmed green after the implementation PR was pushed, and
+  PR #98 has since been merged into `main`.
 - 2026-12-03 — POST-PUSH FOLLOW-UP: Greptile reported one non-blocking P2 — the Windows
   test run only used `/`-prefixed paths, so drive-letter roots, UNC share roots, and
   identical suffixes across drives or shares were unverified. Added

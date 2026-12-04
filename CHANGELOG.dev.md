@@ -30,6 +30,10 @@ Internal / developer-facing changes that do not belong in the public
   duplicate-final-segment assertions only checked the matching side, so a string-prefix
   matcher or a uniform collision label would still pass. Added the non-matching sibling
   root and the second root's label to those assertions.
+- **Archived project-workspace-labels plan corrected post-merge:** the plan still claimed
+  the implementation PR was pending and that remote CI still needed confirmation. Both
+  are now false — PR #98 is merged into `main` and its checks were green — so the header
+  and review record were corrected. Docs-only; no behavior change.
 - **Permissions-kind classification plan:** added the now-archived
   `plans/archive/permissions-kind-classification.md` and its focused `TO_DO.md` entry for
   the deferred overview-report `permissions` badge. The plan uses catalog-owned
