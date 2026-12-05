@@ -24,6 +24,7 @@ class DiscoveryService {
     this.fileOperations = const LocalFileOperations(),
     this.enableGlobTargets = true,
     this.catalog = ToolDescriptorRegistry.catalog,
+    this.caseInsensitive,
   });
 
   /// Maximum matching entries retained per glob target.
@@ -45,6 +46,13 @@ class DiscoveryService {
   /// and manual matching.
   final List<ToolDescriptor> catalog;
 
+  /// Overrides case-sensitivity for path matching and dedup keys.
+  ///
+  /// Null keeps the platform default (case-insensitive on Windows), which is
+  /// the production behavior. Tests inject either value so both arms run on
+  /// any runner instead of only on `windows-latest`.
+  final bool? caseInsensitive;
+
   /// Scans the file system for configuration files based on the given
   /// [request].
   Future<DiscoveryResult> discoverConfigs(DiscoveryRequest request) async {
@@ -52,6 +60,7 @@ class DiscoveryService {
     final warnings = <DiscoveryWarning>[];
     final seenPaths = <String>{};
     final enableClineRulesFallback = await _resolveClineRulesFallback(request);
+    final ignoreCase = resolveCaseInsensitive(caseInsensitive: caseInsensitive);
     final requestedCopilotHome = request.normalizedCopilotHomePath;
     final effectiveCopilotHome = absoluteNormalizedPath(requestedCopilotHome);
     if (requestedCopilotHome != null && effectiveCopilotHome == null) {
@@ -73,7 +82,7 @@ class DiscoveryService {
       // Dedup by a platform-aware key: case-insensitive on Windows so a manual
       // entry and a catalog target that differ only in case don't produce two
       // sidebar rows for the same file.
-      final pathKey = Platform.isWindows
+      final pathKey = ignoreCase
           ? config.filePath.toLowerCase()
           : config.filePath;
       if (seenPaths.contains(pathKey)) {
@@ -81,9 +90,7 @@ class DiscoveryService {
         // from the first match at discovery time).
         final idx = items.indexWhere(
           (item) =>
-              (Platform.isWindows
-                  ? item.filePath.toLowerCase()
-                  : item.filePath) ==
+              (ignoreCase ? item.filePath.toLowerCase() : item.filePath) ==
               pathKey,
         );
         // The seenPaths/items invariants are kept in lockstep, but guard
@@ -206,6 +213,7 @@ class DiscoveryService {
         final match = RegistryPathMatching.matchPath(
           normalizedPath,
           catalog: catalog,
+          caseInsensitive: caseInsensitive,
           normalizedHomePath: request.normalizedHomePath,
           normalizedProjectRoots: request.normalizedProjectRoots,
           normalizedCopilotHomePath: effectiveCopilotHome,
@@ -309,7 +317,11 @@ class DiscoveryService {
           }
           visitedCount++;
           if (entity is File &&
-              ToolDescriptorRegistry.isMatch(expectedPattern, entity.path)) {
+              ToolDescriptorRegistry.isMatch(
+                expectedPattern,
+                entity.path,
+                caseInsensitive: caseInsensitive,
+              )) {
             if (matchCount >= maxEntries) {
               truncatedMatches = true;
               break;

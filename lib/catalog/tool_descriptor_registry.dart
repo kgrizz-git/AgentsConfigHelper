@@ -626,8 +626,15 @@ class ToolDescriptorRegistry {
   };
 
   /// See [RegistryPathMatching.isMatch].
-  static bool isMatch(String expectedPattern, String actualNormalizedPath) =>
-      RegistryPathMatching.isMatch(expectedPattern, actualNormalizedPath);
+  static bool isMatch(
+    String expectedPattern,
+    String actualNormalizedPath, {
+    bool? caseInsensitive,
+  }) => RegistryPathMatching.isMatch(
+    expectedPattern,
+    actualNormalizedPath,
+    caseInsensitive: caseInsensitive,
+  );
 
   /// See [RegistryPathMatching.matchPath].
   static RegistryMatchResult matchPath(
@@ -636,6 +643,7 @@ class ToolDescriptorRegistry {
     List<String> normalizedProjectRoots = const [],
     String? normalizedCopilotHomePath,
     bool enableClineRulesFallback = true,
+    bool? caseInsensitive,
   }) => RegistryPathMatching.matchPath(
     normalizedAbsolutePath,
     catalog: catalog,
@@ -643,5 +651,6 @@ class ToolDescriptorRegistry {
     normalizedProjectRoots: normalizedProjectRoots,
     normalizedCopilotHomePath: normalizedCopilotHomePath,
     enableClineRulesFallback: enableClineRulesFallback,
+    caseInsensitive: caseInsensitive,
   );
 }

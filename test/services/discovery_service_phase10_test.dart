@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:agents_config_helper/models/discovery_request.dart';
+import 'package:agents_config_helper/models/discovery_result.dart';
 import 'package:agents_config_helper/models/tool_config.dart';
 import 'package:agents_config_helper/models/tool_descriptor.dart';
 import 'package:agents_config_helper/services/discovery_service.dart';
@@ -387,6 +388,141 @@ void main() {
       );
       // Falls back to ~/.copilot under the real home path.
       expect(result.items.any((i) => i.filePath == settings.path), isTrue);
+    });
+  });
+
+  group('DiscoveryService case-sensitivity override', () {
+    test(
+      'dedup merges case-variant duplicates when case-insensitive',
+      () async {
+        final configFile = File(
+          p.join(mockHome.path, '.claude', 'settings.json'),
+        );
+        await configFile.create(recursive: true);
+
+        final canonical = p.normalize(configFile.path);
+        final folded = canonical.replaceAll(
+          '..claude/settings.json',
+          '.CLAUDE/settings.json',
+        );
+
+        final result = await const DiscoveryService(caseInsensitive: true)
+            .discoverConfigs(
+              DiscoveryRequest(
+                normalizedHomePath: mockHome.path,
+                manualPaths: [canonical, folded],
+              ),
+            );
+
+        expect(result.items.length, 1);
+        expect(result.items.single.fromManual, isTrue);
+        // The first-seen path is kept; provenance is unioned rather than
+        // emitting two sidebar rows for one file.
+        expect(result.items.single.filePath, canonical);
+      },
+    );
+
+    test('dedup keeps case-variant duplicates when case-sensitive', () async {
+      final configFile = File(
+        p.join(mockHome.path, '.claude', 'settings.json'),
+      );
+      await configFile.create(recursive: true);
+
+      final canonical = p.normalize(configFile.path);
+      final folded = canonical.replaceAll(
+        '.claude/settings.json',
+        '.CLAUDE/settings.json',
+      );
+      // On a case-insensitive filesystem (default macOS APFS) both paths
+      // already resolve to one file; on a case-sensitive one only the first
+      // exists. Create the second only when missing so this arm asserts the
+      // same outcome on every runner instead of depending on the host FS.
+      // ignore: avoid_slow_async_io
+      if (!await File(folded).exists()) {
+        await File(folded).create(recursive: true);
+      }
+
+      final result = await const DiscoveryService(caseInsensitive: false)
+          .discoverConfigs(
+            DiscoveryRequest(
+              normalizedHomePath: mockHome.path,
+              manualPaths: [canonical, folded],
+            ),
+          );
+
+      // Case-sensitive dedup treats the two spellings as distinct files, and
+      // both exist by this point, so both are listed rather than merged. This
+      // is the duplicate-row behavior the override exists to expose.
+      expect(result.items.length, 2);
+      expect(
+        result.items.map((i) => i.filePath),
+        unorderedEquals(<String>[canonical, folded]),
+      );
+    });
+
+    test(
+      'catalog and manual case variants merge when case-insensitive',
+      () async {
+        final configFile = File(
+          p.join(mockProject.path, '.cursor', 'permissions.json'),
+        );
+        await configFile.create(recursive: true);
+
+        final canonical = p.normalize(configFile.path);
+        final folded = canonical.replaceAll(
+          '.cursor/permissions.json',
+          '.CURSOR/permissions.json',
+        );
+
+        final result = await const DiscoveryService(caseInsensitive: true)
+            .discoverConfigs(
+              DiscoveryRequest(
+                normalizedHomePath: mockHome.path,
+                normalizedProjectRoots: [mockProject.path],
+                manualPaths: [folded, canonical],
+              ),
+            );
+
+        expect(result.items.length, 1);
+        // Union of manual and catalog provenance for the one file on disk.
+        expect(result.items.single.fromManual, isTrue);
+        expect(result.items.single.fromCatalog, isTrue);
+        expect(result.items.single.isPermissions, isTrue);
+      },
+    );
+
+    test('the null default follows the host platform', () async {
+      final configFile = File(
+        p.join(mockHome.path, '.claude', 'settings.json'),
+      );
+      await configFile.create(recursive: true);
+
+      final canonical = p.normalize(configFile.path);
+      final folded = canonical.replaceAll(
+        '.claude/settings.json',
+        '.CLAUDE/settings.json',
+      );
+
+      Future<DiscoveryResult> run({bool? override}) async {
+        final service = override == null
+            ? const DiscoveryService()
+            : DiscoveryService(caseInsensitive: override);
+        return await service.discoverConfigs(
+          DiscoveryRequest(
+            normalizedHomePath: mockHome.path,
+            manualPaths: [canonical, folded],
+          ),
+        );
+      }
+
+      final implicit = await run();
+      final explicit = await run(override: Platform.isWindows);
+
+      expect(implicit.items.length, explicit.items.length);
+      expect(
+        implicit.items.map((i) => i.filePath),
+        explicit.items.map((i) => i.filePath),
+      );
     });
   });
 }

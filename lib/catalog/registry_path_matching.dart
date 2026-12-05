@@ -4,6 +4,14 @@ import 'package:agents_config_helper/models/tool_config.dart';
 import 'package:agents_config_helper/models/tool_descriptor.dart';
 import 'package:path/path.dart' as p;
 
+/// Resolves an injected case-sensitivity override to a concrete value.
+///
+/// Null keeps the platform default — case-insensitive on Windows, so a manual
+/// entry and a catalog target that differ only in case resolve to one file.
+/// Tests pass an explicit value so both arms run on any runner.
+bool resolveCaseInsensitive({bool? caseInsensitive}) =>
+    caseInsensitive ?? Platform.isWindows;
+
 /// Result of matching a path against the tool descriptor registry.
 class RegistryMatchResult {
   new({
@@ -98,13 +106,25 @@ class RegistryPathMatching {
   /// Both sides are compared with forward-slash separators so recursive
   /// patterns work when the actual path has normalized Windows backslashes.
   /// Matching is case-insensitive on Windows.
-  static bool isMatch(String expectedPattern, String actualNormalizedPath) {
+  ///
+  /// [caseInsensitive] overrides that default. Null keeps the platform
+  /// behavior; an explicit value lets tests exercise both arms on any runner.
+  static bool isMatch(
+    String expectedPattern,
+    String actualNormalizedPath, {
+    bool? caseInsensitive,
+  }) {
+    final ignoreCase = resolveCaseInsensitive(caseInsensitive: caseInsensitive);
     final expected = _canonicalizeForMatch(expectedPattern);
     final actual = _canonicalizeForMatch(actualNormalizedPath);
     if (!expected.contains('*')) {
       // Use path.equals so relative-vs-absolute coercion still works (string
-      // == does not). On Windows, path.equals is also case-insensitive.
-      return p.equals(expected, actual);
+      // == does not). Fold case on both sides first when ignoring case, since
+      // path.equals follows the host platform rather than this override.
+      return p.equals(
+        ignoreCase ? expected.toLowerCase() : expected,
+        ignoreCase ? actual.toLowerCase() : actual,
+      );
     }
     // Escape first, then restore glob wildcards. Handle `**/` before `**`
     // before `*` so nested globs keep correct semantics. After canonicalizing
@@ -113,7 +133,7 @@ class RegistryPathMatching {
         .replaceAll(r'\*\*/', '(?:.*/)?')
         .replaceAll(r'\*\*', '.*')
         .replaceAll(r'\*', '[^/]*');
-    final regex = RegExp('^$regexStr\$', caseSensitive: !Platform.isWindows);
+    final regex = RegExp('^$regexStr\$', caseSensitive: !ignoreCase);
     return regex.hasMatch(actual);
   }
 
@@ -129,6 +149,9 @@ class RegistryPathMatching {
   /// If no exact match is found, treats it as a manual file and attempts
   /// to derive the format.
   /// Throws a [ValidationException] if the extension is unsupported.
+  ///
+  /// [caseInsensitive] overrides case-sensitivity for the target comparison,
+  /// matching [isMatch]; null keeps the platform default.
   static RegistryMatchResult matchPath(
     String normalizedAbsolutePath, {
     required List<ToolDescriptor> catalog,
@@ -136,6 +159,7 @@ class RegistryPathMatching {
     List<String> normalizedProjectRoots = const [],
     String? normalizedCopilotHomePath,
     bool enableClineRulesFallback = true,
+    bool? caseInsensitive,
   }) {
     for (final descriptor in catalog) {
       for (final target in descriptor.targets) {
@@ -155,7 +179,11 @@ class RegistryPathMatching {
             normalizedCopilotHomePath: normalizedCopilotHomePath,
           );
           if (expected == null) continue;
-          if (isMatch(expected, normalizedAbsolutePath)) {
+          if (isMatch(
+            expected,
+            normalizedAbsolutePath,
+            caseInsensitive: caseInsensitive,
+          )) {
             return RegistryMatchResult(
               descriptor: descriptor,
               scope: ConfigLocationScope.user,
@@ -168,7 +196,11 @@ class RegistryPathMatching {
         } else if (target.scope == ConfigLocationScope.project) {
           for (final root in normalizedProjectRoots) {
             final expected = p.normalize(p.join(root, target.relativePath));
-            if (isMatch(expected, normalizedAbsolutePath)) {
+            if (isMatch(
+              expected,
+              normalizedAbsolutePath,
+              caseInsensitive: caseInsensitive,
+            )) {
               return RegistryMatchResult(
                 descriptor: descriptor,
                 scope: ConfigLocationScope.project,

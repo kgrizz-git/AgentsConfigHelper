@@ -128,6 +128,21 @@ Internal / developer-facing changes that do not belong in the public
   shell's post-save active-config, recovery-mode, and backup-list bookkeeping.
 
 ### Changed
+- **Windows case-insensitivity now testable on any runner.** Path matching and
+  discovery dedup read `Platform.isWindows` directly, so the case-folded arms only
+  ever ran on `windows-latest`. Added an optional `caseInsensitive` override threaded
+  through `DiscoveryService`, `ToolDescriptorRegistry.isMatch`/`matchPath`, and
+  `RegistryPathMatching.isMatch`: null keeps the platform default (no production
+  change), and an explicit value lets ubuntu CI exercise both arms. Exact matches fold
+  case before `p.equals` so the override cannot lose that function's
+  relative-vs-absolute coercion. Tests added in
+  `test/catalog/tool_descriptor_registry_test.dart` and
+  `test/services/discovery_service_phase10_test.dart` cover glob, recursive-glob, and
+  exact matching in both directions, plus catalog/manual dedup merging. The
+  case-sensitive dedup test creates the second spelling only when missing, because a
+  case-insensitive filesystem (default macOS APFS) already resolves both paths to one
+  file — without that guard the assertion would depend on the host FS. No
+  product-behavior change.
 - **SonarCloud coverage reporting: decided against.** The `TO_DO.md` entry asking for a
   CI `sonar-scanner` step plus `sonar.dart.lcov.reportPaths` was dropped rather than
   worked. The SonarCloud dashboard shows 0.0% coverage on every branch because Automatic
