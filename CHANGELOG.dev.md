@@ -139,7 +139,9 @@ Internal / developer-facing changes that do not belong in the public
   62-file whitespace diff would have buried that migration's constructor rewrites. No
   product-behavior change and no `VERSION`/`pubspec.yaml` bump. `main_shell.dart`
   drops from 698 to 687 lines, so the sidebar extraction still needs to happen — the cap is
-  700.
+  700. The deferred `TO_DO.md` dependency-maintenance entry is removed and the migration
+  plan's follow-up is marked completed, so this no longer reads as open work in the
+  maintenance queue.
 - **Config write-safety hardening:** POSIX atomic saves now use a libc-FFI descriptor
   writer: the destination mode is applied with `fchmod` before content, the file is
   fsynced, the parent directory is opened before the rename, and parent fsync/close are

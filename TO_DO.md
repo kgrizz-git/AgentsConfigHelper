@@ -45,10 +45,6 @@ its full entry, which remains the source of scope and completion detail.
 - [ ] **Direct-dependency constraint hygiene:** keep declared constraints aligned with the
       locked versions when reviewing `flutter pub outdated` (e.g. `cupertino_icons` was
       `^1.0.8` while `1.0.9` was locked; fixed 2026-09-18).
-- [ ] **`very_good_analysis` `trailing_commas: automate` (deferred):** the v11 migration
-      pinned `formatter.trailing_commas: preserve` to avoid a 62-file whitespace reflow.
-      Adopt the upstream `automate` default only as a deliberate, formatting-only change;
-      see the archived [migration plan](plans/archive/very-good-analysis-11-migration.md).
 
 ### Windowing and toolchain upgrade
 

@@ -182,7 +182,9 @@ takes the `await` form, not the drop-`async` form.) Every site is covered by exi
 
 ## Open questions
 
-- [ ] Maintainer sign-off on `trailing_commas: preserve` versus adopting `automate` now.
+- [x] Maintainer sign-off on `trailing_commas: preserve` versus adopting `automate` now.
+      Resolved 2026-12-04: `automate` was adopted in PR #100 as a formatting-only change.
+      The plan text above is retained as history of the decision at the time.
 - [ ] Is the `new(...)` unnamed-constructor shorthand acceptable house style? It is standard
       Dart 3.13 syntax and is what `dart fix` prefers over repeating the class name.
 
@@ -202,6 +204,14 @@ takes the `await` form, not the drop-`async` form.) Every site is covered by exi
 - Adopting `formatter.trailing_commas: automate` (the upstream default) is deliberately
   deferred. It should be its own formatting-only PR, with a blank-line-insensitive review
   and no semantic changes.
+  - **Completed 2026-12-04 in PR #100** (`chore/trailing-commas-automate`): the
+    `preserve` override was removed and `dart format .` reformatted 92 Dart files,
+    whitespace only, with `flutter analyze --fatal-infos` clean and the suite passing.
+    Reviewed by `kilo/nvidia/nemotron-3.5-super-vl:free` and `kiro/claude-sonnet-4.5`;
+    both cleared. The deferred `TO_DO.md` entry was removed by the same PR. The
+    blank-line-insensitive review concern was addressed by verifying the diff with
+    `git diff --word-diff=porcelain` instead, since trailing-comma removal also joins
+    lines and so `git diff -w` under-reports.
 
 ## Completion steps (when status = complete)
 
