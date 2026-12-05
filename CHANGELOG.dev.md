@@ -128,6 +128,19 @@ Internal / developer-facing changes that do not belong in the public
   shell's post-save active-config, recovery-mode, and backup-list bookkeeping.
 
 ### Changed
+- **SonarCloud coverage reporting: decided against.** The `TO_DO.md` entry asking for a
+  CI `sonar-scanner` step plus `sonar.dart.lcov.reportPaths` was dropped rather than
+  worked. The SonarCloud dashboard shows 0.0% coverage on every branch because Automatic
+  Analysis cannot ingest `lcov.info`, but the repo already enforces coverage for real:
+  the `Tests` job runs `flutter test --coverage` and fails below 80% line coverage with
+  `vendor/` excluded (measured 86.52%, 4037/4666). Adopting the scanner would have added
+  a secret, a network-dependent job, and a mode switch that changes how every other
+  Sonar metric is computed, in exchange for a historical graph of coverage numbers that
+  only SonarCloud can build; CI reports the current run's number and line counts in its
+  log, which is enough for the gate to act on.
+  The CI gate stays the sole enforcement; no new gate is added on the SonarCloud side.
+  Scope risk to note if this is ever revisited: the scanner's exclusions must match the
+  CI gate's `vendor/` exclusion, or the dashboard and the gate will disagree.
 - **Formatter convention: `trailing_commas: automate` adopted.** The `analysis_options.yaml`
   override pinning `formatter.trailing_commas: preserve` is removed, so the repo now
   follows the `very_good_analysis` v11 default. `dart format .` reformatted 92 Dart files
