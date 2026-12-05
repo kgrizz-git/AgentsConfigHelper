@@ -242,6 +242,13 @@ The durable sequence and architecture decisions are in the
       now prefer `FileSystemException.path` when present; still record `$error`
       only (no stack). Consider logging `StackTrace` via the app logger
       (if/when one exists) for harder permission/IO failures.
+- [ ] **Discovery-preferences dedup case sensitivity is not injectable** —
+      `DiscoveryPreferencesStore._pathDedupKey` still reads `Platform.isWindows`
+      directly, so its case-folded arm only runs on `windows-latest`. The
+      `caseInsensitive` override added for discovery and catalog matching does not
+      reach it, because it dedups persisted user preferences rather than discovered
+      paths. Deliberately left out of scope when that override landed; decide
+      whether preferences dedup needs the same seam or should stay platform-bound.
 - [ ] **Copilot `config.json` write policy** — file is labeled managed CLI state
       (auth/plugins) but remains a writable `structuredConfig` target. Decide
       whether to warn, mark read-only in UI, or leave editable; track as a

@@ -121,6 +121,10 @@ class RegistryPathMatching {
       // Use path.equals so relative-vs-absolute coercion still works (string
       // == does not). Fold case on both sides first when ignoring case, since
       // path.equals follows the host platform rather than this override.
+      // Caveat: package:path's Windows style folds only ASCII case, so on
+      // Windows with the null default a non-ASCII pair that bare p.equals
+      // rejected now matches, which is closer to NTFS behavior. Catalog
+      // targets are ASCII, so this has no observable effect today.
       return p.equals(
         ignoreCase ? expected.toLowerCase() : expected,
         ignoreCase ? actual.toLowerCase() : actual,

@@ -16,10 +16,14 @@ void main() {
     test('glob matching is case-insensitive when the override says so', () {
       final pattern = expectedGlob('.cursor/rules/*.mdc');
 
+      // Explicit false rather than the null default: null resolves to
+      // Platform.isWindows, which would fold on Windows and defeat the point
+      // of a test asserting the case-sensitive arm on any runner.
       expect(
         ToolDescriptorRegistry.isMatch(
           pattern,
           actual('.CURSOR/rules/Note.MDC'),
+          caseInsensitive: false,
         ),
         isFalse,
       );

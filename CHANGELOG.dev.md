@@ -136,7 +136,7 @@ Internal / developer-facing changes that do not belong in the public
   change), and an explicit value lets ubuntu CI exercise both arms. Exact matches fold
   case before `p.equals` so the override cannot lose that function's
   relative-vs-absolute coercion. Tests added in
-  `test/catalog/tool_descriptor_registry_test.dart` and
+  `test/catalog/tool_descriptor_registry_case_test.dart` and
   `test/services/discovery_service_phase10_test.dart` cover glob, recursive-glob, and
   exact matching in both directions, plus catalog/manual dedup merging. The
   case-sensitive dedup test creates the second spelling only when missing, because a

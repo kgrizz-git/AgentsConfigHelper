@@ -401,9 +401,17 @@ void main() {
 
         final canonical = p.normalize(configFile.path);
         final folded = canonical.replaceAll(
-          '..claude/settings.json',
+          '.claude/settings.json',
           '.CLAUDE/settings.json',
         );
+        // Both spellings must exist on disk for the merge to be exercised: on a
+        // case-sensitive filesystem only the canonical one was created, so the
+        // folded manual path was skipped by the exists() guard and this test
+        // passed without touching folded dedup at all.
+        // ignore: avoid_slow_async_io
+        if (!await File(folded).exists()) {
+          await File(folded).create(recursive: true);
+        }
 
         final result = await const DiscoveryService(caseInsensitive: true)
             .discoverConfigs(
@@ -511,6 +519,10 @@ void main() {
       );
       // Both spellings must exist for the comparison to be deterministic, and
       // the existence probe is the slow part; guard it deliberately.
+      // Both spellings must exist on disk for the merge to be
+      // exercised; on a case-sensitive filesystem only the canonical one
+      // was created, so the folded manual path was skipped by the exists()
+      // guard and this test passed without touching folded dedup at all.
       // ignore: avoid_slow_async_io
       if (!await File(folded).exists()) {
         await File(folded).create(recursive: true);
