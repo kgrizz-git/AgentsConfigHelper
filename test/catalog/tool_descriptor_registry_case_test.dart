@@ -98,18 +98,14 @@ void main() {
       );
     });
 
-    test('the null default follows the host platform', () {
+    test('the null default folds case only on Windows', () {
       final pattern = expectedGlob('.cursor/rules/*.mdc');
       final path = actual('.CURSOR/rules/Note.MDC');
 
-      expect(
-        ToolDescriptorRegistry.isMatch(pattern, path),
-        ToolDescriptorRegistry.isMatch(
-          pattern,
-          path,
-          caseInsensitive: Platform.isWindows,
-        ),
-      );
+      // Asserts the behavior a reader cares about rather than comparing the
+      // helper against an explicit copy of the same default, which the null
+      // resolution makes identical by construction.
+      expect(ToolDescriptorRegistry.isMatch(pattern, path), Platform.isWindows);
     });
 
     test('matchPath forwards the override to user targets', () {

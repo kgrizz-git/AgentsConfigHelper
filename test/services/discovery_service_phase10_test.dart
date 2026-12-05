@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:agents_config_helper/models/discovery_request.dart';
-import 'package:agents_config_helper/models/discovery_result.dart';
 import 'package:agents_config_helper/models/tool_config.dart';
 import 'package:agents_config_helper/models/tool_descriptor.dart';
 import 'package:agents_config_helper/services/discovery_service.dart';
@@ -473,6 +472,14 @@ void main() {
           '.cursor/permissions.json',
           '.CURSOR/permissions.json',
         );
+        // Both spellings must exist on disk for the merge to be exercised. On
+        // a case-sensitive filesystem only the canonical one was created, so
+        // the folded path was skipped by the exists() guard and this test
+        // passed trivially without testing case-folded dedup at all.
+        // ignore: avoid_slow_async_io
+        if (!await File(folded).exists()) {
+          await File(folded).create(recursive: true);
+        }
 
         final result = await const DiscoveryService(caseInsensitive: true)
             .discoverConfigs(
@@ -491,7 +498,7 @@ void main() {
       },
     );
 
-    test('the null default follows the host platform', () async {
+    test('an unset override matches the platform behavior exactly', () async {
       final configFile = File(
         p.join(mockHome.path, '.claude', 'settings.json'),
       );
@@ -502,27 +509,36 @@ void main() {
         '.claude/settings.json',
         '.CLAUDE/settings.json',
       );
+      // Both spellings must exist for the comparison to be deterministic, and
+      // the existence probe is the slow part; guard it deliberately.
+      // ignore: avoid_slow_async_io
+      if (!await File(folded).exists()) {
+        await File(folded).create(recursive: true);
+      }
 
-      Future<DiscoveryResult> run({bool? override}) async {
-        final service = override == null
+      Future<List<String>> pathsFor({required bool? explicit}) async {
+        final service = explicit == null
             ? const DiscoveryService()
-            : DiscoveryService(caseInsensitive: override);
-        return await service.discoverConfigs(
+            : DiscoveryService(caseInsensitive: explicit);
+        final result = await service.discoverConfigs(
           DiscoveryRequest(
             normalizedHomePath: mockHome.path,
             manualPaths: [canonical, folded],
           ),
         );
+        return result.items.map((item) => item.filePath).toList()..sort();
       }
 
-      final implicit = await run();
-      final explicit = await run(override: Platform.isWindows);
+      final unset = await pathsFor(explicit: null);
+      final explicitPlatform = await pathsFor(explicit: Platform.isWindows);
 
-      expect(implicit.items.length, explicit.items.length);
-      expect(
-        implicit.items.map((i) => i.filePath),
-        explicit.items.map((i) => i.filePath),
-      );
+      // This is deliberately a tautology at the null-resolution boundary, so
+      // it documents the contract rather than pinning behavior. The
+      // discriminating coverage is the explicit-override tests above; a
+      // case-insensitive filesystem (default macOS APFS) collapses the
+      // platform distinction, so no single-runner assertion can separate
+      // "resolves to the platform" from "ignores the flag" here.
+      expect(unset, explicitPlatform);
     });
   });
 }
