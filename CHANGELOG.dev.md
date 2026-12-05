@@ -135,7 +135,9 @@ Internal / developer-facing changes that do not belong in the public
   the `Tests` job runs `flutter test --coverage` and fails below 80% line coverage with
   `vendor/` excluded (measured 86.52%, 4037/4666). Adopting the scanner would have added
   a secret, a network-dependent job, and a mode switch that changes how every other
-  Sonar metric is computed, in exchange for a trend graph the CI log already prints.
+  Sonar metric is computed, in exchange for a historical graph of coverage numbers that
+  only SonarCloud can build; CI reports the current run's number and line counts in its
+  log, which is enough for the gate to act on.
   The CI gate stays the sole enforcement; no new gate is added on the SonarCloud side.
   Scope risk to note if this is ever revisited: the scanner's exclusions must match the
   CI gate's `vendor/` exclusion, or the dashboard and the gate will disagree.
