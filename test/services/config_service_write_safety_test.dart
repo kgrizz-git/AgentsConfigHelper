@@ -146,9 +146,7 @@ void main() {
     test(
       'saveConfig refuses a strict JSON source with comments before writing',
       () async {
-        final file = File(
-          p.join(tempDir.path, '.claude', 'settings.json'),
-        );
+        final file = File(p.join(tempDir.path, '.claude', 'settings.json'));
         await file.parent.create(recursive: true);
         const original = '{\n  // comment\n  "rules": ["a"]\n}';
         await file.writeAsString(original);
@@ -176,19 +174,14 @@ void main() {
     test(
       'saveRawConfig refuses JSONC for a strict target before writing',
       () async {
-        final file = File(
-          p.join(tempDir.path, '.claude', 'settings.json'),
-        );
+        final file = File(p.join(tempDir.path, '.claude', 'settings.json'));
         await file.parent.create(recursive: true);
         const original = '{"rules": ["a"]}';
         await file.writeAsString(original);
         final config = await _load(configService, file.path);
 
         await expectLater(
-          configService.saveRawConfig(
-            config,
-            '// comment\n{"rules": ["a"]}',
-          ),
+          configService.saveRawConfig(config, '// comment\n{"rules": ["a"]}'),
           throwsA(isA<ConfigParseException>()),
         );
 
@@ -209,34 +202,31 @@ void main() {
       expect(await file.readAsBytes(), utf8.encode(preview.content));
     });
 
-    test(
-      'commitSavePreview refuses a source changed after preview',
-      () async {
-        final file = File(p.join(tempDir.path, 'conflict.json'));
-        await file.writeAsString('{"rules": ["old"]}');
-        final config = await _load(configService, file.path);
-        final preview = await configService.previewSaveConfig(
-          config.copyWith(rules: ['new']),
-        );
+    test('commitSavePreview refuses a source changed after preview', () async {
+      final file = File(p.join(tempDir.path, 'conflict.json'));
+      await file.writeAsString('{"rules": ["old"]}');
+      final config = await _load(configService, file.path);
+      final preview = await configService.previewSaveConfig(
+        config.copyWith(rules: ['new']),
+      );
 
-        await file.writeAsString('{"rules": ["external"]}');
+      await file.writeAsString('{"rules": ["external"]}');
 
-        await expectLater(
-          configService.commitSavePreview(preview),
-          throwsA(isA<SaveConflictException>()),
-        );
-        expect(await file.readAsString(), '{"rules": ["external"]}');
-        expect(await backupService.listBackups(file.path), isEmpty);
+      await expectLater(
+        configService.commitSavePreview(preview),
+        throwsA(isA<SaveConflictException>()),
+      );
+      expect(await file.readAsString(), '{"rules": ["external"]}');
+      expect(await backupService.listBackups(file.path), isEmpty);
 
-        // Reloading and previewing against the new source commits.
-        final reloaded = await _load(configService, file.path);
-        final fresh = await configService.previewSaveConfig(
-          reloaded.copyWith(rules: ['new']),
-        );
-        await configService.commitSavePreview(fresh);
-        expect(await file.readAsString(), contains('"new"'));
-      },
-    );
+      // Reloading and previewing against the new source commits.
+      final reloaded = await _load(configService, file.path);
+      final fresh = await configService.previewSaveConfig(
+        reloaded.copyWith(rules: ['new']),
+      );
+      await configService.commitSavePreview(fresh);
+      expect(await file.readAsString(), contains('"new"'));
+    });
 
     test('commitSavePreview refuses a created or deleted source', () async {
       final created = File(p.join(tempDir.path, 'created.json'));

@@ -61,9 +61,7 @@ void main() {
 
   KiroPermissionsPresentation kiroPresentation() {
     return KiroPermissionsPresentation(
-      rules: [
-        KiroPermissionRule(capability: 'shell', effect: 'allow'),
-      ],
+      rules: [KiroPermissionRule(capability: 'shell', effect: 'allow')],
       hasUnclassifiedSettings: false,
     );
   }
@@ -204,9 +202,7 @@ void main() {
       expect(card, isA<KiroPermissionsCard>());
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(child: card),
-          ),
+          home: Scaffold(body: SingleChildScrollView(child: card)),
         ),
       );
       expect(find.text('Kiro permissions'), findsOneWidget);
@@ -255,31 +251,19 @@ void main() {
         status: PolicyCardStatus.notApplicable,
       );
 
-      expect(
-        PolicyCardWidgetRegistry.shared.buildCard(unsupported),
-        isNull,
-      );
-      expect(
-        PolicyCardWidgetRegistry.shared.buildCard(notApplicable),
-        isNull,
-      );
+      expect(PolicyCardWidgetRegistry.shared.buildCard(unsupported), isNull);
+      expect(PolicyCardWidgetRegistry.shared.buildCard(notApplicable), isNull);
     });
 
-    test(
-      'returns null for an available selection with a null presentation '
-      'without throwing',
-      () {
-        const selection = PolicyCardSelection(
-          adapterId: ClaudeCodePermissionsAdapter.adapterId,
-          status: PolicyCardStatus.available,
-        );
+    test('returns null for an available selection with a null presentation '
+        'without throwing', () {
+      const selection = PolicyCardSelection(
+        adapterId: ClaudeCodePermissionsAdapter.adapterId,
+        status: PolicyCardStatus.available,
+      );
 
-        expect(
-          PolicyCardWidgetRegistry.shared.buildCard(selection),
-          isNull,
-        );
-      },
-    );
+      expect(PolicyCardWidgetRegistry.shared.buildCard(selection), isNull);
+    });
 
     test('returns null when the Claude builder receives a wrong-type '
         'presentation', () {

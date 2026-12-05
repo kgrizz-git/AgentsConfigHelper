@@ -40,10 +40,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: RawDiffView(
-                original: longContent,
-                updated: 'short',
-              ),
+              child: RawDiffView(original: longContent, updated: 'short'),
             ),
           ),
         ),
@@ -60,10 +57,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: RawDiffView(
-                original: longContent,
-                updated: 'short',
-              ),
+              child: RawDiffView(original: longContent, updated: 'short'),
             ),
           ),
         ),

@@ -405,44 +405,38 @@ void main() {
       },
     );
 
-    test(
-      'pending-save assessment is caution for JSON merge with nested '
-      'permissions plus flat-field rules edit',
-      () {
-        // Even when the user makes a simultaneous flat-field edit (rules)
-        // alongside nested permissions, the assessor conservatively returns
-        // caution. Do not infer pre-save certainty from a successful fixture.
-        final result = assessor.assessPendingSave(
-          format: ConfigFormat.json,
-          filePath: '/x/config.json',
-          rawOnly: false,
-          saveKind: SaveKind.saveRawStructuredMerge,
-          hasUsableBaseline: true,
-          structuredDiverged: true,
-        );
-        expect(result, isNotNull);
-        expect(result!.risk, FidelityRisk.caution);
-        expect(result.mechanism, SaveMechanism.parserSerialization);
-      },
-    );
+    test('pending-save assessment is caution for JSON merge with nested '
+        'permissions plus flat-field rules edit', () {
+      // Even when the user makes a simultaneous flat-field edit (rules)
+      // alongside nested permissions, the assessor conservatively returns
+      // caution. Do not infer pre-save certainty from a successful fixture.
+      final result = assessor.assessPendingSave(
+        format: ConfigFormat.json,
+        filePath: '/x/config.json',
+        rawOnly: false,
+        saveKind: SaveKind.saveRawStructuredMerge,
+        hasUsableBaseline: true,
+        structuredDiverged: true,
+      );
+      expect(result, isNotNull);
+      expect(result!.risk, FidelityRisk.caution);
+      expect(result.mechanism, SaveMechanism.parserSerialization);
+    });
 
-    test(
-      'pending-save assessment is caution for YAML merge with nested '
-      'permissions plus flat-field rules edit',
-      () {
-        final result = assessor.assessPendingSave(
-          format: ConfigFormat.yaml,
-          filePath: '/x/config.yaml',
-          rawOnly: false,
-          saveKind: SaveKind.saveRawStructuredMerge,
-          hasUsableBaseline: true,
-          structuredDiverged: true,
-        );
-        expect(result, isNotNull);
-        expect(result!.risk, FidelityRisk.caution);
-        expect(result.mechanism, SaveMechanism.parserSerialization);
-      },
-    );
+    test('pending-save assessment is caution for YAML merge with nested '
+        'permissions plus flat-field rules edit', () {
+      final result = assessor.assessPendingSave(
+        format: ConfigFormat.yaml,
+        filePath: '/x/config.yaml',
+        rawOnly: false,
+        saveKind: SaveKind.saveRawStructuredMerge,
+        hasUsableBaseline: true,
+        structuredDiverged: true,
+      );
+      expect(result, isNotNull);
+      expect(result!.risk, FidelityRisk.caution);
+      expect(result.mechanism, SaveMechanism.parserSerialization);
+    });
 
     test('opening assessment ignores baseline/divergence inputs', () {
       // Opening is purely a format capability statement.

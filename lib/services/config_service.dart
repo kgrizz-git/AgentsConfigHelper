@@ -53,10 +53,8 @@ class SaveConflictException implements Exception {
 
   /// The source changed after the config was loaded but before a preview could
   /// be computed, so there is no preview to attach.
-  factory stale(
-    String filePath,
-    String? currentContent,
-  ) => SaveConflictException(null, currentContent, filePath: filePath);
+  factory stale(String filePath, String? currentContent) =>
+      SaveConflictException(null, currentContent, filePath: filePath);
 
   /// The preview that can no longer be committed as-is, when one exists.
   final SavePreview? preview;

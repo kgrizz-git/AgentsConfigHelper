@@ -8,10 +8,7 @@ import 'package:path/path.dart' as p;
 /// Reviewed, plain-language help for the fields shown on the Cursor card.
 class CursorPermissionFieldHelp extends Equatable {
   /// Creates help for one displayed Cursor permissions field.
-  const new({
-    required this.label,
-    required this.description,
-  });
+  const new({required this.label, required this.description});
 
   final String label;
 

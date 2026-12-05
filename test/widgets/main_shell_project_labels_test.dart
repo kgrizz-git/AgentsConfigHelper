@@ -93,10 +93,7 @@ class _MixedScopesDiscoveryService extends DiscoveryService {
 }
 
 class _SingleProjectDiscoveryService extends DiscoveryService {
-  new({
-    required this.filePath,
-    required this.id,
-  });
+  new({required this.filePath, required this.id});
 
   final String filePath;
   final String id;

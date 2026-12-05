@@ -226,10 +226,7 @@ class DiscoveryService {
         await addIfValid(config);
       } on ValidationException catch (e) {
         warnings.add(
-          DiscoveryWarning(
-            path: normalizedPath,
-            message: e.message,
-          ),
+          DiscoveryWarning(path: normalizedPath, message: e.message),
         );
       } on Object catch (e) {
         warnings.add(

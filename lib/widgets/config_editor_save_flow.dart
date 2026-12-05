@@ -52,10 +52,8 @@ extension _ConfigEditorSaveFlow on _ConfigEditorState {
       isMounted: () => mounted,
       rawContent: () =>
           _rawContent != _currentConfig.originalContent ? _rawContent : null,
-      buildUpdatedConfig: () => _currentConfig.copyWith(
-        rules: _rules,
-        permissions: _permissions,
-      ),
+      buildUpdatedConfig: () =>
+          _currentConfig.copyWith(rules: _rules, permissions: _permissions),
       onSave: (config, {rawContent, allowRewrite, overwriteConfirmed}) {
         // Commit the displayed preview verbatim. A fallback preview still
         // needs the separate rewrite consent before it may be committed.

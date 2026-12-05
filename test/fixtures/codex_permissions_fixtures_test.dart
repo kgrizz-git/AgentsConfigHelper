@@ -14,9 +14,7 @@ void main() {
   final parser = TomlConfigParser();
   final adapter = CodexPermissionsAdapter();
 
-  CodexPermissionsPresentation? presentationOf(
-    PolicyCardSelection selection,
-  ) {
+  CodexPermissionsPresentation? presentationOf(PolicyCardSelection selection) {
     return selection.presentation as CodexPermissionsPresentation?;
   }
 
@@ -71,10 +69,7 @@ void main() {
         expect(result.status, PolicyCardStatus.available);
         expect(presentationOf(result)?.sandboxMode, 'workspace-write');
         expect(presentationOf(result)?.approvalPolicy, 'on-request');
-        expect(
-          presentationOf(result)?.hasConfiguredPermissions,
-          isTrue,
-        );
+        expect(presentationOf(result)?.hasConfiguredPermissions, isTrue);
       }
     });
 
@@ -126,18 +121,12 @@ void main() {
         scope: ConfigLocationScope.user,
       );
       final result = adapter.interpret(
-        config: parseFixture(
-          'edge_cases/codex_permissions_empty.toml',
-          target,
-        ),
+        config: parseFixture('edge_cases/codex_permissions_empty.toml', target),
         discoveredConfig: target,
       );
 
       expect(result.status, PolicyCardStatus.available);
-      expect(
-        presentationOf(result)?.hasConfiguredPermissions,
-        isFalse,
-      );
+      expect(presentationOf(result)?.hasConfiguredPermissions, isFalse);
     });
 
     test('a profile-file basename never matches', () {

@@ -50,9 +50,7 @@ class AppTheme {
       useMaterial3: true,
       brightness: Brightness.light,
       fontFamily: 'Manrope',
-      colorScheme: const ColorScheme.light(
-        primary: AppColors.primaryAccent,
-      ),
+      colorScheme: const ColorScheme.light(primary: AppColors.primaryAccent),
     );
   }
 }

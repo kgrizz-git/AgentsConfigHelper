@@ -39,18 +39,13 @@ void main() {
     );
   }
 
-  CursorPermissionsPresentation? presentationOf(
-    PolicyCardSelection selection,
-  ) {
+  CursorPermissionsPresentation? presentationOf(PolicyCardSelection selection) {
     return selection.presentation as CursorPermissionsPresentation?;
   }
 
   group('CursorPermissionsAdapter', () {
     test('keeps reviewed field help scoped to stored configuration', () {
-      expect(
-        CursorPermissionsHelp.policy.description,
-        contains('stored'),
-      );
+      expect(CursorPermissionsHelp.policy.description, contains('stored'));
       expect(
         CursorPermissionsHelp.policy.description,
         contains('does not compute that effective policy'),
@@ -89,19 +84,17 @@ void main() {
       );
 
       expect(result.status, PolicyCardStatus.available);
-      expect(
-        presentationOf(result)?.mcpAllowlist,
-        ['github:*', 'linear:list_issues'],
-      );
+      expect(presentationOf(result)?.mcpAllowlist, [
+        'github:*',
+        'linear:list_issues',
+      ]);
       expect(presentationOf(result)?.terminalAllowlist, ['git']);
-      expect(
-        presentationOf(result)?.allowInstructions,
-        ['Read-only inspections are fine.'],
-      );
-      expect(
-        presentationOf(result)?.blockInstructions,
-        ['Pause delete operations for review.'],
-      );
+      expect(presentationOf(result)?.allowInstructions, [
+        'Read-only inspections are fine.',
+      ]);
+      expect(presentationOf(result)?.blockInstructions, [
+        'Pause delete operations for review.',
+      ]);
       expect(presentationOf(result)?.hasUnclassifiedSettings, isFalse);
       expect(
         () => presentationOf(result)!.mcpAllowlist!.add('other:*'),
@@ -298,9 +291,7 @@ void main() {
         config: config({
           'mcpAllowlist': ['github:*'],
         }),
-        discoveredConfig: cursorConfig(
-          filePath: '/fixture/.cursor/mcp.json',
-        ),
+        discoveredConfig: cursorConfig(filePath: '/fixture/.cursor/mcp.json'),
       );
 
       expect(result.status, PolicyCardStatus.notApplicable);

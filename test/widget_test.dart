@@ -162,9 +162,7 @@ class _DelayedPreferencesStore implements IDiscoveryPreferencesStore {
   @override
   Future<DiscoveryPreferencesResult> load() async {
     return DiscoveryPreferencesResult(
-      preferences: DiscoveryPreferences(
-        manualFilePaths: _manualPaths.toList(),
-      ),
+      preferences: DiscoveryPreferences(manualFilePaths: _manualPaths.toList()),
     );
   }
 
@@ -359,9 +357,7 @@ void main() {
     expect(prefsStore.addedManualPaths, equals(['/tmp/fake-home/custom.json']));
   });
 
-  testWidgets('adds a project root via the sidebar "+" menu', (
-    tester,
-  ) async {
+  testWidgets('adds a project root via the sidebar "+" menu', (tester) async {
     final configService = ConfigService(
       backupService: BackupService(backupDirectory: Directory.systemTemp),
     );
@@ -391,10 +387,7 @@ void main() {
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
 
-    expect(
-      prefsStore.addedProjectRoots,
-      equals(['/workspace/my-project']),
-    );
+    expect(prefsStore.addedProjectRoots, equals(['/workspace/my-project']));
   });
 
   testWidgets('shows Open Backups Folder in the add menu', (tester) async {
@@ -422,64 +415,57 @@ void main() {
     expect(find.text('Open Backups Folder'), findsOneWidget);
   });
 
-  testWidgets(
-    'removes a project root via the "Manage Project Roots" dialog',
-    (tester) async {
-      final configService = ConfigService(
-        backupService: BackupService(backupDirectory: Directory.systemTemp),
-      );
-      final prefsStore = _FakePreferencesStore();
+  testWidgets('removes a project root via the "Manage Project Roots" dialog', (
+    tester,
+  ) async {
+    final configService = ConfigService(
+      backupService: BackupService(backupDirectory: Directory.systemTemp),
+    );
+    final prefsStore = _FakePreferencesStore();
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            configServiceProvider.overrideWithValue(configService),
-            discoveryServiceProvider.overrideWithValue(_FakeDiscoveryService()),
-            discoveryPreferencesStoreProvider.overrideWithValue(prefsStore),
-            homeDirectoryResolverProvider.overrideWithValue(
-              () => '/tmp/fake-home',
-            ),
-          ],
-          child: const MaterialApp(home: MainShell()),
-        ),
-      );
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          configServiceProvider.overrideWithValue(configService),
+          discoveryServiceProvider.overrideWithValue(_FakeDiscoveryService()),
+          discoveryPreferencesStoreProvider.overrideWithValue(prefsStore),
+          homeDirectoryResolverProvider.overrideWithValue(
+            () => '/tmp/fake-home',
+          ),
+        ],
+        child: const MaterialApp(home: MainShell()),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      // First add a project root so there's something to remove.
-      await tester.tap(find.byIcon(Icons.add));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Add Project Root'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '/workspace/my-project');
-      await tester.tap(find.text('Add'));
-      await tester.pumpAndSettle();
+    // First add a project root so there's something to remove.
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add Project Root'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '/workspace/my-project');
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
 
-      expect(
-        prefsStore.addedProjectRoots,
-        equals(['/workspace/my-project']),
-      );
+    expect(prefsStore.addedProjectRoots, equals(['/workspace/my-project']));
 
-      // Open the manage dialog.
-      await tester.tap(find.byIcon(Icons.add));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Manage Project Roots'));
-      await tester.pumpAndSettle();
+    // Open the manage dialog.
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manage Project Roots'));
+    await tester.pumpAndSettle();
 
-      // Verify the root is listed.
-      expect(find.text('/workspace/my-project'), findsOneWidget);
-      expect(find.byTooltip('Remove project root'), findsOneWidget);
+    // Verify the root is listed.
+    expect(find.text('/workspace/my-project'), findsOneWidget);
+    expect(find.byTooltip('Remove project root'), findsOneWidget);
 
-      // Tap the remove button next to the root.
-      await tester.tap(find.byIcon(Icons.close));
-      await tester.pumpAndSettle();
+    // Tap the remove button next to the root.
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
 
-      // Verify removeProjectRoot was called.
-      expect(
-        prefsStore.removedProjectRoots,
-        equals(['/workspace/my-project']),
-      );
-    },
-  );
+    // Verify removeProjectRoot was called.
+    expect(prefsStore.removedProjectRoots, equals(['/workspace/my-project']));
+  });
 
   testWidgets('empty config loads into normal editor, not recovery dialog', (
     tester,
@@ -509,10 +495,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Should NOT show recovery dialog.
-    expect(
-      find.text('Configuration could not be loaded'),
-      findsNothing,
-    );
+    expect(find.text('Configuration could not be loaded'), findsNothing);
     // Should show the normal editor area (not an error).
     expect(find.text('No configuration selected'), findsNothing);
   });
@@ -547,10 +530,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Add Item').first);
       await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byType(TextField).at(1),
-        'unsaved rule',
-      );
+      await tester.enterText(find.byType(TextField).at(1), 'unsaved rule');
       await tester.pumpAndSettle();
 
       // Tap the remove button on the manual sidebar item.
@@ -578,56 +558,52 @@ void main() {
     },
   );
 
-  testWidgets(
-    'confirming removal clears editor before async preference I/O',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1200, 800));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets('confirming removal clears editor before async preference I/O', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      final configService = _FakeConfigService(
-        BackupService(backupDirectory: Directory.systemTemp),
-      );
-      final prefsStore = _DelayedPreferencesStore(['/tmp/manual-config.json']);
+    final configService = _FakeConfigService(
+      BackupService(backupDirectory: Directory.systemTemp),
+    );
+    final prefsStore = _DelayedPreferencesStore(['/tmp/manual-config.json']);
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            configServiceProvider.overrideWithValue(configService),
-            discoveryServiceProvider.overrideWithValue(
-              _FakeDiscoveryService(includeManualPaths: true),
-            ),
-            discoveryPreferencesStoreProvider.overrideWithValue(prefsStore),
-          ],
-          child: const MaterialApp(home: MainShell()),
-        ),
-      );
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          configServiceProvider.overrideWithValue(configService),
+          discoveryServiceProvider.overrideWithValue(
+            _FakeDiscoveryService(includeManualPaths: true),
+          ),
+          discoveryPreferencesStoreProvider.overrideWithValue(prefsStore),
+        ],
+        child: const MaterialApp(home: MainShell()),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      // Load the manual config and make it dirty.
-      await tester.tap(find.text('Manual Config'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Add Item').first);
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byType(TextField).at(1),
-        'unsaved rule',
-      );
-      await tester.pumpAndSettle();
+    // Load the manual config and make it dirty.
+    await tester.tap(find.text('Manual Config'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add Item').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(1), 'unsaved rule');
+    await tester.pumpAndSettle();
 
-      // Open removal dialog and confirm.
-      await tester.tap(find.byIcon(Icons.close));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Discard & Remove'));
-      await tester.pumpAndSettle();
+    // Open removal dialog and confirm.
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard & Remove'));
+    await tester.pumpAndSettle();
 
-      // The editor must be cleared synchronously — before
-      // removeCompleter resolves — so edits during async
-      // preference I/O cannot be silently lost.
-      expect(find.text('No configuration selected'), findsOneWidget);
-      expect(find.text('unsaved rule'), findsNothing);
+    // The editor must be cleared synchronously — before
+    // removeCompleter resolves — so edits during async
+    // preference I/O cannot be silently lost.
+    expect(find.text('No configuration selected'), findsOneWidget);
+    expect(find.text('unsaved rule'), findsNothing);
 
-      prefsStore.removeCompleter.complete();
-      await tester.pumpAndSettle();
-    },
-  );
+    prefsStore.removeCompleter.complete();
+    await tester.pumpAndSettle();
+  });
 }

@@ -135,27 +135,19 @@ void main() {
   });
 
   testWidgets('screen renders empty state when no entries', (tester) async {
-    await _pumpScreen(
-      tester,
-      discovery: const DiscoveryResult(items: []),
-    );
+    await _pumpScreen(tester, discovery: const DiscoveryResult(items: []));
 
     expect(find.text('Configuration files'), findsOneWidget);
   });
 
-  testWidgets('screen shows error when home directory is null', (
-    tester,
-  ) async {
+  testWidgets('screen shows error when home directory is null', (tester) async {
     await _pumpScreen(
       tester,
       homeDirectoryResolver: () => null,
       discovery: const DiscoveryResult(items: []),
     );
 
-    expect(
-      find.text('Error: cannot resolve home directory'),
-      findsOneWidget,
-    );
+    expect(find.text('Error: cannot resolve home directory'), findsOneWidget);
   });
 
   testWidgets('screen renders Copilot results when home directory is null', (
@@ -302,10 +294,7 @@ void main() {
       if (saveDir.existsSync()) saveDir.deleteSync(recursive: true);
     });
     final savedPath = '${saveDir.path}/report.md';
-    await _pumpScreen(
-      tester,
-      saveFileDialog: (_, _) async => savedPath,
-    );
+    await _pumpScreen(tester, saveFileDialog: (_, _) async => savedPath);
 
     await _tapAndWaitForSnackBar(tester, find.text('Export Markdown'));
 
@@ -321,10 +310,7 @@ void main() {
       if (saveDir.existsSync()) saveDir.deleteSync(recursive: true);
     });
     final savedPath = '${saveDir.path}/report.html';
-    await _pumpScreen(
-      tester,
-      saveFileDialog: (_, _) async => savedPath,
-    );
+    await _pumpScreen(tester, saveFileDialog: (_, _) async => savedPath);
 
     await _tapAndWaitForSnackBar(tester, find.text('Export HTML'));
 
@@ -333,10 +319,7 @@ void main() {
   });
 
   testWidgets('Save dialog cancel does not write file', (tester) async {
-    await _pumpScreen(
-      tester,
-      saveFileDialog: (_, _) async => null,
-    );
+    await _pumpScreen(tester, saveFileDialog: (_, _) async => null);
 
     await tester.tap(find.text('Export Markdown'));
     await tester.pumpAndSettle();
@@ -383,10 +366,7 @@ void main() {
     await tester.tap(find.byType(FilterChip));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('.config/Cursor/User/settings.json'),
-      findsWidgets,
-    );
+    expect(find.text('.config/Cursor/User/settings.json'), findsWidgets);
     expect(find.text('other OS'), findsWidgets);
     expect(find.text('not configured'), findsWidgets);
     expect(find.text('Showing all catalog targets'), findsOneWidget);
@@ -432,12 +412,7 @@ void main() {
     addTearDown(() {
       if (home.existsSync()) home.deleteSync(recursive: true);
     });
-    final filePath = p.join(
-      home.path,
-      '.kiro',
-      'settings',
-      'permissions.yaml',
-    );
+    final filePath = p.join(home.path, '.kiro', 'settings', 'permissions.yaml');
 
     await _pumpScreen(
       tester,

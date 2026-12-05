@@ -5,10 +5,7 @@ import 'package:material_ui/material_ui.dart';
 /// Banner shown when a TOML file is opened but structured saves are disabled.
 class TomlOptInBanner extends StatelessWidget {
   /// Creates the banner.
-  const new({
-    required this.onEnable,
-    super.key,
-  });
+  const new({required this.onEnable, super.key});
 
   /// Called when the user accepts the warning and enables structured saves.
   final VoidCallback onEnable;
@@ -25,11 +22,7 @@ class TomlOptInBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.info_outline,
-            color: AppColors.warning,
-            size: 20,
-          ),
+          const Icon(Icons.info_outline, color: AppColors.warning, size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -74,10 +67,7 @@ class TomlOptInBanner extends StatelessWidget {
 /// opt-in can always be reversed from the same surface that granted it.
 class TomlOptOutRow extends StatelessWidget {
   /// Creates the row.
-  const new({
-    required this.onDisable,
-    super.key,
-  });
+  const new({required this.onDisable, super.key});
 
   /// Called when the user opts back out of structured TOML saves.
   final VoidCallback onDisable;
@@ -89,9 +79,7 @@ class TomlOptOutRow extends StatelessWidget {
         Expanded(
           child: Text(
             'Structured TOML editing is on.',
-            style: AppTextStyles.uiSecondary.copyWith(
-              color: AppColors.warning,
-            ),
+            style: AppTextStyles.uiSecondary.copyWith(color: AppColors.warning),
           ),
         ),
         const SizedBox(width: 8),

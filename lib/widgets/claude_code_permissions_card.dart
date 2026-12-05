@@ -7,11 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 /// Displays a validated Claude Code permission policy without editing it.
 class ClaudeCodePermissionsCard extends StatelessWidget {
   /// Creates a card for a recognized Claude Code permission policy.
-  const new({
-    required this.presentation,
-    this.onOpenDocumentation,
-    super.key,
-  });
+  const new({required this.presentation, this.onOpenDocumentation, super.key});
 
   /// The validated permission values to display.
   final ClaudeCodePermissionsPresentation presentation;
@@ -115,10 +111,7 @@ class ClaudeCodePermissionsCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           if (rules.isEmpty)
-            const Text(
-              'No explicit rules.',
-              style: AppTextStyles.uiSecondary,
-            )
+            const Text('No explicit rules.', style: AppTextStyles.uiSecondary)
           else
             ...rules.map(
               (rule) => Padding(

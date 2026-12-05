@@ -160,9 +160,7 @@ void main() {
         await File(target).writeAsString('old');
         final temporary = path('fixed.tmp');
         await File(temporary).writeAsString('foreign');
-        final operations = LocalFileOperations(
-          temporaryFile: (_) => temporary,
-        );
+        final operations = LocalFileOperations(temporaryFile: (_) => temporary);
 
         await expectLater(
           operations.writeTextAtomically(target, 'new'),
@@ -186,9 +184,7 @@ void main() {
       await expectLater(
         operations.writeTextAtomically(target, 'new'),
         throwsA(
-          predicate<Object>(
-            (error) => '$error'.contains('write failed'),
-          ),
+          predicate<Object>((error) => '$error'.contains('write failed')),
         ),
       );
 

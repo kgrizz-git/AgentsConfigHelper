@@ -65,9 +65,7 @@ class _ConfigOverviewScreenState extends ConsumerState<ConfigOverviewScreen> {
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildInteractiveOverview(visible),
-                  ],
+                  children: [_buildInteractiveOverview(visible)],
                 ),
               ),
             ),
@@ -325,9 +323,7 @@ class _FileRow extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             onPressed: () async {
               final copiedPath = entry.filePath ?? entry.displayPath;
-              await Clipboard.setData(
-                ClipboardData(text: copiedPath),
-              );
+              await Clipboard.setData(ClipboardData(text: copiedPath));
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(

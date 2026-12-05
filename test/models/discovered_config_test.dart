@@ -93,9 +93,7 @@ void main() {
     test('copyWith clears permissions on a path change', () {
       final permissions = buildConfig().copyWith(isPermissions: true);
 
-      final moved = permissions.copyWith(
-        filePath: '/some/other/config.json',
-      );
+      final moved = permissions.copyWith(filePath: '/some/other/config.json');
       final explicitMoved = permissions.copyWith(
         filePath: '/some/other/permissions.json',
         isPermissions: true,

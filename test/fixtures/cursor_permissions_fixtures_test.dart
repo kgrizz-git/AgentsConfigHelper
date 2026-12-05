@@ -15,9 +15,7 @@ void main() {
   final parser = JsonConfigParser();
   final adapter = CursorPermissionsAdapter();
 
-  CursorPermissionsPresentation? presentationOf(
-    PolicyCardSelection selection,
-  ) {
+  CursorPermissionsPresentation? presentationOf(PolicyCardSelection selection) {
     return selection.presentation as CursorPermissionsPresentation?;
   }
 
@@ -62,19 +60,17 @@ void main() {
       );
 
       expect(user.status, PolicyCardStatus.available);
-      expect(
-        presentationOf(user)?.mcpAllowlist,
-        ['github:*', 'linear:list_issues'],
-      );
+      expect(presentationOf(user)?.mcpAllowlist, [
+        'github:*',
+        'linear:list_issues',
+      ]);
       expect(presentationOf(user)?.terminalAllowlist, ['git', 'npm']);
-      expect(
-        presentationOf(user)?.allowInstructions,
-        ['Read-only inspections are fine.'],
-      );
-      expect(
-        presentationOf(user)?.blockInstructions,
-        ['Pause delete operations for review.'],
-      );
+      expect(presentationOf(user)?.allowInstructions, [
+        'Read-only inspections are fine.',
+      ]);
+      expect(presentationOf(user)?.blockInstructions, [
+        'Pause delete operations for review.',
+      ]);
 
       expect(project.status, PolicyCardStatus.available);
       expect(presentationOf(project)?.terminalAllowlist, ['cargo build']);
@@ -95,10 +91,10 @@ void main() {
         config.originalContent,
         contains('// MCP servers allowed by this project.'),
       );
-      expect(
-        presentationOf(result)?.mcpAllowlist,
-        ['github:*', 'linear:list_issues'],
-      );
+      expect(presentationOf(result)?.mcpAllowlist, [
+        'github:*',
+        'linear:list_issues',
+      ]);
       expect(presentationOf(result)?.terminalAllowlist, ['git', 'npm']);
     });
 

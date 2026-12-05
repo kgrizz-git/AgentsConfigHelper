@@ -212,10 +212,7 @@ class _ConfigEditorState extends State<ConfigEditor> {
               : SaveKind.saveRawDirect)
         : SaveKind.saveConfig;
     final parsedAsJsonc = rawChanged
-        ? (widget.rawContentParsedAsJsonc?.call(
-                _currentConfig,
-                _rawContent,
-              ) ??
+        ? (widget.rawContentParsedAsJsonc?.call(_currentConfig, _rawContent) ??
               _currentConfig.parsedAsJsonc)
         : (await widget.currentSourceParsedAsJsonc?.call(_currentConfig) ??
               _currentConfig.parsedAsJsonc);
@@ -366,9 +363,7 @@ class _ConfigEditorState extends State<ConfigEditor> {
                         onPressed: widget.onShowHistory,
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.textPrimaryDark,
-                          side: const BorderSide(
-                            color: AppColors.borderDark,
-                          ),
+                          side: const BorderSide(color: AppColors.borderDark),
                         ),
                       ),
                   ],

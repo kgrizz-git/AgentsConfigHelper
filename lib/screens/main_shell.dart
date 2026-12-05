@@ -169,9 +169,7 @@ class _MainShellState extends ConsumerState<MainShell>
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Discard unsaved changes?'),
-        content: const Text(
-          'This will discard your unsaved changes.',
-        ),
+        content: const Text('This will discard your unsaved changes.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -196,9 +194,7 @@ class _MainShellState extends ConsumerState<MainShell>
       if (!wasCatalogBacked &&
           _activeConfigId == configItem.id &&
           _hasUnsavedChanges) {
-        final shouldDiscard = await _confirmDiscardChanges(
-          'Discard & Remove',
-        );
+        final shouldDiscard = await _confirmDiscardChanges('Discard & Remove');
         if (!shouldDiscard || !mounted) return;
         savedConfig = _activeConfig;
         savedDirty = _hasUnsavedChanges;
@@ -267,9 +263,7 @@ class _MainShellState extends ConsumerState<MainShell>
                 _hasUnsavedChanges = false;
               });
             }
-            final targetPath = configService.resolvePath(
-              activeConfig.filePath,
-            );
+            final targetPath = configService.resolvePath(activeConfig.filePath);
             // Read the backup content first — createBackup prunes entries
             // beyond the 10-backup cap, which could delete the very backup
             // being restored if it's the oldest. Reading first avoids the
@@ -631,9 +625,7 @@ class _MainShellState extends ConsumerState<MainShell>
             size: 10,
           ),
         ),
-        child: MultiSplitView(
-          controller: _controller,
-        ),
+        child: MultiSplitView(controller: _controller),
       ),
     );
   }
@@ -650,10 +642,7 @@ class _ManageProjectRootsDialog extends ConsumerWidget {
         ref.watch(discoveryControllerProvider).value?.projectRoots ?? [];
     return AlertDialog(
       backgroundColor: AppColors.backgroundDark,
-      title: const Text(
-        'Manage Project Roots',
-        style: AppTextStyles.uiHeader,
-      ),
+      title: const Text('Manage Project Roots', style: AppTextStyles.uiHeader),
       content: SizedBox(
         width: 500,
         child: projectRoots.isEmpty

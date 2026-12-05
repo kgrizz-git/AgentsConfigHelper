@@ -212,10 +212,7 @@ void main() {
           catalog,
           platform: ConfigPlatform.macOS,
           homePath: homePath,
-          projectRoots: [
-            p.join(homePath, 'proj1'),
-            p.join(homePath, 'proj2'),
-          ],
+          projectRoots: [p.join(homePath, 'proj1'), p.join(homePath, 'proj2')],
         );
 
         String scrub(String report) => report
@@ -344,10 +341,9 @@ void main() {
         relevance: OverviewRelevance.present,
       );
 
-      final report = buildMarkdownReport(
-        [entry],
-        generatedAt: DateTime.utc(2026),
-      );
+      final report = buildMarkdownReport([
+        entry,
+      ], generatedAt: DateTime.utc(2026));
 
       expect(report, contains('- a&amp;b&lt;c&gt;d'));
       expect(report, contains('[a&amp;b&lt;c&gt;d]'));
@@ -365,10 +361,9 @@ void main() {
         relevance: OverviewRelevance.present,
       );
 
-      final report = buildMarkdownReport(
-        [entry],
-        generatedAt: DateTime.utc(2026),
-      );
+      final report = buildMarkdownReport([
+        entry,
+      ], generatedAt: DateTime.utc(2026));
 
       expect(report, contains('**other** unresolved path — plain, manual'));
       expect(report, isNot(contains('](file:')));
@@ -497,10 +492,7 @@ void main() {
             (e) => e.displayPath == '.copilot/settings.json',
           );
           expect(settings.isExpectedMissing, isTrue);
-          expect(
-            settings.filePath,
-            p.join(homePath, '.copilot/settings.json'),
-          );
+          expect(settings.filePath, p.join(homePath, '.copilot/settings.json'));
         } finally {
           await homeDir.delete(recursive: true);
         }

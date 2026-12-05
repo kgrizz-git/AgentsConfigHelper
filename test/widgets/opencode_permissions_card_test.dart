@@ -148,9 +148,7 @@ void main() {
           home: Scaffold(
             body: SingleChildScrollView(
               child: OpencodePermissionsCard(
-                presentation: presentation(
-                  globalAction: 'allow',
-                ),
+                presentation: presentation(globalAction: 'allow'),
               ),
             ),
           ),

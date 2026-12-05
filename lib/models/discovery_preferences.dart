@@ -102,10 +102,7 @@ class DiscoveryPreferences extends Equatable {
 /// produced while parsing.
 class DiscoveryPreferencesResult extends Equatable {
   /// Creates a discovery preferences load result.
-  const new({
-    required this.preferences,
-    this.warnings = const [],
-  });
+  const new({required this.preferences, this.warnings = const []});
 
   /// The loaded (or defaulted) preferences.
   final DiscoveryPreferences preferences;

@@ -144,10 +144,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(commits, 1);
-    expect(
-      find.textContaining('Settings saved successfully.'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Settings saved successfully.'), findsOneWidget);
   });
 
   testWidgets('a failed overwrite re-preview blocks the save', (tester) async {
@@ -258,10 +255,7 @@ void main() {
 
     expect(committed, [same(initialPreview), same(refreshedPreview)]);
     expect(onSaveCalls, isZero);
-    expect(
-      find.textContaining('Settings saved successfully.'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Settings saved successfully.'), findsOneWidget);
   });
 
   testWidgets('commits the exact displayed preview', (tester) async {
@@ -314,9 +308,7 @@ void main() {
 
   testWidgets(
     'a fallback preview still requires consent and commits shown bytes',
-    (
-      tester,
-    ) async {
+    (tester) async {
       final config = _config();
       final preview = SavePreview(
         config: config,

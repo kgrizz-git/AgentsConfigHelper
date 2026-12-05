@@ -200,9 +200,8 @@ class LocalFileOperations implements FileOperations {
     int? mode,
   ) async {
     if (!Platform.isWindows && temporaryFile == null && openFile == null) {
-      await PosixAtomicWriter(
-        fileSystem: LibcPosixFileSystem(),
-      ).write(destination, bytes, mode);
+      await PosixAtomicWriter(fileSystem: LibcPosixFileSystem())
+          .write(destination, bytes, mode);
       return;
     }
     final temporary = File(

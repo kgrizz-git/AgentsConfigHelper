@@ -78,9 +78,8 @@ class RegistryPathMatching {
   }) {
     if (normalizedCopilotHomePath != null &&
         isCopilotCliUserTarget(relativePath)) {
-      final rest = _forwardSlashes(
-        relativePath,
-      ).substring(copilotCliUserPrefix.length);
+      final rest = _forwardSlashes(relativePath)
+          .substring(copilotCliUserPrefix.length);
       return p.normalize(p.join(normalizedCopilotHomePath, rest));
     }
     if (normalizedHomePath == null) return null;
@@ -114,10 +113,7 @@ class RegistryPathMatching {
         .replaceAll(r'\*\*/', '(?:.*/)?')
         .replaceAll(r'\*\*', '.*')
         .replaceAll(r'\*', '[^/]*');
-    final regex = RegExp(
-      '^$regexStr\$',
-      caseSensitive: !Platform.isWindows,
-    );
+    final regex = RegExp('^$regexStr\$', caseSensitive: !Platform.isWindows);
     return regex.hasMatch(actual);
   }
 
@@ -171,9 +167,7 @@ class RegistryPathMatching {
           }
         } else if (target.scope == ConfigLocationScope.project) {
           for (final root in normalizedProjectRoots) {
-            final expected = p.normalize(
-              p.join(root, target.relativePath),
-            );
+            final expected = p.normalize(p.join(root, target.relativePath));
             if (isMatch(expected, normalizedAbsolutePath)) {
               return RegistryMatchResult(
                 descriptor: descriptor,

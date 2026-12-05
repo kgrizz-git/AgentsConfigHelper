@@ -9,10 +9,7 @@ import 'package:window_manager/window_manager.dart';
 /// Geometry copied from the connected displays' usable work areas.
 class DesktopDisplayWorkAreas {
   /// Creates work-area geometry with a primary display, when one exists.
-  const new({
-    required this.primary,
-    required this.all,
-  });
+  const new({required this.primary, required this.all});
 
   /// The primary display's usable work area, or null when none was reported.
   final Rect? primary;
@@ -247,10 +244,8 @@ abstract interface class DesktopWindowSource {
 /// Resolves nativeapi's current window and waits briefly for creation.
 class NativeDesktopWindowSource implements DesktopWindowSource {
   /// Creates a source backed by nativeapi's window manager.
-  const new({
-    NativeWindowManager? manager,
-    this.timeout = defaultTimeout,
-  }) : _manager = manager ?? const _SystemNativeWindowManager();
+  const new({NativeWindowManager? manager, this.timeout = defaultTimeout})
+    : _manager = manager ?? const _SystemNativeWindowManager();
 
   /// The default bounded wait for a hidden startup window.
   static const defaultTimeout = Duration(seconds: 5);

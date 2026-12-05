@@ -7,11 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 /// Displays validated Kiro permission rules without editing them.
 class KiroPermissionsCard extends StatelessWidget {
   /// Creates a card for a recognized Kiro permissions file.
-  const new({
-    required this.presentation,
-    this.onOpenDocumentation,
-    super.key,
-  });
+  const new({required this.presentation, this.onOpenDocumentation, super.key});
 
   /// The validated stored rules to display.
   final KiroPermissionsPresentation presentation;
@@ -74,10 +70,7 @@ class KiroPermissionsCard extends StatelessWidget {
     );
   }
 
-  Widget _buildHelpButton(
-    BuildContext context,
-    KiroPermissionFieldHelp help,
-  ) {
+  Widget _buildHelpButton(BuildContext context, KiroPermissionFieldHelp help) {
     return IconButton(
       onPressed: () async {
         await _showFieldHelp(context, help);
@@ -185,10 +178,7 @@ class KiroPermissionsCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      capability.label,
-                      style: AppTextStyles.uiSubheader,
-                    ),
+                    Text(capability.label, style: AppTextStyles.uiSubheader),
                     const SizedBox(height: 2),
                     Text(
                       rule.capability,
@@ -261,9 +251,7 @@ class KiroPermissionsCard extends StatelessWidget {
               style: AppTextStyles.uiSecondary,
             ),
           ] else
-            ...presentation.rules.map(
-              (rule) => _buildRule(context, rule),
-            ),
+            ...presentation.rules.map((rule) => _buildRule(context, rule)),
           if (presentation.hasUnclassifiedSettings) ...[
             const SizedBox(height: 16),
             const Text(

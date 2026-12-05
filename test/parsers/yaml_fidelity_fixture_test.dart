@@ -26,9 +26,7 @@ rules:
         toolName: testTool,
       );
 
-      final updated = config.copyWith(
-        rawSettings: {'model': 'new-model'},
-      );
+      final updated = config.copyWith(rawSettings: {'model': 'new-model'});
 
       final outcome = parser.serializeWithOutcome(
         updated,
@@ -143,10 +141,7 @@ model: default
         rawSettings: {'readme': 'Line one\nLine two', 'model': 'new-model'},
       );
 
-      final output = parser.serialize(
-        updated,
-        originalContent: original,
-      );
+      final output = parser.serialize(updated, originalContent: original);
 
       // yaml_edit converts the block scalar to a double-quoted string.
       expect(output, contains(r'readme: "Line one\nLine two"'));
@@ -178,10 +173,7 @@ rules:
         },
       );
 
-      final output = parser.serialize(
-        updated,
-        originalContent: original,
-      );
+      final output = parser.serialize(updated, originalContent: original);
 
       expect(output, contains('nested:'));
       expect(output, contains('deep:'));
@@ -214,10 +206,7 @@ rules:
         },
       );
 
-      final output = parser.serialize(
-        updated,
-        originalContent: original,
-      );
+      final output = parser.serialize(updated, originalContent: original);
 
       expect(output, contains('# config start'));
       expect(output, contains('list_setting:'));

@@ -9,9 +9,8 @@ void main() {
 
   setUp(() async {
     root = await Directory.systemTemp.createTemp('test_root_configuration_');
-    await File(
-      p.join(root.path, testRootMarkerFileName),
-    ).writeAsString(testRootMarkerContents);
+    await File(p.join(root.path, testRootMarkerFileName))
+        .writeAsString(testRootMarkerContents);
   });
 
   tearDown(() async {
@@ -25,41 +24,37 @@ void main() {
   });
 
   test('accepts a marked absolute directory on macOS', () async {
-    final configuration = await TestRootConfiguration.fromArguments(
-      ['--test-root=${root.path}'],
-      platformIsMacOS: true,
-    );
+    final configuration = await TestRootConfiguration.fromArguments([
+      '--test-root=${root.path}',
+    ], platformIsMacOS: true);
 
     expect(configuration?.rootPath, root.resolveSymbolicLinksSync());
   });
 
   test('rejects missing values, duplicates, and relative paths', () async {
     expect(
-      () => TestRootConfiguration.fromArguments(
-        const ['--test-root'],
-        platformIsMacOS: true,
-      ),
+      () => TestRootConfiguration.fromArguments(const [
+        '--test-root',
+      ], platformIsMacOS: true),
       throwsA(isA<ArgumentError>()),
     );
     expect(
-      () => TestRootConfiguration.fromArguments(
-        const ['--test-root='],
-        platformIsMacOS: true,
-      ),
+      () => TestRootConfiguration.fromArguments(const [
+        '--test-root=',
+      ], platformIsMacOS: true),
       throwsA(isA<ArgumentError>()),
     );
     expect(
-      () => TestRootConfiguration.fromArguments(
-        ['--test-root=${root.path}', '--test-root=${root.path}'],
-        platformIsMacOS: true,
-      ),
+      () => TestRootConfiguration.fromArguments([
+        '--test-root=${root.path}',
+        '--test-root=${root.path}',
+      ], platformIsMacOS: true),
       throwsA(isA<ArgumentError>()),
     );
     expect(
-      () => TestRootConfiguration.fromArguments(
-        const ['--test-root=relative'],
-        platformIsMacOS: true,
-      ),
+      () => TestRootConfiguration.fromArguments(const [
+        '--test-root=relative',
+      ], platformIsMacOS: true),
       throwsA(isA<ArgumentError>()),
     );
   });
@@ -71,24 +66,21 @@ void main() {
     addTearDown(() => unmarked.delete(recursive: true));
 
     expect(
-      () => TestRootConfiguration.fromArguments(
-        ['--test-root=${unmarked.path}'],
-        platformIsMacOS: true,
-      ),
+      () => TestRootConfiguration.fromArguments([
+        '--test-root=${unmarked.path}',
+      ], platformIsMacOS: true),
       throwsA(isA<ArgumentError>()),
     );
   });
 
   test('rejects a root with an unexpected marker value', () async {
-    await File(
-      p.join(root.path, testRootMarkerFileName),
-    ).writeAsString('not a staging root');
+    await File(p.join(root.path, testRootMarkerFileName))
+        .writeAsString('not a staging root');
 
     expect(
-      () => TestRootConfiguration.fromArguments(
-        ['--test-root=${root.path}'],
-        platformIsMacOS: true,
-      ),
+      () => TestRootConfiguration.fromArguments([
+        '--test-root=${root.path}',
+      ], platformIsMacOS: true),
       throwsA(isA<ArgumentError>()),
     );
   });
@@ -101,10 +93,9 @@ void main() {
     addTearDown(() => Link(linkedRoot.path).delete());
 
     expect(
-      () => TestRootConfiguration.fromArguments(
-        ['--test-root=${linkedRoot.path}'],
-        platformIsMacOS: true,
-      ),
+      () => TestRootConfiguration.fromArguments([
+        '--test-root=${linkedRoot.path}',
+      ], platformIsMacOS: true),
       throwsA(isA<ArgumentError>()),
     );
   });

@@ -378,9 +378,7 @@ String buildHtmlReport(
       'no file contents. Linked files may contain secrets.</p>',
     );
   if (provenance != null) {
-    sb.writeln(
-      '<p class="meta">${elementEscaper.convert(provenance)}</p>',
-    );
+    sb.writeln('<p class="meta">${elementEscaper.convert(provenance)}</p>');
   }
 
   for (final group in groups.keys) {
@@ -418,13 +416,9 @@ String buildHtmlReport(
 
       sb
         ..writeln('<li class="file-item$itemClass">')
-        ..writeln(
-          '  <span class="badge $kindClass">$kindText</span>',
-        )
+        ..writeln('  <span class="badge $kindClass">$kindText</span>')
         ..writeln('  <span class="file-path">$pathHtml</span>')
-        ..writeln(
-          '  <span class="file-meta">$formatText · $scopeText</span>',
-        );
+        ..writeln('  <span class="file-meta">$formatText · $scopeText</span>');
       final relevanceBadge = _relevanceBadgeHtml(entry);
       if (relevanceBadge != null) {
         sb.writeln('  $relevanceBadge');

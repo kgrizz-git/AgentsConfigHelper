@@ -107,9 +107,7 @@ class JsonConfigParser with ConfigParserMixin implements ConfigParser {
     }
 
     if (decoded is! Map<String, Object?>) {
-      throw const ConfigParseException(
-        'JSON root must be an object (Map).',
-      );
+      throw const ConfigParseException('JSON root must be an object (Map).');
     }
 
     final rules = extractStringList(decoded['rules']);
@@ -371,11 +369,7 @@ class JsonConfigParser with ConfigParserMixin implements ConfigParser {
         // Descending offsets preserve edit locations in the original string.
         astEdits.sort((a, b) => b.start.compareTo(a.start));
         for (final edit in astEdits) {
-          result = result.replaceRange(
-            edit.start,
-            edit.end,
-            edit.replacement,
-          );
+          result = result.replaceRange(edit.start, edit.end, edit.replacement);
         }
 
         jsonDecode(

@@ -150,44 +150,43 @@ void main() {
     expect(find.text('Configuration files'), findsNothing);
   });
 
-  testWidgets(
-    'selecting a config while in overview exits overview',
-    (tester) async {
-      final tempDir = Directory.systemTemp.createTempSync('ach_shell_load');
-      addTearDown(() {
-        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
-      });
-      final settingsPath = '${tempDir.path}/settings.json';
-      File(settingsPath).writeAsStringSync('{}');
-      await _pumpShell(
-        tester,
-        discovery: _SingleFileDiscoveryService(
-          path: settingsPath,
-          home: tempDir.path,
-        ),
+  testWidgets('selecting a config while in overview exits overview', (
+    tester,
+  ) async {
+    final tempDir = Directory.systemTemp.createTempSync('ach_shell_load');
+    addTearDown(() {
+      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    });
+    final settingsPath = '${tempDir.path}/settings.json';
+    File(settingsPath).writeAsStringSync('{}');
+    await _pumpShell(
+      tester,
+      discovery: _SingleFileDiscoveryService(
+        path: settingsPath,
+        home: tempDir.path,
+      ),
+    );
+
+    await tester.tap(find.widgetWithIcon(IconButton, Icons.article));
+    await tester.pumpAndSettle();
+    expect(find.text('Configuration files'), findsOneWidget);
+
+    // The real file read runs on dart:io, which needs real async to
+    // finish in widget tests.
+    await tester.runAsync(() async {
+      await tester.tap(
+        find.widgetWithText(SidebarItem, '.claude/settings.json'),
       );
-
-      await tester.tap(find.widgetWithIcon(IconButton, Icons.article));
-      await tester.pumpAndSettle();
-      expect(find.text('Configuration files'), findsOneWidget);
-
-      // The real file read runs on dart:io, which needs real async to
-      // finish in widget tests.
-      await tester.runAsync(() async {
-        await tester.tap(
-          find.widgetWithText(SidebarItem, '.claude/settings.json'),
-        );
-        for (var i = 0; i < 50; i++) {
-          await Future<void>.delayed(const Duration(milliseconds: 50));
-          await tester.pump(const Duration(milliseconds: 50));
-          if (find.text('Configuration files').evaluate().isEmpty) {
-            return;
-          }
+      for (var i = 0; i < 50; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await tester.pump(const Duration(milliseconds: 50));
+        if (find.text('Configuration files').evaluate().isEmpty) {
+          return;
         }
-      });
-      await tester.pump();
+      }
+    });
+    await tester.pump();
 
-      expect(find.text('Configuration files'), findsNothing);
-    },
-  );
+    expect(find.text('Configuration files'), findsNothing);
+  });
 }

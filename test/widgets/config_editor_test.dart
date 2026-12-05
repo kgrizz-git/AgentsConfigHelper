@@ -312,9 +312,7 @@ void main() {
 
     testWidgets(
       'shows a Claude card instead of the nested permissions notice',
-      (
-        tester,
-      ) async {
+      (tester) async {
         final descriptor = ToolDescriptorRegistry.catalog.firstWhere(
           (item) => item.id == ToolId.claudeCode,
         );
@@ -369,65 +367,60 @@ void main() {
       },
     );
 
-    testWidgets(
-      'does not offer a flat permissions editor for Claude settings '
-      'without a policy',
-      (tester) async {
-        final descriptor = ToolDescriptorRegistry.catalog.firstWhere(
-          (item) => item.id == ToolId.claudeCode,
-        );
-        final discoveredConfig = DiscoveredConfig.fromPath(
-          filePath: '${Directory.systemTemp.path}/.claude/settings.json',
-          descriptor: descriptor,
-          scope: ConfigLocationScope.user,
-          kind: ConfigSourceKind.structuredConfig,
-          format: ConfigFormat.json,
-          sourceLabel: 'Claude Code',
-          fromCatalog: true,
-        );
-        final config = ToolConfig(
-          toolName: 'Claude Code',
-          filePath: discoveredConfig.filePath,
-          format: ConfigFormat.json,
-          originalContent: '{"model":"fixture-model"}',
-          rawSettings: const {'model': 'fixture-model'},
-        );
+    testWidgets('does not offer a flat permissions editor for Claude settings '
+        'without a policy', (tester) async {
+      final descriptor = ToolDescriptorRegistry.catalog.firstWhere(
+        (item) => item.id == ToolId.claudeCode,
+      );
+      final discoveredConfig = DiscoveredConfig.fromPath(
+        filePath: '${Directory.systemTemp.path}/.claude/settings.json',
+        descriptor: descriptor,
+        scope: ConfigLocationScope.user,
+        kind: ConfigSourceKind.structuredConfig,
+        format: ConfigFormat.json,
+        sourceLabel: 'Claude Code',
+        fromCatalog: true,
+      );
+      final config = ToolConfig(
+        toolName: 'Claude Code',
+        filePath: discoveredConfig.filePath,
+        format: ConfigFormat.json,
+        originalContent: '{"model":"fixture-model"}',
+        rawSettings: const {'model': 'fixture-model'},
+      );
 
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: ConfigEditor(
-                config: config,
-                discoveredConfig: discoveredConfig,
-                onSave: (
-                  config, {
-                  rawContent,
-                  allowRewrite,
-                  overwriteConfirmed,
-                }) async => config,
-                resolvePath: (path) => path,
-                onShowHistory: () {},
-              ),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ConfigEditor(
+              config: config,
+              discoveredConfig: discoveredConfig,
+              onSave: (
+                config, {
+                rawContent,
+                allowRewrite,
+                overwriteConfirmed,
+              }) async => config,
+              resolvePath: (path) => path,
+              onShowHistory: () {},
             ),
           ),
-        );
+        ),
+      );
 
-        expect(find.text('Claude Code permissions'), findsOneWidget);
-        expect(
-          find.textContaining(
-            'No Claude Code permissions policy is configured',
-          ),
-          findsOneWidget,
-        );
-        expect(
-          find.text('Allowed directories or commands for this agent.'),
-          findsNothing,
-        );
-        // The remaining list editor is for rules; no second editor is offered
-        // for Claude permissions.
-        expect(find.byType(StringListEditor), findsOneWidget);
-      },
-    );
+      expect(find.text('Claude Code permissions'), findsOneWidget);
+      expect(
+        find.textContaining('No Claude Code permissions policy is configured'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Allowed directories or commands for this agent.'),
+        findsNothing,
+      );
+      // The remaining list editor is for rules; no second editor is offered
+      // for Claude permissions.
+      expect(find.byType(StringListEditor), findsOneWidget);
+    });
 
     testWidgets(
       'keeps malformed Claude permissions in the raw editor fallback',

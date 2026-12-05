@@ -261,10 +261,7 @@ void main() {
 
       await expectLater(write(), throwsA(isA<FileSystemException>()));
 
-      expect(
-        files.calls.where((call) => call == 'write'),
-        hasLength(9),
-      );
+      expect(files.calls.where((call) => call == 'write'), hasLength(9));
       expect(files.unlinked, [tempPath]);
     });
 
@@ -310,17 +307,11 @@ void main() {
 
     test('keeps the existing x64 Linux flag values', () {
       expect(
-        LibcPosixFileSystem.temporaryFlagsFor(
-          macOS: false,
-          abi: Abi.linuxX64,
-        ),
+        LibcPosixFileSystem.temporaryFlagsFor(macOS: false, abi: Abi.linuxX64),
         0xA00C1,
       );
       expect(
-        LibcPosixFileSystem.directoryFlagsFor(
-          macOS: false,
-          abi: Abi.linuxX64,
-        ),
+        LibcPosixFileSystem.directoryFlagsFor(macOS: false, abi: Abi.linuxX64),
         0x90000,
       );
     });

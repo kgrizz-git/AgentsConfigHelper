@@ -113,45 +113,34 @@ void main() {
       },
     );
 
-    test(
-      "listBackups does not return another path's backups when one path "
-      'is a string prefix of another',
-      () async {
-        final shortPathFile = File(p.join(tempDir.path, 'app'));
-        await shortPathFile.writeAsString('short');
-        final longPathFile = File(p.join(tempDir.path, 'app_old'));
-        await longPathFile.writeAsString('long');
+    test("listBackups does not return another path's backups when one path "
+        'is a string prefix of another', () async {
+      final shortPathFile = File(p.join(tempDir.path, 'app'));
+      await shortPathFile.writeAsString('short');
+      final longPathFile = File(p.join(tempDir.path, 'app_old'));
+      await longPathFile.writeAsString('long');
 
-        await backupService.createBackup(shortPathFile.path);
-        await backupService.createBackup(longPathFile.path);
+      await backupService.createBackup(shortPathFile.path);
+      await backupService.createBackup(longPathFile.path);
 
-        final shortBackups = await backupService.listBackups(
-          shortPathFile.path,
-        );
-        final longBackups = await backupService.listBackups(
-          longPathFile.path,
-        );
+      final shortBackups = await backupService.listBackups(shortPathFile.path);
+      final longBackups = await backupService.listBackups(longPathFile.path);
 
-        expect(shortBackups, hasLength(1));
-        expect(p.basename(shortBackups.single.path), contains('%2Fapp_'));
-        expect(
-          p.basename(shortBackups.single.path),
-          isNot(contains('%2Fapp_old_')),
-        );
+      expect(shortBackups, hasLength(1));
+      expect(p.basename(shortBackups.single.path), contains('%2Fapp_'));
+      expect(
+        p.basename(shortBackups.single.path),
+        isNot(contains('%2Fapp_old_')),
+      );
 
-        expect(longBackups, hasLength(1));
-        expect(p.basename(longBackups.single.path), contains('%2Fapp_old_'));
-      },
-    );
+      expect(longBackups, hasLength(1));
+      expect(p.basename(longBackups.single.path), contains('%2Fapp_old_'));
+    });
 
     test('listBackups returns backups sorted most-recent first', () async {
-      final backupPath1 = await backupService.createBackup(
-        originalFile.path,
-      );
+      final backupPath1 = await backupService.createBackup(originalFile.path);
       await Future<void>.delayed(const Duration(milliseconds: 2));
-      final backupPath2 = await backupService.createBackup(
-        originalFile.path,
-      );
+      final backupPath2 = await backupService.createBackup(originalFile.path);
 
       final backups = await backupService.listBackups(originalFile.path);
 
@@ -206,28 +195,25 @@ void main() {
       },
     );
 
-    test(
-      'restore over existing file should be preceded by createBackup '
-      'to preserve current contents',
-      () async {
-        // Simulate the A1 safety pattern: backup before restore.
-        final backupPath = await backupService.createBackup(originalFile.path);
+    test('restore over existing file should be preceded by createBackup '
+        'to preserve current contents', () async {
+      // Simulate the A1 safety pattern: backup before restore.
+      final backupPath = await backupService.createBackup(originalFile.path);
 
-        // Modify the original to simulate user edits.
-        await originalFile.writeAsString('{"key": "edited"}');
+      // Modify the original to simulate user edits.
+      await originalFile.writeAsString('{"key": "edited"}');
 
-        // Backup the edited version before restoring (the A1 fix).
-        await backupService.createBackup(originalFile.path);
+      // Backup the edited version before restoring (the A1 fix).
+      await backupService.createBackup(originalFile.path);
 
-        // Restore the original backup.
-        await backupService.restoreBackup(backupPath, originalFile.path);
-        expect(await originalFile.readAsString(), equals('{"key": "value"}'));
+      // Restore the original backup.
+      await backupService.restoreBackup(backupPath, originalFile.path);
+      expect(await originalFile.readAsString(), equals('{"key": "value"}'));
 
-        // The edited version should be available as a backup.
-        final backups = await backupService.listBackups(originalFile.path);
-        expect(backups.length, greaterThanOrEqualTo(2));
-      },
-    );
+      // The edited version should be available as a backup.
+      final backups = await backupService.listBackups(originalFile.path);
+      expect(backups.length, greaterThanOrEqualTo(2));
+    });
 
     test('restore of deleted file skips createBackup and succeeds', () async {
       final backupPath = await backupService.createBackup(originalFile.path);

@@ -8,10 +8,7 @@ import 'package:path/path.dart' as p;
 /// Reviewed, plain-language help for one displayed Kiro permission field.
 class KiroPermissionFieldHelp extends Equatable {
   /// Creates help for one displayed Kiro permission field.
-  const new({
-    required this.label,
-    required this.description,
-  });
+  const new({required this.label, required this.description});
 
   /// The human-readable field label.
   final String label;
@@ -193,10 +190,7 @@ class KiroPermissionsHelp {
   ///
   /// When [capability] is `sandbox_network`, returns host-filter help instead
   /// of the tool-action effect description.
-  static KiroPermissionFieldHelp effect(
-    String effect, {
-    String? capability,
-  }) {
+  static KiroPermissionFieldHelp effect(String effect, {String? capability}) {
     if (capability == 'sandbox_network') {
       return _sandboxEffects[effect] ??
           KiroPermissionFieldHelp(
@@ -400,10 +394,7 @@ class KiroPermissionsAdapter implements PolicyCardAdapter {
       );
     }
 
-    return _available(
-      rules,
-      hasUnclassifiedSettings: _hasOtherKeys(raw),
-    );
+    return _available(rules, hasUnclassifiedSettings: _hasOtherKeys(raw));
   }
 
   bool _isKiroPermissionsTarget(
@@ -440,15 +431,9 @@ class KiroPermissionsAdapter implements PolicyCardAdapter {
     if (!rule.containsKey(key)) return (values: null, error: null);
     final value = rule[key];
     if (value is! List || value.any((entry) => entry is! String)) {
-      return (
-        values: null,
-        error: '"$key" must be a list of strings',
-      );
+      return (values: null, error: '"$key" must be a list of strings');
     }
-    return (
-      values: List.unmodifiable(value.cast<String>()),
-      error: null,
-    );
+    return (values: List.unmodifiable(value.cast<String>()), error: null);
   }
 
   PolicyCardSelection _available(

@@ -5,10 +5,7 @@ import 'package:flutter/widgets.dart';
 /// Calculates initial desktop window dimensions from usable display space.
 class DesktopWindowConfiguration {
   /// Creates a desktop window configuration.
-  const new({
-    required this.size,
-    required this.minimumSize,
-  });
+  const new({required this.size, required this.minimumSize});
 
   /// Builds an adaptive layout from the display's usable, rather than full,
   /// size.
@@ -57,10 +54,7 @@ class DesktopWindowConfiguration {
 
   /// Returns saved [bounds] clamped to a currently usable display, or null
   /// when no connected display can show it.
-  static Rect? restoredBounds(
-    Rect? bounds,
-    Iterable<Rect> visibleDisplays,
-  ) {
+  static Rect? restoredBounds(Rect? bounds, Iterable<Rect> visibleDisplays) {
     if (bounds == null ||
         !bounds.left.isFinite ||
         !bounds.top.isFinite ||

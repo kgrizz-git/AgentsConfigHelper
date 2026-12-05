@@ -141,10 +141,7 @@ void main() {
         finalState.value?.warnings,
         isEmpty,
       ); // Should not have the stale warning
-      expect(
-        fakeService.callCount,
-        3,
-      ); // initial build + two refreshes
+      expect(fakeService.callCount, 3); // initial build + two refreshes
     },
   );
 

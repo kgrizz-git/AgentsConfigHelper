@@ -95,26 +95,18 @@ void main() {
       expect(find.text('• /var/run/docker.sock → allow'), findsOneWidget);
       expect(find.text('glob_scan_max_depth → 3'), findsOneWidget);
 
-      await tester.ensureVisible(
-        find.text('Codex permissions documentation'),
-      );
+      await tester.ensureVisible(find.text('Codex permissions documentation'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Codex permissions documentation'));
       await tester.pump();
-      expect(
-        openedUri,
-        CodexPermissionsAdapter.documentationUri,
-      );
+      expect(openedUri, CodexPermissionsAdapter.documentationUri);
     },
   );
 
   testWidgets('shows a note for a selection missing from this file', (
     tester,
   ) async {
-    await pumpCard(
-      tester,
-      presentation(defaultPermissions: 'other-layer'),
-    );
+    await pumpCard(tester, presentation(defaultPermissions: 'other-layer'));
 
     expect(find.text('other-layer'), findsOneWidget);
     expect(find.text('Not defined in this file.'), findsOneWidget);
@@ -124,10 +116,7 @@ void main() {
   testWidgets('renders the empty state with no configured entries', (
     tester,
   ) async {
-    await pumpCard(
-      tester,
-      presentation(hasConfiguredPermissions: false),
-    );
+    await pumpCard(tester, presentation(hasConfiguredPermissions: false));
 
     expect(
       find.text('No permission settings stored in this file.'),
@@ -147,9 +136,7 @@ void main() {
       ),
     );
     expect(
-      find.text(
-        'A [sandbox_workspace_write] table is present but not shown.',
-      ),
+      find.text('A [sandbox_workspace_write] table is present but not shown.'),
       findsOneWidget,
     );
   });
@@ -169,9 +156,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.text(
-        'A [sandbox_workspace_write] table is present but not shown.',
-      ),
+      find.text('A [sandbox_workspace_write] table is present but not shown.'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -181,18 +166,13 @@ void main() {
     await pumpCard(tester, presentation(profiles: [profile()]));
 
     expect(find.byType(TextField), findsNothing);
-    final helpButton = find.byTooltip(
-      CodexPermissionsHelp.network.description,
-    );
+    final helpButton = find.byTooltip(CodexPermissionsHelp.network.description);
     await tester.ensureVisible(helpButton.first);
     await tester.pumpAndSettle();
     await tester.tap(helpButton.first);
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
-    expect(
-      find.text(CodexPermissionsHelp.network.description),
-      findsOneWidget,
-    );
+    expect(find.text(CodexPermissionsHelp.network.description), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

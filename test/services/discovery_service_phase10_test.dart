@@ -32,141 +32,138 @@ void main() {
   });
 
   group('DiscoveryService Phase 10 coverage', () {
-    test(
-      'discoverConfigs discovers new Phase 10 tools',
-      () async {
-        final kiloFile = File(p.join(mockProject.path, 'kilo.jsonc'));
-        await kiloFile.create(recursive: true);
+    test('discoverConfigs discovers new Phase 10 tools', () async {
+      final kiloFile = File(p.join(mockProject.path, 'kilo.jsonc'));
+      await kiloFile.create(recursive: true);
 
-        final clineFile = File(
-          p.join(mockHome.path, '.cline', 'rules', 'coding.md'),
-        );
-        await clineFile.create(recursive: true);
+      final clineFile = File(
+        p.join(mockHome.path, '.cline', 'rules', 'coding.md'),
+      );
+      await clineFile.create(recursive: true);
 
-        final lmStudioFile = File(
-          p.join(
-            mockHome.path,
-            '.lmstudio',
-            'hub',
-            'models',
-            'bytedance',
-            'foo',
-            'model.yaml',
-          ),
-        );
-        await lmStudioFile.create(recursive: true);
+      final lmStudioFile = File(
+        p.join(
+          mockHome.path,
+          '.lmstudio',
+          'hub',
+          'models',
+          'bytedance',
+          'foo',
+          'model.yaml',
+        ),
+      );
+      await lmStudioFile.create(recursive: true);
 
-        final clinerulesDirFile = File(
-          p.join(mockProject.path, '.clinerules', '01-coding.md'),
-        );
-        await clinerulesDirFile.create(recursive: true);
+      final clinerulesDirFile = File(
+        p.join(mockProject.path, '.clinerules', '01-coding.md'),
+      );
+      await clinerulesDirFile.create(recursive: true);
 
-        final copilotFile = File(
-          p.join(mockProject.path, '.github', 'copilot-instructions.md'),
-        );
-        await copilotFile.create(recursive: true);
+      final copilotFile = File(
+        p.join(mockProject.path, '.github', 'copilot-instructions.md'),
+      );
+      await copilotFile.create(recursive: true);
 
-        final request = DiscoveryRequest(
+      final request = DiscoveryRequest(
+        normalizedHomePath: mockHome.path,
+        normalizedProjectRoots: [mockProject.path],
+      );
+
+      final result = await discoveryService.discoverConfigs(request);
+
+      final kiloConfig = result.items.firstWhere(
+        (item) => item.filePath == kiloFile.path,
+      );
+      expect(kiloConfig.sourceLabel, equals('Kilo'));
+      expect(kiloConfig.scope, equals(ConfigLocationScope.project));
+
+      final clineConfig = result.items.firstWhere(
+        (item) => item.filePath == clineFile.path,
+      );
+      expect(clineConfig.sourceLabel, equals('Cline'));
+      expect(clineConfig.scope, equals(ConfigLocationScope.user));
+      expect(clineConfig.kind, equals(ConfigSourceKind.instructionDocument));
+
+      final lmStudioConfig = result.items.firstWhere(
+        (item) => item.filePath == lmStudioFile.path,
+      );
+      expect(lmStudioConfig.sourceLabel, equals('LM Studio'));
+      expect(lmStudioConfig.format, equals(ConfigFormat.yaml));
+
+      final copilotConfig = result.items.firstWhere(
+        (item) => item.filePath == copilotFile.path,
+      );
+      expect(copilotConfig.sourceLabel, equals('GitHub Copilot'));
+      expect(copilotConfig.scope, equals(ConfigLocationScope.project));
+
+      final clinerulesConfig = result.items.firstWhere(
+        (item) => item.filePath == clinerulesDirFile.path,
+      );
+      expect(clinerulesConfig.sourceLabel, equals('Cline'));
+      expect(clinerulesConfig.scope, equals(ConfigLocationScope.project));
+      expect(
+        clinerulesConfig.kind,
+        equals(ConfigSourceKind.instructionDocument),
+      );
+
+      final sharedAgents = File(p.join(mockProject.path, 'AGENTS.md'));
+      await sharedAgents.create(recursive: true);
+      final sharedResult = await discoveryService.discoverConfigs(
+        DiscoveryRequest(
           normalizedHomePath: mockHome.path,
           normalizedProjectRoots: [mockProject.path],
-        );
+        ),
+      );
+      final sharedConfig = sharedResult.items.firstWhere(
+        (item) => item.filePath == sharedAgents.path,
+      );
+      expect(sharedConfig.sourceLabel, equals('AGENTS.md (shared)'));
+      expect(sharedConfig.scope, equals(ConfigLocationScope.project));
 
-        final result = await discoveryService.discoverConfigs(request);
+      final kiloJson = File(p.join(mockProject.path, 'kilo.json'));
+      await kiloJson.create(recursive: true);
+      final clineLinuxRules = File(
+        p.join(mockHome.path, 'Cline', 'Rules', 'linux.md'),
+      );
+      await clineLinuxRules.create(recursive: true);
+      final copilotPersonal = File(
+        p.join(mockHome.path, '.copilot', 'copilot-instructions.md'),
+      );
+      await copilotPersonal.create(recursive: true);
+      final copilotModular = File(
+        p.join(
+          mockHome.path,
+          '.copilot',
+          'instructions',
+          'style',
+          'code.instructions.md',
+        ),
+      );
+      await copilotModular.create(recursive: true);
 
-        final kiloConfig = result.items.firstWhere(
-          (item) => item.filePath == kiloFile.path,
-        );
-        expect(kiloConfig.sourceLabel, equals('Kilo'));
-        expect(kiloConfig.scope, equals(ConfigLocationScope.project));
-
-        final clineConfig = result.items.firstWhere(
-          (item) => item.filePath == clineFile.path,
-        );
-        expect(clineConfig.sourceLabel, equals('Cline'));
-        expect(clineConfig.scope, equals(ConfigLocationScope.user));
-        expect(clineConfig.kind, equals(ConfigSourceKind.instructionDocument));
-
-        final lmStudioConfig = result.items.firstWhere(
-          (item) => item.filePath == lmStudioFile.path,
-        );
-        expect(lmStudioConfig.sourceLabel, equals('LM Studio'));
-        expect(lmStudioConfig.format, equals(ConfigFormat.yaml));
-
-        final copilotConfig = result.items.firstWhere(
-          (item) => item.filePath == copilotFile.path,
-        );
-        expect(copilotConfig.sourceLabel, equals('GitHub Copilot'));
-        expect(copilotConfig.scope, equals(ConfigLocationScope.project));
-
-        final clinerulesConfig = result.items.firstWhere(
-          (item) => item.filePath == clinerulesDirFile.path,
-        );
-        expect(clinerulesConfig.sourceLabel, equals('Cline'));
-        expect(clinerulesConfig.scope, equals(ConfigLocationScope.project));
-        expect(
-          clinerulesConfig.kind,
-          equals(ConfigSourceKind.instructionDocument),
-        );
-
-        final sharedAgents = File(p.join(mockProject.path, 'AGENTS.md'));
-        await sharedAgents.create(recursive: true);
-        final sharedResult = await discoveryService.discoverConfigs(
-          DiscoveryRequest(
-            normalizedHomePath: mockHome.path,
-            normalizedProjectRoots: [mockProject.path],
-          ),
-        );
-        final sharedConfig = sharedResult.items.firstWhere(
-          (item) => item.filePath == sharedAgents.path,
-        );
-        expect(sharedConfig.sourceLabel, equals('AGENTS.md (shared)'));
-        expect(sharedConfig.scope, equals(ConfigLocationScope.project));
-
-        final kiloJson = File(p.join(mockProject.path, 'kilo.json'));
-        await kiloJson.create(recursive: true);
-        final clineLinuxRules = File(
-          p.join(mockHome.path, 'Cline', 'Rules', 'linux.md'),
-        );
-        await clineLinuxRules.create(recursive: true);
-        final copilotPersonal = File(
-          p.join(mockHome.path, '.copilot', 'copilot-instructions.md'),
-        );
-        await copilotPersonal.create(recursive: true);
-        final copilotModular = File(
-          p.join(
-            mockHome.path,
-            '.copilot',
-            'instructions',
-            'style',
-            'code.instructions.md',
-          ),
-        );
-        await copilotModular.create(recursive: true);
-
-        final coverageResult = await discoveryService.discoverConfigs(
-          DiscoveryRequest(
-            normalizedHomePath: mockHome.path,
-            normalizedProjectRoots: [mockProject.path],
-          ),
-        );
-        expect(
-          coverageResult.items.any((i) => i.filePath == kiloJson.path),
-          isTrue,
-        );
-        expect(
-          coverageResult.items.any((i) => i.filePath == clineLinuxRules.path),
-          isTrue,
-        );
-        expect(
-          coverageResult.items.any((i) => i.filePath == copilotPersonal.path),
-          isTrue,
-        );
-        expect(
-          coverageResult.items.any((i) => i.filePath == copilotModular.path),
-          isTrue,
-        );
-      },
-    );
+      final coverageResult = await discoveryService.discoverConfigs(
+        DiscoveryRequest(
+          normalizedHomePath: mockHome.path,
+          normalizedProjectRoots: [mockProject.path],
+        ),
+      );
+      expect(
+        coverageResult.items.any((i) => i.filePath == kiloJson.path),
+        isTrue,
+      );
+      expect(
+        coverageResult.items.any((i) => i.filePath == clineLinuxRules.path),
+        isTrue,
+      );
+      expect(
+        coverageResult.items.any((i) => i.filePath == copilotPersonal.path),
+        isTrue,
+      );
+      expect(
+        coverageResult.items.any((i) => i.filePath == copilotModular.path),
+        isTrue,
+      );
+    });
 
     test(
       'skips Cline ~/Cline/Rules when Documents/Cline/Rules exists',
@@ -255,9 +252,7 @@ void main() {
         await settings.create(recursive: true);
 
         final result = await discoveryService.discoverConfigs(
-          DiscoveryRequest(
-            normalizedCopilotHomePath: copilotHome.path,
-          ),
+          DiscoveryRequest(normalizedCopilotHomePath: copilotHome.path),
         );
 
         expect(result.items.any((i) => i.filePath == settings.path), isTrue);
@@ -298,37 +293,32 @@ void main() {
       },
     );
 
-    test(
-      'glob enumeration emits warning when visit cap is hit',
-      () async {
-        // Nested glob under a large tree of non-matching files must stop
-        // walking (visit cap) rather than scanning forever waiting for matches.
-        const capped = DiscoveryService(maxGlobEntitiesVisited: 40);
-        final modelsDir = Directory(
-          p.join(mockHome.path, '.lmstudio', 'hub', 'models'),
-        );
-        await modelsDir.create(recursive: true);
+    test('glob enumeration emits warning when visit cap is hit', () async {
+      // Nested glob under a large tree of non-matching files must stop
+      // walking (visit cap) rather than scanning forever waiting for matches.
+      const capped = DiscoveryService(maxGlobEntitiesVisited: 40);
+      final modelsDir = Directory(
+        p.join(mockHome.path, '.lmstudio', 'hub', 'models'),
+      );
+      await modelsDir.create(recursive: true);
 
-        for (var i = 0; i < 80; i++) {
-          await File(p.join(modelsDir.path, 'noise$i.bin')).create();
-        }
+      for (var i = 0; i < 80; i++) {
+        await File(p.join(modelsDir.path, 'noise$i.bin')).create();
+      }
 
-        final request = DiscoveryRequest(
-          normalizedHomePath: mockHome.path,
-        );
+      final request = DiscoveryRequest(normalizedHomePath: mockHome.path);
 
-        final result = await capped.discoverConfigs(request);
+      final result = await capped.discoverConfigs(request);
 
-        expect(
-          result.warnings.any(
-            (w) =>
-                w.path.contains('.lmstudio') &&
-                w.message.contains('40-entity visit cap'),
-          ),
-          isTrue,
-        );
-      },
-    );
+      expect(
+        result.warnings.any(
+          (w) =>
+              w.path.contains('.lmstudio') &&
+              w.message.contains('40-entity visit cap'),
+        ),
+        isTrue,
+      );
+    });
 
     test(
       'visit cap counts unreadable entries from handleError',
@@ -380,30 +370,23 @@ void main() {
           : false,
     );
 
-    test(
-      'ignores relative COPILOT_HOME override',
-      () async {
-        final settings = File(
-          p.join(mockHome.path, '.copilot', 'settings.json'),
-        );
-        await settings.create(recursive: true);
+    test('ignores relative COPILOT_HOME override', () async {
+      final settings = File(p.join(mockHome.path, '.copilot', 'settings.json'));
+      await settings.create(recursive: true);
 
-        final result = await discoveryService.discoverConfigs(
-          DiscoveryRequest(
-            normalizedHomePath: mockHome.path,
-            normalizedCopilotHomePath: 'relative-copilot-home',
-          ),
-        );
+      final result = await discoveryService.discoverConfigs(
+        DiscoveryRequest(
+          normalizedHomePath: mockHome.path,
+          normalizedCopilotHomePath: 'relative-copilot-home',
+        ),
+      );
 
-        expect(
-          result.warnings.any(
-            (w) => w.message.contains('not an absolute path'),
-          ),
-          isTrue,
-        );
-        // Falls back to ~/.copilot under the real home path.
-        expect(result.items.any((i) => i.filePath == settings.path), isTrue);
-      },
-    );
+      expect(
+        result.warnings.any((w) => w.message.contains('not an absolute path')),
+        isTrue,
+      );
+      // Falls back to ~/.copilot under the real home path.
+      expect(result.items.any((i) => i.filePath == settings.path), isTrue);
+    });
   });
 }

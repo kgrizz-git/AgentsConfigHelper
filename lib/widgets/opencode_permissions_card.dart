@@ -7,11 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 /// Displays a validated Opencode permission block without mutating it.
 class OpencodePermissionsCard extends StatelessWidget {
   /// Creates a card for a recognized Opencode permission block.
-  const new({
-    required this.presentation,
-    this.onOpenDocumentation,
-    super.key,
-  });
+  const new({required this.presentation, this.onOpenDocumentation, super.key});
 
   /// The validated permission values to display.
   final OpencodePermissionsPresentation presentation;
