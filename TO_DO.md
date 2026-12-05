@@ -213,11 +213,6 @@ The durable sequence and architecture decisions are in the
       each so the dashboard stays actionable for new code (PR #52's `css:S7924`
       contrast flag was fixed at the source in `2026-09`).
 
-- [ ] Wire SonarCloud coverage reporting: switch from Automatic Analysis to a
-      CI `sonar-scanner` step and set `sonar.dart.lcov.reportPaths=coverage/lcov.info`
-      so coverage shows on all branches (currently 0.0% everywhere — Automatic
-      Analysis cannot ingest lcov). The `test` job's 80% lcov gate already
-      enforces coverage independently.
 - [ ] Extract config persistence out of the widget layer: `MainShell` calls
       `ConfigService.saveConfig`/`saveRawConfig` directly, and `HistoryModal`
       reaches data via `backupListProvider`. Consider a dedicated save
