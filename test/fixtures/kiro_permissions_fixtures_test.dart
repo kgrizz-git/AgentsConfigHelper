@@ -15,11 +15,7 @@ import 'package:path/path.dart' as p;
 void main() {
   final adapter = KiroPermissionsAdapter();
   final parser = YamlConfigParser();
-  final fixtureRoot = p.join(
-    Directory.current.path,
-    'test',
-    'fixtures',
-  );
+  final fixtureRoot = p.join(Directory.current.path, 'test', 'fixtures');
   final stagingPath = p.join(
     fixtureRoot,
     'staging_home',
@@ -53,10 +49,7 @@ void main() {
       sourceLabel: 'Kiro',
       fromCatalog: true,
     );
-    return adapter.interpret(
-      config: config,
-      discoveredConfig: discovered,
-    );
+    return adapter.interpret(config: config, discoveredConfig: discovered);
   }
 
   KiroPermissionsPresentation? presentationOf(PolicyCardSelection selection) {
@@ -76,14 +69,8 @@ void main() {
         presentation.rules.map((rule) => rule.effect),
         containsAll(['allow', 'deny', 'ask', 'evaluate']),
       );
-      expect(
-        presentation.rules.first.match,
-        ['git *', 'npm *'],
-      );
-      expect(
-        presentation.rules.first.exclude,
-        ['git push *'],
-      );
+      expect(presentation.rules.first.match, ['git *', 'npm *']);
+      expect(presentation.rules.first.exclude, ['git push *']);
       expect(presentation.rules[2].match, isNull);
       expect(presentation.hasUnclassifiedSettings, isFalse);
     });
@@ -95,14 +82,20 @@ void main() {
 
       expect(selection.status, PolicyCardStatus.available);
       final rules = presentationOf(selection)!.rules;
-      expect(
-        rules.map((rule) => rule.capability),
-        ['all', 'builtin', 'filesystem', 'shell', 'sandbox_network'],
-      );
-      expect(
-        rules.map((rule) => rule.effect),
-        ['deny', 'ask', 'allow', 'evaluate', 'allow'],
-      );
+      expect(rules.map((rule) => rule.capability), [
+        'all',
+        'builtin',
+        'filesystem',
+        'shell',
+        'sandbox_network',
+      ]);
+      expect(rules.map((rule) => rule.effect), [
+        'deny',
+        'ask',
+        'allow',
+        'evaluate',
+        'allow',
+      ]);
     });
 
     test('empty and absent rules are available empty states', () {
@@ -148,17 +141,9 @@ void main() {
 
       for (final name in malformed) {
         final selection = selectionFor(parseFixture(edgeFixture(name)));
-        expect(
-          selection.status,
-          PolicyCardStatus.unsupported,
-          reason: name,
-        );
+        expect(selection.status, PolicyCardStatus.unsupported, reason: name);
         expect(selection.presentation, isNull, reason: name);
-        expect(
-          selection.suppressGenericRulesSection,
-          isTrue,
-          reason: name,
-        );
+        expect(selection.suppressGenericRulesSection, isTrue, reason: name);
       }
     });
 
@@ -235,11 +220,7 @@ void main() {
 
       for (final file in files) {
         final content = file.readAsStringSync();
-        expect(
-          secretLike.hasMatch(content),
-          isFalse,
-          reason: file.path,
-        );
+        expect(secretLike.hasMatch(content), isFalse, reason: file.path);
       }
     });
   });

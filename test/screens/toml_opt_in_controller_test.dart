@@ -60,9 +60,7 @@ void main() {
     // The stale load completes afterwards with the old false value; it must
     // not clobber the enable.
     store.loadGate!.complete(
-      const DiscoveryPreferencesResult(
-        preferences: DiscoveryPreferences(),
-      ),
+      const DiscoveryPreferencesResult(preferences: DiscoveryPreferences()),
     );
     await loadFuture;
 

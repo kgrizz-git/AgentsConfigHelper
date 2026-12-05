@@ -8,9 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _fileSelectorChannel = MethodChannel(
-  'plugins.flutter.io/file_selector',
-);
+const _fileSelectorChannel = MethodChannel('plugins.flutter.io/file_selector');
 
 void _mockSaveLocation(Future<dynamic> Function(MethodCall call) handler) {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -91,10 +89,7 @@ void main() {
       final ok = await service.saveHtml(entries);
       expect(ok, isTrue);
       expect(File(dialogPath).existsSync(), isTrue);
-      expect(
-        File(dialogPath).readAsStringSync(),
-        contains('<html'),
-      );
+      expect(File(dialogPath).readAsStringSync(), contains('<html'));
     });
 
     test(
@@ -118,10 +113,7 @@ void main() {
       );
 
       final entries = <ConfigOverviewEntry>[];
-      expect(
-        () => service.saveMarkdown(entries),
-        throwsA(isA<Exception>()),
-      );
+      expect(() => service.saveMarkdown(entries), throwsA(isA<Exception>()));
     });
 
     test(
@@ -144,10 +136,7 @@ void main() {
           final container = ProviderContainer();
           addTearDown(container.dispose);
           final dialog = container.read(saveFileDialogProvider);
-          expect(
-            await dialog('config-overview-report.md', 'md'),
-            nativePath,
-          );
+          expect(await dialog('config-overview-report.md', 'md'), nativePath);
 
           final service = ReportSaveService(saveFileDialog: dialog);
           expect(await service.saveMarkdown(const []), isTrue);
@@ -177,10 +166,7 @@ void main() {
         final container = ProviderContainer();
         addTearDown(container.dispose);
         final dialog = container.read(saveFileDialogProvider);
-        expect(
-          await dialog('config-overview-report.html', 'html'),
-          nativePath,
-        );
+        expect(await dialog('config-overview-report.html', 'html'), nativePath);
 
         final service = ReportSaveService(saveFileDialog: dialog);
         expect(await service.saveHtml(const []), isTrue);

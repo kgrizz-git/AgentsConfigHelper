@@ -7,11 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 /// Displays a validated Cursor Agent permissions policy without editing it.
 class CursorPermissionsCard extends StatelessWidget {
   /// Creates a card for a recognized Cursor Agent permissions policy.
-  const new({
-    required this.presentation,
-    this.onOpenDocumentation,
-    super.key,
-  });
+  const new({required this.presentation, this.onOpenDocumentation, super.key});
 
   /// The validated permission values to display.
   final CursorPermissionsPresentation presentation;

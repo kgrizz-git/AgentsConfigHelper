@@ -7,11 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 /// Displays a validated Codex permission configuration without mutating it.
 class CodexPermissionsCard extends StatelessWidget {
   /// Creates a card for a recognized Codex `config.toml` permission block.
-  const new({
-    required this.presentation,
-    this.onOpenDocumentation,
-    super.key,
-  });
+  const new({required this.presentation, this.onOpenDocumentation, super.key});
 
   /// The validated permission values to display.
   final CodexPermissionsPresentation presentation;
@@ -22,9 +18,7 @@ class CodexPermissionsCard extends StatelessWidget {
   Future<void> _openDocumentation(BuildContext context) async {
     final launcher = onOpenDocumentation ?? _launchDocumentation;
     try {
-      final opened = await launcher(
-        CodexPermissionsAdapter.documentationUri,
-      );
+      final opened = await launcher(CodexPermissionsAdapter.documentationUri);
       if (!opened && context.mounted) {
         _showDocumentationLaunchError(context);
       }
@@ -76,10 +70,7 @@ class CodexPermissionsCard extends StatelessWidget {
     );
   }
 
-  Widget _buildHelpButton(
-    BuildContext context,
-    CodexPermissionFieldHelp help,
-  ) {
+  Widget _buildHelpButton(BuildContext context, CodexPermissionFieldHelp help) {
     return IconButton(
       onPressed: () async {
         await _showFieldHelp(context, help);

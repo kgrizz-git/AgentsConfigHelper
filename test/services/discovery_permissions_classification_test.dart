@@ -121,10 +121,8 @@ void main() {
         ],
       );
 
-      final result =
-          await const DiscoveryService(
-            catalog: [base, marked],
-          ).discoverConfigs(
+      final result = await const DiscoveryService(catalog: [base, marked])
+          .discoverConfigs(
             DiscoveryRequest(
               normalizedHomePath: home.path,
               enableClineRulesFallback: false,
@@ -200,10 +198,8 @@ void main() {
           ],
         );
 
-        final result =
-            await const DiscoveryService(
-              catalog: [descriptor],
-            ).discoverConfigs(
+        final result = await const DiscoveryService(catalog: [descriptor])
+            .discoverConfigs(
               DiscoveryRequest(
                 normalizedProjectRoots: [project.path],
                 enableClineRulesFallback: false,

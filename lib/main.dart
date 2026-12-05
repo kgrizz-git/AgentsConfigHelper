@@ -74,9 +74,8 @@ Future<StartupServiceGraph> buildStartupServiceGraph(
   final windowBoundsStore = DesktopWindowBoundsStore(
     getDirectory: testRoot == null
         ? null
-        : () async => Directory(
-            p.join(testRoot.rootPath, 'application-support'),
-          ),
+        : () async =>
+              Directory(p.join(testRoot.rootPath, 'application-support')),
     fileOperations: fileOperations,
   );
   if (onWindowBoundsStoreReady != null) {
@@ -87,9 +86,8 @@ Future<StartupServiceGraph> buildStartupServiceGraph(
   );
   final preferencesStore = testRoot != null
       ? DiscoveryPreferencesStore(
-          getDirectory: () async => Directory(
-            p.join(testRoot.rootPath, 'application-support'),
-          ),
+          getDirectory: () async =>
+              Directory(p.join(testRoot.rootPath, 'application-support')),
           fileOperations: fileOperations,
           allowedRootPath: testRoot.rootPath,
         )

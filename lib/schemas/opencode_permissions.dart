@@ -8,10 +8,7 @@ import 'package:path/path.dart' as p;
 /// Reviewed, plain-language help for one Opencode permission group.
 class OpencodePermissionFieldHelp extends Equatable {
   /// Creates help for one displayed Opencode permission group.
-  const new({
-    required this.label,
-    required this.description,
-  });
+  const new({required this.label, required this.description});
 
   final String label;
 
@@ -59,14 +56,12 @@ class OpencodePermissionsHelp {
 /// granular `pattern → action` rule map. Exactly one is set.
 class OpencodeToolPermission extends Equatable {
   /// Creates a per-tool permission from a scalar action or a granular map.
-  new({
-    this.action,
-    Map<String, String>? patterns,
-  }) : patterns = patterns == null ? null : Map.unmodifiable(patterns),
-       assert(
-         (action == null) != (patterns == null),
-         'exactly one of action or patterns must be set',
-       );
+  new({this.action, Map<String, String>? patterns})
+    : patterns = patterns == null ? null : Map.unmodifiable(patterns),
+      assert(
+        (action == null) != (patterns == null),
+        'exactly one of action or patterns must be set',
+      );
 
   /// The scalar action (`allow`/`ask`/`deny`) for this tool, when simple.
   final String? action;

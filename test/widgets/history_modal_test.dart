@@ -28,9 +28,8 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            backupListProvider(config.filePath).overrideWith(
-              (_) async => [File('/fake/backup/path.bak')],
-            ),
+            backupListProvider(config.filePath)
+                .overrideWith((_) async => [File('/fake/backup/path.bak')]),
           ],
           child: MaterialApp(
             home: Scaffold(
@@ -119,16 +118,11 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            backupListProvider(config.filePath).overrideWith(
-              (_) async => [],
-            ),
+            backupListProvider(config.filePath).overrideWith((_) async => []),
           ],
           child: MaterialApp(
             home: Scaffold(
-              body: HistoryModal(
-                config: config,
-                onRestore: (_) async {},
-              ),
+              body: HistoryModal(config: config, onRestore: (_) async {}),
             ),
           ),
         ),
@@ -137,10 +131,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(
-        find.text('No backups found for this file.'),
-        findsOneWidget,
-      );
+      expect(find.text('No backups found for this file.'), findsOneWidget);
     });
 
     testWidgets('shows error when provider fails', (tester) async {
@@ -148,16 +139,12 @@ void main() {
         ProviderScope(
           retry: (_, _) => null,
           overrides: [
-            backupListProvider(config.filePath).overrideWith(
-              (_) async => throw Exception('Disk error'),
-            ),
+            backupListProvider(config.filePath)
+                .overrideWith((_) async => throw Exception('Disk error')),
           ],
           child: MaterialApp(
             home: Scaffold(
-              body: HistoryModal(
-                config: config,
-                onRestore: (_) async {},
-              ),
+              body: HistoryModal(config: config, onRestore: (_) async {}),
             ),
           ),
         ),

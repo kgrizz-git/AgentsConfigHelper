@@ -273,10 +273,7 @@ class StructuredSaveFlow {
                 ],
                 if (rawContent != originalContent) ...[
                   const SizedBox(height: 16),
-                  buildRawDiffSection(
-                    originalContent,
-                    rawContent,
-                  ),
+                  buildRawDiffSection(originalContent, rawContent),
                 ],
               ],
             ),

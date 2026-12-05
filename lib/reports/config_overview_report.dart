@@ -458,9 +458,7 @@ List<ConfigOverviewEntry> buildOverviewModel(
       );
     }
   }
-  otherEntries.sort(
-    (a, b) => a.displayPath.compareTo(b.displayPath),
-  );
+  otherEntries.sort((a, b) => a.displayPath.compareTo(b.displayPath));
   entries
     ..addAll(otherEntries)
     ..sort((a, b) {

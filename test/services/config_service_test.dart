@@ -84,9 +84,7 @@ void main() {
     test(
       'saveConfig returns ToolConfig with originalContent matching disk',
       () async {
-        final jsonFile = File(
-          p.join(tempDir.path, 'return_test.json'),
-        );
+        final jsonFile = File(p.join(tempDir.path, 'return_test.json'));
         await jsonFile.create(recursive: true);
         await jsonFile.writeAsString('{"rules": ["old"]}');
 
@@ -116,11 +114,7 @@ void main() {
         homeDirectoryResolver: () => homeStr,
       );
 
-      final config = await _load(
-        serviceWithHome,
-        yamlFile.path,
-        home: homeStr,
-      );
+      final config = await _load(serviceWithHome, yamlFile.path, home: homeStr);
       expect(config.toolName, equals('Kiro'));
     });
 
@@ -135,11 +129,7 @@ void main() {
         homeDirectoryResolver: () => homeStr,
       );
 
-      final config = await _load(
-        serviceWithHome,
-        tomlFile.path,
-        home: homeStr,
-      );
+      final config = await _load(serviceWithHome, tomlFile.path, home: homeStr);
       expect(config.toolName, equals('Codex'));
     });
 
@@ -151,29 +141,24 @@ void main() {
       expect(config.toolName, equals('Unknown configuration'));
     });
 
-    test(
-      'loadDiscoveredConfig loads configuration using explicitly passed '
-      'DiscoveredConfig',
-      () async {
-        final jsonFile = File(p.join(tempDir.path, 'some_config.json'));
-        await jsonFile.writeAsString('{"rules": ["r1"]}');
+    test('loadDiscoveredConfig loads configuration using explicitly passed '
+        'DiscoveredConfig', () async {
+      final jsonFile = File(p.join(tempDir.path, 'some_config.json'));
+      await jsonFile.writeAsString('{"rules": ["r1"]}');
 
-        final discoveredConfig = DiscoveredConfig.fromPath(
-          filePath: jsonFile.path,
-          scope: ConfigLocationScope.manual,
-          kind: ConfigSourceKind.structuredConfig,
-          format: ConfigFormat.json,
-          sourceLabel: 'My Label',
-        );
+      final discoveredConfig = DiscoveredConfig.fromPath(
+        filePath: jsonFile.path,
+        scope: ConfigLocationScope.manual,
+        kind: ConfigSourceKind.structuredConfig,
+        format: ConfigFormat.json,
+        sourceLabel: 'My Label',
+      );
 
-        final config = await configService.loadDiscoveredConfig(
-          discoveredConfig,
-        );
-        expect(config.toolName, equals('My Label'));
-        expect(config.rules, equals(['r1']));
-        expect(p.isAbsolute(config.filePath), isTrue);
-      },
-    );
+      final config = await configService.loadDiscoveredConfig(discoveredConfig);
+      expect(config.toolName, equals('My Label'));
+      expect(config.rules, equals(['r1']));
+      expect(p.isAbsolute(config.filePath), isTrue);
+    });
 
     test('loadConfig successfully loads .jsonc manual path', () async {
       final jsoncFile = File(p.join(tempDir.path, 'manual_config.jsonc'));
@@ -252,32 +237,29 @@ void main() {
       },
     );
 
-    test(
-      'saveRawConfig uses a direct raw write when an unparseable baseline '
-      'would otherwise require a TOML merge',
-      () async {
-        final tomlFile = File(p.join(tempDir.path, 'raw_config_stale.toml'));
-        await tomlFile.create(recursive: true);
-        const staleContent = 'rules = [';
-        await tomlFile.writeAsString(staleContent);
+    test('saveRawConfig uses a direct raw write when an unparseable baseline '
+        'would otherwise require a TOML merge', () async {
+      final tomlFile = File(p.join(tempDir.path, 'raw_config_stale.toml'));
+      await tomlFile.create(recursive: true);
+      const staleContent = 'rules = [';
+      await tomlFile.writeAsString(staleContent);
 
-        final config = ToolConfig(
-          toolName: 'Test',
-          filePath: tomlFile.path,
-          format: ConfigFormat.toml,
-          originalContent: staleContent,
-          rules: const ['structured-change'],
-        );
-        const rawEdit = '# raw comment\nrules = ["raw"]\n';
+      final config = ToolConfig(
+        toolName: 'Test',
+        filePath: tomlFile.path,
+        format: ConfigFormat.toml,
+        originalContent: staleContent,
+        rules: const ['structured-change'],
+      );
+      const rawEdit = '# raw comment\nrules = ["raw"]\n';
 
-        expect(configService.hasUsableBaseline(config), isFalse);
-        final updated = await configService.saveRawConfig(config, rawEdit);
+      expect(configService.hasUsableBaseline(config), isFalse);
+      final updated = await configService.saveRawConfig(config, rawEdit);
 
-        expect(updated.rules, equals(['raw']));
-        expect(await tomlFile.readAsString(), equals(rawEdit));
-        expect(backupService.backupDirectory.listSync(), hasLength(1));
-      },
-    );
+      expect(updated.rules, equals(['raw']));
+      expect(await tomlFile.readAsString(), equals(rawEdit));
+      expect(backupService.backupDirectory.listSync(), hasLength(1));
+    });
 
     test('saveRawConfig creates backup and writes on valid content', () async {
       final jsonFile = File(p.join(tempDir.path, 'raw_config_2.json'));
@@ -336,63 +318,54 @@ void main() {
       },
     );
 
-    test(
-      'saveRawConfig writes raw content verbatim when structured fields are '
-      'untouched',
-      () async {
-        final jsonFile = File(p.join(tempDir.path, 'raw_config_4.json'));
-        await jsonFile.create(recursive: true);
-        const originalContent = '{"rules": ["old"]}';
-        await jsonFile.writeAsString(originalContent);
+    test('saveRawConfig writes raw content verbatim when structured fields are '
+        'untouched', () async {
+      final jsonFile = File(p.join(tempDir.path, 'raw_config_4.json'));
+      await jsonFile.create(recursive: true);
+      const originalContent = '{"rules": ["old"]}';
+      await jsonFile.writeAsString(originalContent);
 
-        final config = await _load(configService, jsonFile.path);
-        const rawEdit = '{"rules": ["old"], "extra": true}';
+      final config = await _load(configService, jsonFile.path);
+      const rawEdit = '{"rules": ["old"], "extra": true}';
 
-        final updatedConfig = await configService.saveRawConfig(
-          config,
-          rawEdit,
-        );
+      final updatedConfig = await configService.saveRawConfig(config, rawEdit);
 
-        final content = await jsonFile.readAsString();
-        expect(content, equals(rawEdit));
-        expect(updatedConfig.rawSettings['extra'], isTrue);
-      },
-    );
+      final content = await jsonFile.readAsString();
+      expect(content, equals(rawEdit));
+      expect(updatedConfig.rawSettings['extra'], isTrue);
+    });
 
-    test(
-      'saveRawConfig TOML merge reconstructs a one-character raw edit and '
-      'creates one backup',
-      () async {
-        final tomlFile = File(p.join(tempDir.path, 'raw_config.toml'));
-        await tomlFile.create(recursive: true);
-        const originalContent =
-            '# fixture comment\nrules = ["old"]\npermissions = ["read"]\n';
-        await tomlFile.writeAsString(originalContent);
+    test('saveRawConfig TOML merge reconstructs a one-character raw edit and '
+        'creates one backup', () async {
+      final tomlFile = File(p.join(tempDir.path, 'raw_config.toml'));
+      await tomlFile.create(recursive: true);
+      const originalContent =
+          '# fixture comment\nrules = ["old"]\npermissions = ["read"]\n';
+      await tomlFile.writeAsString(originalContent);
 
-        final config = await _load(configService, tomlFile.path);
-        final structurallyEditedConfig = config.copyWith(rules: ['new-rule']);
-        const rawEdit =
-            '# fixture comment!\nrules = ["old"]\npermissions = ["read"]\n';
+      final config = await _load(configService, tomlFile.path);
+      final structurallyEditedConfig = config.copyWith(rules: ['new-rule']);
+      const rawEdit =
+          '# fixture comment!\nrules = ["old"]\npermissions = ["read"]\n';
 
-        final updatedConfig = await configService.saveRawConfig(
-          structurallyEditedConfig,
-          rawEdit,
-          allowRewrite: true,
-        );
+      final updatedConfig = await configService.saveRawConfig(
+        structurallyEditedConfig,
+        rawEdit,
+        allowRewrite: true,
+      );
 
-        final content = await tomlFile.readAsString();
-        expect(updatedConfig.rules, equals(['new-rule']));
-        expect(content, contains('new-rule'));
-        expect(content, isNot(contains('# fixture comment')));
+      final content = await tomlFile.readAsString();
+      expect(updatedConfig.rules, equals(['new-rule']));
+      expect(content, contains('new-rule'));
+      expect(content, isNot(contains('# fixture comment')));
 
-        final backups = backupService.backupDirectory.listSync();
-        expect(backups.length, equals(1));
-        expect(
-          await File(backups.single.path).readAsString(),
-          equals(originalContent),
-        );
-      },
-    );
+      final backups = backupService.backupDirectory.listSync();
+      expect(backups.length, equals(1));
+      expect(
+        await File(backups.single.path).readAsString(),
+        equals(originalContent),
+      );
+    });
 
     test('loadConfig identifies JSONC and parses', () async {
       final jsoncPath = '${tempDir.path}/test_config.jsonc';
@@ -557,33 +530,30 @@ void main() {
       },
     );
 
-    test(
-      'saveRawConfig still succeeds for a direct raw text save with no '
-      'structured divergence',
-      () async {
-        final textFile = File(p.join(tempDir.path, 'plain.txt'));
-        await textFile.create(recursive: true);
-        const originalContent = 'Hello';
-        await textFile.writeAsString(originalContent);
+    test('saveRawConfig still succeeds for a direct raw text save with no '
+        'structured divergence', () async {
+      final textFile = File(p.join(tempDir.path, 'plain.txt'));
+      await textFile.create(recursive: true);
+      const originalContent = 'Hello';
+      await textFile.writeAsString(originalContent);
 
-        final config = ToolConfig(
-          toolName: 'Test',
-          filePath: textFile.path,
-          format: ConfigFormat.text,
-          originalContent: originalContent,
-        );
+      final config = ToolConfig(
+        toolName: 'Test',
+        filePath: textFile.path,
+        format: ConfigFormat.text,
+        originalContent: originalContent,
+      );
 
-        const rawEdit = 'Hello, world!';
-        final updated = await configService.saveRawConfig(config, rawEdit);
+      const rawEdit = 'Hello, world!';
+      final updated = await configService.saveRawConfig(config, rawEdit);
 
-        expect(await textFile.readAsString(), equals(rawEdit));
-        expect(updated.originalContent, equals(rawEdit));
+      expect(await textFile.readAsString(), equals(rawEdit));
+      expect(updated.originalContent, equals(rawEdit));
 
-        // Backup was created for the pre-existing file.
-        final backups = backupService.backupDirectory.listSync();
-        expect(backups.length, equals(1));
-      },
-    );
+      // Backup was created for the pre-existing file.
+      final backups = backupService.backupDirectory.listSync();
+      expect(backups.length, equals(1));
+    });
 
     test(
       'saveRawConfig routes unchanged raw buffer with diverged structured '

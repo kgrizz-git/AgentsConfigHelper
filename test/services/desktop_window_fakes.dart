@@ -5,9 +5,7 @@ import 'package:agents_config_helper/services/desktop_window_adapter.dart';
 
 /// A mutable in-memory window for startup and persistence tests.
 class FakeDesktopWindow implements DesktopWindow {
-  new({
-    this.rect = const Rect.fromLTWH(0, 0, 800, 600),
-  });
+  new({this.rect = const Rect.fromLTWH(0, 0, 800, 600)});
 
   Rect rect;
   Size minimum = Size.zero;

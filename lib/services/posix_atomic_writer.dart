@@ -252,15 +252,11 @@ class LibcPosixFileSystem implements PosixFileSystem {
       ? _lib.lookupFunction<
           Int32 Function(Int32, Uint16),
           int Function(int, int)
-        >(
-          'fchmod',
-        )
+        >('fchmod')
       : _lib.lookupFunction<
           Int32 Function(Int32, Uint32),
           int Function(int, int)
-        >(
-          'fchmod',
-        );
+        >('fchmod');
 
   static final int Function(int, Pointer<Uint8>, int) _write = _lib
       .lookupFunction<

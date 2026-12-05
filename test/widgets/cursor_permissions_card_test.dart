@@ -105,41 +105,35 @@ void main() {
     },
   );
 
-  testWidgets(
-    'distinguishes omitted, explicitly empty, and populated fields',
-    (tester) async {
-      final value = presentation(
-        mcpAllowlist: const ['github:*'],
-        allowInstructions: const [],
-        blockInstructions: const ['Pause delete operations for review.'],
-      );
+  testWidgets('distinguishes omitted, explicitly empty, and populated fields', (
+    tester,
+  ) async {
+    final value = presentation(
+      mcpAllowlist: const ['github:*'],
+      allowInstructions: const [],
+      blockInstructions: const ['Pause delete operations for review.'],
+    );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: CursorPermissionsCard(presentation: value),
-          ),
-        ),
-      );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: CursorPermissionsCard(presentation: value)),
+      ),
+    );
 
-      expect(find.text('MCP allowlist (1)'), findsOneWidget);
-      expect(find.text('Terminal allowlist'), findsOneWidget);
-      expect(find.text('Not set.'), findsOneWidget);
-      expect(find.text('Allow instructions (0)'), findsOneWidget);
-      expect(find.text('No entries.'), findsOneWidget);
-      expect(find.text('Block instructions (1)'), findsOneWidget);
-      expect(
-        find.text('• Pause delete operations for review.'),
-        findsOneWidget,
-      );
-      expect(
-        find.text(
-          'Additional permission settings are available only in raw content.',
-        ),
-        findsNothing,
-      );
-    },
-  );
+    expect(find.text('MCP allowlist (1)'), findsOneWidget);
+    expect(find.text('Terminal allowlist'), findsOneWidget);
+    expect(find.text('Not set.'), findsOneWidget);
+    expect(find.text('Allow instructions (0)'), findsOneWidget);
+    expect(find.text('No entries.'), findsOneWidget);
+    expect(find.text('Block instructions (1)'), findsOneWidget);
+    expect(find.text('• Pause delete operations for review.'), findsOneWidget);
+    expect(
+      find.text(
+        'Additional permission settings are available only in raw content.',
+      ),
+      findsNothing,
+    );
+  });
 
   testWidgets('keeps headers within a narrow, scaled layout', (tester) async {
     await tester.binding.setSurfaceSize(const Size(320, 600));
@@ -152,9 +146,7 @@ void main() {
           home: Scaffold(
             body: SingleChildScrollView(
               child: CursorPermissionsCard(
-                presentation: presentation(
-                  mcpAllowlist: const ['github:*'],
-                ),
+                presentation: presentation(mcpAllowlist: const ['github:*']),
               ),
             ),
           ),

@@ -14,63 +14,56 @@ void main() {
     );
   }
 
-  testWidgets(
-    'renders stored rules, effects, patterns, and help',
-    (tester) async {
-      final value = presentation(
-        rules: [
-          KiroPermissionRule(
-            capability: 'shell',
-            effect: 'allow',
-            match: const ['git *', 'npm *'],
-            exclude: const ['git push *'],
-          ),
-          KiroPermissionRule(
-            capability: 'fs_read',
-            effect: 'deny',
-          ),
-          KiroPermissionRule(
-            capability: 'web_fetch',
-            effect: 'evaluate',
-            match: const [],
-          ),
-        ],
-      );
+  testWidgets('renders stored rules, effects, patterns, and help', (
+    tester,
+  ) async {
+    final value = presentation(
+      rules: [
+        KiroPermissionRule(
+          capability: 'shell',
+          effect: 'allow',
+          match: const ['git *', 'npm *'],
+          exclude: const ['git push *'],
+        ),
+        KiroPermissionRule(capability: 'fs_read', effect: 'deny'),
+        KiroPermissionRule(
+          capability: 'web_fetch',
+          effect: 'evaluate',
+          match: const [],
+        ),
+      ],
+    );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: KiroPermissionsCard(presentation: value),
-            ),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: KiroPermissionsCard(presentation: value),
           ),
         ),
-      );
+      ),
+    );
 
-      expect(find.text('Kiro permissions'), findsOneWidget);
-      expect(find.text(KiroPermissionsHelp.policy.description), findsOneWidget);
-      expect(
-        find.text(KiroPermissionsHelp.readOnly.description),
-        findsOneWidget,
-      );
-      expect(find.text('Shell'), findsOneWidget);
-      expect(find.text('shell'), findsOneWidget);
-      expect(find.text('allow'), findsOneWidget);
-      expect(find.text('Match (2)'), findsOneWidget);
-      expect(find.text('• git *'), findsOneWidget);
-      expect(find.text('• npm *'), findsOneWidget);
-      expect(find.text('Exclude (1)'), findsOneWidget);
-      expect(find.text('• git push *'), findsOneWidget);
-      expect(find.text('Filesystem read'), findsOneWidget);
-      expect(find.text('deny'), findsOneWidget);
-      expect(find.text('Web fetch'), findsOneWidget);
-      expect(find.text('evaluate'), findsOneWidget);
-      expect(find.text('No patterns.'), findsOneWidget);
-      expect(find.text('Not set.'), findsNWidgets(3));
-      expect(find.text(KiroPermissionsHelp.rule.description), findsNWidgets(3));
-      expect(tester.takeException(), isNull);
-    },
-  );
+    expect(find.text('Kiro permissions'), findsOneWidget);
+    expect(find.text(KiroPermissionsHelp.policy.description), findsOneWidget);
+    expect(find.text(KiroPermissionsHelp.readOnly.description), findsOneWidget);
+    expect(find.text('Shell'), findsOneWidget);
+    expect(find.text('shell'), findsOneWidget);
+    expect(find.text('allow'), findsOneWidget);
+    expect(find.text('Match (2)'), findsOneWidget);
+    expect(find.text('• git *'), findsOneWidget);
+    expect(find.text('• npm *'), findsOneWidget);
+    expect(find.text('Exclude (1)'), findsOneWidget);
+    expect(find.text('• git push *'), findsOneWidget);
+    expect(find.text('Filesystem read'), findsOneWidget);
+    expect(find.text('deny'), findsOneWidget);
+    expect(find.text('Web fetch'), findsOneWidget);
+    expect(find.text('evaluate'), findsOneWidget);
+    expect(find.text('No patterns.'), findsOneWidget);
+    expect(find.text('Not set.'), findsNWidgets(3));
+    expect(find.text(KiroPermissionsHelp.rule.description), findsNWidgets(3));
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('shows the empty state and an unclassified notice', (
     tester,
@@ -100,9 +93,7 @@ void main() {
 
   testWidgets('opens capability and effect help dialogs', (tester) async {
     final value = presentation(
-      rules: [
-        KiroPermissionRule(capability: 'shell', effect: 'allow'),
-      ],
+      rules: [KiroPermissionRule(capability: 'shell', effect: 'allow')],
     );
 
     await tester.pumpWidget(
@@ -191,9 +182,7 @@ void main() {
       ),
     );
 
-    await tester.ensureVisible(
-      find.text('Kiro permissions documentation'),
-    );
+    await tester.ensureVisible(find.text('Kiro permissions documentation'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kiro permissions documentation'));
     await tester.pump();
@@ -221,9 +210,7 @@ void main() {
       ),
     );
 
-    await tester.ensureVisible(
-      find.text('Kiro permissions documentation'),
-    );
+    await tester.ensureVisible(find.text('Kiro permissions documentation'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kiro permissions documentation'));
     await tester.pump();
@@ -243,9 +230,7 @@ void main() {
         home: SingleChildScrollView(
           child: KiroPermissionsCard(
             presentation: presentation(
-              rules: [
-                KiroPermissionRule(capability: 'shell', effect: 'allow'),
-              ],
+              rules: [KiroPermissionRule(capability: 'shell', effect: 'allow')],
             ),
             onOpenDocumentation: (_) async =>
                 throw StateError('launcher failed'),
@@ -281,10 +266,7 @@ void main() {
                       match: const ['api.example.com'],
                       exclude: const [],
                     ),
-                    KiroPermissionRule(
-                      capability: 'fs_write',
-                      effect: 'deny',
-                    ),
+                    KiroPermissionRule(capability: 'fs_write', effect: 'deny'),
                   ],
                 ),
               ),

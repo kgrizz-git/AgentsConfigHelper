@@ -105,14 +105,11 @@ void main() {
       expect(presentationOf(result)?.hasConfiguredPolicy, isFalse);
     });
 
-    test(
-      'comment-bearing JSON is rejected for strict Claude settings',
-      () {
-        expect(
-          () => parseFixture('edge_cases/claude_permissions_comments.jsonc'),
-          throwsA(isA<ConfigParseException>()),
-        );
-      },
-    );
+    test('comment-bearing JSON is rejected for strict Claude settings', () {
+      expect(
+        () => parseFixture('edge_cases/claude_permissions_comments.jsonc'),
+        throwsA(isA<ConfigParseException>()),
+      );
+    });
   });
 }

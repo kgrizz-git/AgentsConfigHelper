@@ -128,6 +128,18 @@ Internal / developer-facing changes that do not belong in the public
   shell's post-save active-config, recovery-mode, and backup-list bookkeeping.
 
 ### Changed
+- **Formatter convention: `trailing_commas: automate` adopted.** The `analysis_options.yaml`
+  override pinning `formatter.trailing_commas: preserve` is removed, so the repo now
+  follows the `very_good_analysis` v11 default. `dart format .` reformatted 92 Dart files
+  (+1596/−2431, whitespace only); the PR also removes 4 lines from
+  `analysis_options.yaml`, for a 94-file, +1605/−2435 diff. Verified safe:
+  `flutter analyze --fatal-infos` clean, full suite 734/734, and the longest line the
+  reformat introduces is 81 characters — no deeply nested widget collapses onto one line.
+  This retires the v11-migration follow-up, which had deferred the reflow because a
+  62-file whitespace diff would have buried that migration's constructor rewrites. No
+  product-behavior change and no `VERSION`/`pubspec.yaml` bump. `main_shell.dart`
+  drops from 698 to 687 lines, so the sidebar extraction still needs to happen — the cap is
+  700.
 - **Config write-safety hardening:** POSIX atomic saves now use a libc-FFI descriptor
   writer: the destination mode is applied with `fchmod` before content, the file is
   fsynced, the parent directory is opened before the rename, and parent fsync/close are

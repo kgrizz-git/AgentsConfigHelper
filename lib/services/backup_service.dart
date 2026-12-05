@@ -7,10 +7,8 @@ import 'package:path/path.dart' as p;
 /// A service responsible for backing up and restoring configuration files.
 class BackupService {
   /// Creates backups in [backupDirectory].
-  const new({
-    required this.backupDirectory,
-    FileOperations? fileOperations,
-  }) : _fileOperations = fileOperations ?? const LocalFileOperations();
+  const new({required this.backupDirectory, FileOperations? fileOperations})
+    : _fileOperations = fileOperations ?? const LocalFileOperations();
 
   /// The application-managed directory that stores backups.
   final Directory backupDirectory;

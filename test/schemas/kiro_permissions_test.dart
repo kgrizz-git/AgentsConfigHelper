@@ -117,9 +117,7 @@ void main() {
       );
       expect(
         KiroPermissionsAdapter.documentationUri,
-        Uri.parse(
-          'https://kiro.dev/docs/permissions/',
-        ),
+        Uri.parse('https://kiro.dev/docs/permissions/'),
       );
     });
 
@@ -207,11 +205,7 @@ void main() {
           config: config(const {}),
           discoveredConfig: kiroConfig(filePath: path),
         );
-        expect(
-          result.status,
-          PolicyCardStatus.notApplicable,
-          reason: path,
-        );
+        expect(result.status, PolicyCardStatus.notApplicable, reason: path);
       }
     });
 
@@ -245,10 +239,12 @@ void main() {
       );
 
       expect(result.status, PolicyCardStatus.available);
-      expect(
-        presentationOf(result)?.rules.map((rule) => rule.effect),
-        ['deny', 'ask', 'allow', 'evaluate'],
-      );
+      expect(presentationOf(result)?.rules.map((rule) => rule.effect), [
+        'deny',
+        'ask',
+        'allow',
+        'evaluate',
+      ]);
     });
 
     test('restricts sandbox_network to host allow and deny effects', () {
@@ -502,11 +498,7 @@ void main() {
       final scalarMatch = adapter.interpret(
         config: config({
           'rules': [
-            {
-              'capability': 'shell',
-              'effect': 'allow',
-              'match': 'git *',
-            },
+            {'capability': 'shell', 'effect': 'allow', 'match': 'git *'},
           ],
         }),
         discoveredConfig: kiroConfig(),
@@ -526,11 +518,7 @@ void main() {
       final scalarExclude = adapter.interpret(
         config: config({
           'rules': [
-            {
-              'capability': 'shell',
-              'effect': 'allow',
-              'exclude': 'git push *',
-            },
+            {'capability': 'shell', 'effect': 'allow', 'exclude': 'git push *'},
           ],
         }),
         discoveredConfig: kiroConfig(),
@@ -550,11 +538,7 @@ void main() {
       final nullMatch = adapter.interpret(
         config: config({
           'rules': [
-            {
-              'capability': 'shell',
-              'effect': 'allow',
-              'match': null,
-            },
+            {'capability': 'shell', 'effect': 'allow', 'match': null},
           ],
         }),
         discoveredConfig: kiroConfig(),
@@ -562,11 +546,7 @@ void main() {
       final nullExclude = adapter.interpret(
         config: config({
           'rules': [
-            {
-              'capability': 'shell',
-              'effect': 'allow',
-              'exclude': null,
-            },
+            {'capability': 'shell', 'effect': 'allow', 'exclude': null},
           ],
         }),
         discoveredConfig: kiroConfig(),
@@ -643,10 +623,7 @@ void main() {
       expect(rule.match, ['git *']);
       expect(rule.exclude, ['git push *']);
       expect(presentation.rules, [rule]);
-      expect(
-        () => rule.match!.add('npm *'),
-        throwsA(isA<UnsupportedError>()),
-      );
+      expect(() => rule.match!.add('npm *'), throwsA(isA<UnsupportedError>()));
       expect(
         () => rule.exclude!.add('npm publish*'),
         throwsA(isA<UnsupportedError>()),

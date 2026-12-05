@@ -42,9 +42,7 @@ void main() {
     );
   }
 
-  CodexPermissionsPresentation? presentationOf(
-    PolicyCardSelection selection,
-  ) {
+  CodexPermissionsPresentation? presentationOf(PolicyCardSelection selection) {
     return selection.presentation as CodexPermissionsPresentation?;
   }
 
@@ -113,10 +111,9 @@ void main() {
       expect(
         adapter
             .interpret(
-              config: config(
-                {'sandbox_mode': 'workspace-write'},
-                format: ConfigFormat.json,
-              ),
+              config: config({
+                'sandbox_mode': 'workspace-write',
+              }, format: ConfigFormat.json),
               discoveredConfig: codexConfig(format: ConfigFormat.json),
             )
             .status,
@@ -126,9 +123,7 @@ void main() {
         adapter
             .interpret(
               config: config({'sandbox_mode': 'workspace-write'}),
-              discoveredConfig: codexConfig(
-                scope: ConfigLocationScope.manual,
-              ),
+              discoveredConfig: codexConfig(scope: ConfigLocationScope.manual),
             )
             .status,
         PolicyCardStatus.notApplicable,
@@ -183,10 +178,7 @@ void main() {
       expect(result.status, PolicyCardStatus.available);
       expect(presentationOf(result)?.sandboxMode, 'danger-full-access');
       expect(presentationOf(result)?.approvalPolicy, 'untrusted');
-      expect(
-        presentationOf(result)?.hasConfiguredPermissions,
-        isTrue,
-      );
+      expect(presentationOf(result)?.hasConfiguredPermissions, isTrue);
     });
 
     test('shows a built-in selection without a same-file table', () {
@@ -205,9 +197,7 @@ void main() {
         config: config({
           'default_permissions': 'project-edit',
           'permissions': {
-            'project-edit': {
-              'description': 'Edits.',
-            },
+            'project-edit': {'description': 'Edits.'},
           },
         }),
         discoveredConfig: codexConfig(),
@@ -215,10 +205,7 @@ void main() {
 
       expect(result.status, PolicyCardStatus.available);
       expect(presentationOf(result)?.profiles.single.name, 'project-edit');
-      expect(
-        presentationOf(result)?.profiles.single.description,
-        'Edits.',
-      );
+      expect(presentationOf(result)?.profiles.single.description, 'Edits.');
     });
 
     test('reads a full profile without resolving extends', () {
@@ -262,10 +249,7 @@ void main() {
       });
       expect(profile.network?.enabled, isTrue);
       expect(profile.network?.domains, {'api.openai.com': 'allow'});
-      expect(
-        profile.network?.unixSockets,
-        {'/var/run/docker.sock': 'allow'},
-      );
+      expect(profile.network?.unixSockets, {'/var/run/docker.sock': 'allow'});
       expect(profile.network?.allowLocalBinding, isFalse);
     });
 
@@ -274,9 +258,7 @@ void main() {
         config: config({
           'sandbox_mode': 'workspace-write',
           'default_permissions': 'project-edit',
-          'permissions': {
-            'project-edit': <String, Object?>{},
-          },
+          'permissions': {'project-edit': <String, Object?>{}},
         }),
         discoveredConfig: codexConfig(),
       );
@@ -310,10 +292,7 @@ void main() {
       expect(result.status, PolicyCardStatus.available);
       expect(presentationOf(result)?.sandboxMode, 'workspace-write');
       expect(presentationOf(result)?.profiles.single.name, 'project-edit');
-      expect(
-        presentationOf(result)?.profiles.single.network?.enabled,
-        isTrue,
-      );
+      expect(presentationOf(result)?.profiles.single.network?.enabled, isTrue);
     });
 
     test('flags a present sandbox_workspace_write table without parsing', () {
@@ -325,15 +304,9 @@ void main() {
       );
 
       expect(result.status, PolicyCardStatus.available);
-      expect(
-        presentationOf(result)?.hasSandboxWorkspaceWriteTable,
-        isTrue,
-      );
+      expect(presentationOf(result)?.hasSandboxWorkspaceWriteTable, isTrue);
       // Table-only files still render the empty state.
-      expect(
-        presentationOf(result)?.hasConfiguredPermissions,
-        isFalse,
-      );
+      expect(presentationOf(result)?.hasConfiguredPermissions, isFalse);
     });
 
     test('renders an empty state for absent and empty blocks', () {
@@ -342,22 +315,14 @@ void main() {
         discoveredConfig: codexConfig(),
       );
       expect(absent.status, PolicyCardStatus.available);
-      expect(
-        presentationOf(absent)?.hasConfiguredPermissions,
-        isFalse,
-      );
+      expect(presentationOf(absent)?.hasConfiguredPermissions, isFalse);
 
       final emptyTable = adapter.interpret(
-        config: config({
-          'permissions': <String, Object?>{},
-        }),
+        config: config({'permissions': <String, Object?>{}}),
         discoveredConfig: codexConfig(),
       );
       expect(emptyTable.status, PolicyCardStatus.available);
-      expect(
-        presentationOf(emptyTable)?.hasConfiguredPermissions,
-        isFalse,
-      );
+      expect(presentationOf(emptyTable)?.hasConfiguredPermissions, isFalse);
       expect(presentationOf(emptyTable)?.profiles, isEmpty);
     });
 
@@ -371,9 +336,7 @@ void main() {
           'permissions': ['project-edit'],
         },
         {'permissions': 42},
-        {
-          'permissions': DateTime.utc(2021),
-        },
+        {'permissions': DateTime.utc(2021)},
         {
           'permissions': {
             'broken': {'extends': 42},
@@ -413,11 +376,7 @@ void main() {
           config: config(raw),
           discoveredConfig: codexConfig(),
         );
-        expect(
-          result.status,
-          PolicyCardStatus.unsupported,
-          reason: '$raw',
-        );
+        expect(result.status, PolicyCardStatus.unsupported, reason: '$raw');
         expect(result.unsupportedReason, isNotNull);
       }
     });

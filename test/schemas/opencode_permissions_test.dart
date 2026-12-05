@@ -55,14 +55,8 @@ void main() {
         OpencodePermissionsHelp.policy.description,
         contains('does not compute that effective policy'),
       );
-      expect(
-        OpencodePermissionsHelp.global.label,
-        'Global',
-      );
-      expect(
-        OpencodePermissionsHelp.toolPermission('bash').label,
-        'bash',
-      );
+      expect(OpencodePermissionsHelp.global.label, 'Global');
+      expect(OpencodePermissionsHelp.toolPermission('bash').label, 'bash');
       expect(
         OpencodePermissionsHelp.toolPermission('bash').description,
         contains('last matching rule wins'),

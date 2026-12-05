@@ -43,9 +43,7 @@ void main() {
     late _FixtureHarness harness;
 
     setUp(() async {
-      harness = await _FixtureHarness.create(
-        const LocalFileOperations(),
-      );
+      harness = await _FixtureHarness.create(const LocalFileOperations());
     });
 
     tearDown(() => harness.dispose());
@@ -56,9 +54,8 @@ void main() {
       () async {
         final backupPath = await harness.saveEditedFixture(editedContent);
 
-        await Directory(
-          p.join(harness.root.path, '.claude'),
-        ).delete(recursive: true);
+        await Directory(p.join(harness.root.path, '.claude'))
+            .delete(recursive: true);
         expect(File(harness.configPath).existsSync(), isFalse);
 
         await harness.restoreLikeMainShell(backupPath);
@@ -74,29 +71,26 @@ void main() {
       },
     );
 
-    test(
-      'MainShell-style restore over an existing file backs up the live '
-      'content before writing the selected snapshot',
-      () async {
-        final backupPath = await harness.saveEditedFixture(editedContent);
+    test('MainShell-style restore over an existing file backs up the live '
+        'content before writing the selected snapshot', () async {
+      final backupPath = await harness.saveEditedFixture(editedContent);
 
-        await harness.restoreLikeMainShell(backupPath);
+      await harness.restoreLikeMainShell(backupPath);
 
-        expect(
-          await File(harness.configPath).readAsString(),
-          harness.originalFixtureContent,
-        );
-        final backups = await harness.backupService.listBackups(
-          harness.configPath,
-        );
-        expect(backups, hasLength(2));
-        expect(await backups.first.readAsString(), editedContent);
-        expect(
-          await File(backupPath).readAsString(),
-          harness.originalFixtureContent,
-        );
-      },
-    );
+      expect(
+        await File(harness.configPath).readAsString(),
+        harness.originalFixtureContent,
+      );
+      final backups = await harness.backupService.listBackups(
+        harness.configPath,
+      );
+      expect(backups, hasLength(2));
+      expect(await backups.first.readAsString(), editedContent);
+      expect(
+        await File(backupPath).readAsString(),
+        harness.originalFixtureContent,
+      );
+    });
   });
 
   group('root-bounded FileOperations service boundary', () {
@@ -217,9 +211,8 @@ class _FixtureHarness {
         await Directory.systemTemp.createTemp(
           'fixture_test_root_save_restore_',
         );
-    await File(
-      p.join(resolvedRoot.path, testRootMarkerFileName),
-    ).writeAsString(testRootMarkerContents);
+    await File(p.join(resolvedRoot.path, testRootMarkerFileName))
+        .writeAsString(testRootMarkerContents);
 
     final originalFixtureContent = await File(
       p.join(

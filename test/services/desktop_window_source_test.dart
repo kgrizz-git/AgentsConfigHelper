@@ -54,9 +54,7 @@ void main() {
       expect(manager.addCalls, 1);
 
       await Future.sync(
-        () => manager.listener!(
-          const WindowCreatedEvent(windowId: 7),
-        ),
+        () => manager.listener!(const WindowCreatedEvent(windowId: 7)),
       );
       final window = await pending;
 

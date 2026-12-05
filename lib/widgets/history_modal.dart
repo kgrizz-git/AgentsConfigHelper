@@ -12,11 +12,7 @@ import 'package:path/path.dart' as p;
 /// ability to restore a selected backup over the live file.
 class HistoryModal extends ConsumerStatefulWidget {
   /// Creates the modal for the given configuration.
-  const new({
-    required this.config,
-    required this.onRestore,
-    super.key,
-  });
+  const new({required this.config, required this.onRestore, super.key});
 
   /// The configuration whose backup history is shown.
   final ToolConfig config;
@@ -109,9 +105,7 @@ class _HistoryModalState extends ConsumerState<HistoryModal> {
 
   @override
   Widget build(BuildContext context) {
-    final backupsAsync = ref.watch(
-      backupListProvider(widget.config.filePath),
-    );
+    final backupsAsync = ref.watch(backupListProvider(widget.config.filePath));
 
     return AlertDialog(
       backgroundColor: AppColors.backgroundDark,
@@ -138,9 +132,8 @@ class _HistoryModalState extends ConsumerState<HistoryModal> {
               itemBuilder: (context, index) {
                 final backup = backups[index];
                 // Extract timestamp from filename
-                final match = RegExp(
-                  r'_(\d+)_\d+\.bak$',
-                ).firstMatch(backup.path);
+                final match = RegExp(r'_(\d+)_\d+\.bak$')
+                    .firstMatch(backup.path);
                 DateTime? date;
                 if (match != null) {
                   final timestamp = int.tryParse(match.group(1)!);

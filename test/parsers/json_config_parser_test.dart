@@ -189,10 +189,7 @@ void main() {
       );
 
       // Mutate
-      final mutated = config.copyWith(
-        rules: ['a', 'c'],
-        permissions: const [],
-      );
+      final mutated = config.copyWith(rules: ['a', 'c'], permissions: const []);
 
       final serialized = parser.serialize(mutated, originalContent: original);
 
@@ -288,11 +285,7 @@ void main() {
 
     test('ConfigParseException has line/column for invalid JSON', () {
       try {
-        parser.parse(
-          '{\n  "key": }\n',
-          filePath: testPath,
-          toolName: testTool,
-        );
+        parser.parse('{\n  "key": }\n', filePath: testPath, toolName: testTool);
         fail('Expected ConfigParseException');
       } on ConfigParseException catch (e) {
         expect(e.line, isNotNull);
@@ -304,11 +297,7 @@ void main() {
     test('rejects JSONC syntax in a strict .json target', () {
       const jsonc = '{\n  // comment\n  "rules": ["a"]\n}';
       expect(
-        () => parser.parse(
-          jsonc,
-          filePath: 'test.json',
-          toolName: 'Test',
-        ),
+        () => parser.parse(jsonc, filePath: 'test.json', toolName: 'Test'),
         throwsA(isA<ConfigParseException>()),
       );
     });
@@ -358,10 +347,7 @@ void main() {
         JsonConfigParser.jsoncFallbackWarning,
         isNot(contains('preserved')),
       );
-      expect(
-        JsonConfigParser.jsoncFallbackWarning,
-        isNot(contains('on save')),
-      );
+      expect(JsonConfigParser.jsoncFallbackWarning, isNot(contains('on save')));
     });
 
     test('jsoncFallbackWarning does not assert which syntax was present', () {
@@ -385,11 +371,7 @@ void main() {
     });
 
     test('no parseWarnings for empty content', () {
-      final config = parser.parse(
-        '',
-        filePath: 'test.json',
-        toolName: 'Test',
-      );
+      final config = parser.parse('', filePath: 'test.json', toolName: 'Test');
       expect(config.parseWarnings, isEmpty);
     });
 

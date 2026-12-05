@@ -5,10 +5,7 @@ import 'package:equatable/equatable.dart';
 /// discovery.
 class DiscoveryWarning extends Equatable {
   /// Creates a discovery warning.
-  const new({
-    required this.path,
-    required this.message,
-  });
+  const new({required this.path, required this.message});
 
   /// The path that produced the warning.
   final String path;

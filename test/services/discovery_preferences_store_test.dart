@@ -54,44 +54,28 @@ void main() {
     expect(result.warnings, contains(contains('must contain a JSON object')));
   });
 
-  test(
-    'load() extracts what it can from malformed JSON and warns about '
-    'wrong types',
-    () async {
-      await preferencesFile.writeAsString(
-        jsonEncode({
-          'version': 'two', // string instead of int
-          'manualFilePaths': [
-            '/valid/path',
-            42,
-            '/another/path',
-          ], // contains int
-          'projectRoots': 'not a list', // string instead of list
-        }),
-      );
+  test('load() extracts what it can from malformed JSON and warns about '
+      'wrong types', () async {
+    await preferencesFile.writeAsString(
+      jsonEncode({
+        'version': 'two', // string instead of int
+        'manualFilePaths': ['/valid/path', 42, '/another/path'], // contains int
+        'projectRoots': 'not a list', // string instead of list
+      }),
+    );
 
-      final result = await store.load();
-      expect(result.preferences.version, 1); // fallback
-      expect(result.preferences.manualFilePaths, [
-        '/valid/path',
-        '/another/path',
-      ]); // extracted strings
-      expect(result.preferences.projectRoots, isEmpty); // failed to parse
+    final result = await store.load();
+    expect(result.preferences.version, 1); // fallback
+    expect(result.preferences.manualFilePaths, [
+      '/valid/path',
+      '/another/path',
+    ]); // extracted strings
+    expect(result.preferences.projectRoots, isEmpty); // failed to parse
 
-      expect(
-        result.warnings,
-        contains(contains("'version' is not an integer")),
-      );
-      expect(
-        result.warnings,
-        contains(contains('contains non-string elements')),
-      );
-      expect(
-        result.warnings,
-        contains(contains("'projectRoots' is not a list")),
-      );
-    },
-  );
+    expect(result.warnings, contains(contains("'version' is not an integer")));
+    expect(result.warnings, contains(contains('contains non-string elements')));
+    expect(result.warnings, contains(contains("'projectRoots' is not a list")));
+  });
 
   test('load() deduplicates and normalizes entries', () async {
     final pathA = p.join(tempDir.path, 'path', 'A');
@@ -219,10 +203,7 @@ void main() {
       throwsA(isA<InvalidPathException>()),
     );
 
-    expect(
-      (await scopedStore.load()).preferences.manualFilePaths,
-      [inside],
-    );
+    expect((await scopedStore.load()).preferences.manualFilePaths, [inside]);
   });
 
   test(

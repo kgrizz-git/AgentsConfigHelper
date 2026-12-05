@@ -22,10 +22,7 @@ Future<bool> openDirectory(Directory directory) async {
     }
 
     final uri = Uri.directory(directory.path);
-    final launched = await launchUrl(
-      uri,
-      mode: LaunchMode.externalApplication,
-    );
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (launched) return true;
   } on Object {
     // Fall through to the platform-specific launcher.

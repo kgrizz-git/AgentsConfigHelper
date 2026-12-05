@@ -102,37 +102,34 @@ rules = ["rule1"]
       );
     });
 
-    test(
-      'explicitly discards comments and reorders during serialization '
-      '(known limitation)',
-      () {
-        const originalToml = '''
+    test('explicitly discards comments and reorders during serialization '
+        '(known limitation)', () {
+      const originalToml = '''
 # This is a comment
 rules = ["rule1"]
 [nested]
 key = "value"
 ''';
-        final parsedConfig = parser.parse(
-          originalToml,
-          filePath: 'test.toml',
-          toolName: 'test',
-        );
-        // Pass the original content to serialize, simulating a structured save
-        final serializedToml = parser.serialize(
-          parsedConfig,
-          originalContent: originalToml,
-        );
+      final parsedConfig = parser.parse(
+        originalToml,
+        filePath: 'test.toml',
+        toolName: 'test',
+      );
+      // Pass the original content to serialize, simulating a structured save
+      final serializedToml = parser.serialize(
+        parsedConfig,
+        originalContent: originalToml,
+      );
 
-        // Assert that comments are lost (raw-text check).
-        expect(serializedToml.contains('# This is a comment'), isFalse);
+      // Assert that comments are lost (raw-text check).
+      expect(serializedToml.contains('# This is a comment'), isFalse);
 
-        // Assert TOML semantics, not the encoder's quote/format style, which
-        // the caret version constraint permits changing across releases.
-        final roundTripped = TomlDocument.parse(serializedToml).toMap();
-        expect(roundTripped['rules'], equals(['rule1']));
-        expect(roundTripped.containsKey('nested'), isTrue);
-      },
-    );
+      // Assert TOML semantics, not the encoder's quote/format style, which
+      // the caret version constraint permits changing across releases.
+      final roundTripped = TomlDocument.parse(serializedToml).toMap();
+      expect(roundTripped['rules'], equals(['rule1']));
+      expect(roundTripped.containsKey('nested'), isTrue);
+    });
 
     test('serializeWithOutcome always reports usedFallback for TOML', () {
       const originalToml = '''
@@ -183,10 +180,7 @@ key = "value"
 
       final serialized = parser.serialize(config);
       final roundTripped = TomlDocument.parse(serialized).toMap();
-      expect(
-        roundTripped['rules'],
-        config.rawSettings['rules']! as Map,
-      );
+      expect(roundTripped['rules'], config.rawSettings['rules']! as Map);
     });
 
     test('preserves a scalar rules value on serialize', () {

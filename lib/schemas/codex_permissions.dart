@@ -8,10 +8,7 @@ import 'package:path/path.dart' as p;
 /// Reviewed, plain-language help for one Codex permission group.
 class CodexPermissionFieldHelp extends Equatable {
   /// Creates help for one displayed Codex permission group.
-  const new({
-    required this.label,
-    required this.description,
-  });
+  const new({required this.label, required this.description});
 
   /// The display label for this help entry.
   final String label;
@@ -98,11 +95,8 @@ class CodexPermissionsHelp {
 /// or both (the parser never produces both at once).
 class CodexFilesystemEntry extends Equatable {
   /// Creates a filesystem entry from its stored access and subpaths.
-  new({
-    required this.path,
-    this.access,
-    Map<String, String>? subpaths,
-  }) : subpaths = subpaths == null ? null : Map.unmodifiable(subpaths);
+  new({required this.path, this.access, Map<String, String>? subpaths})
+    : subpaths = subpaths == null ? null : Map.unmodifiable(subpaths);
 
   /// The stored path or special root (`:minimal`, `:workspace_roots`, …).
   final String path;
@@ -321,10 +315,7 @@ class CodexPermissionsAdapter implements PolicyCardAdapter {
     );
   }
 
-  bool _isCodexTarget(
-    ToolConfig config,
-    DiscoveredConfig? discoveredConfig,
-  ) {
+  bool _isCodexTarget(ToolConfig config, DiscoveredConfig? discoveredConfig) {
     if (discoveredConfig == null ||
         !discoveredConfig.fromCatalog ||
         discoveredConfig.descriptor?.id != ToolId.codex ||

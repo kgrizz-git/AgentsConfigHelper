@@ -238,10 +238,7 @@ void main() {
       );
 
       await tester.pumpWidget(
-        _editor(
-          config,
-          currentSourceParsedAsJsonc: (_) async => true,
-        ),
+        _editor(config, currentSourceParsedAsJsonc: (_) async => true),
       );
 
       await tester.ensureVisible(find.text('Add Item').first);
@@ -262,9 +259,7 @@ void main() {
 
     testWidgets(
       'does not open a stale review dialog after edits during lookup',
-      (
-        tester,
-      ) async {
+      (tester) async {
         final sourceStatus = Completer<bool>();
         final config = ToolConfig(
           toolName: 'Test Tool',
@@ -310,9 +305,7 @@ void main() {
         format: ConfigFormat.toml,
       );
 
-      await tester.pumpWidget(
-        _editor(config, tomlStructuredSaveEnabled: true),
-      );
+      await tester.pumpWidget(_editor(config, tomlStructuredSaveEnabled: true));
 
       expect(
         find.text('Structured save will reconstruct this TOML file'),
@@ -350,10 +343,7 @@ void main() {
         find.text('Formatting may change on structured save'),
         findsOneWidget,
       );
-      expect(
-        find.text('Structured TOML editing is disabled'),
-        findsNothing,
-      );
+      expect(find.text('Structured TOML editing is disabled'), findsNothing);
     });
 
     testWidgets('suppresses fidelity notices for raw-only recovery editors', (
@@ -458,49 +448,48 @@ void main() {
       },
     );
 
-    testWidgets(
-      'opening Review Changes and canceling never calls onSave',
-      (tester) async {
-        var saveCalled = false;
-        final config = ToolConfig(
-          toolName: 'Test Tool',
-          filePath: '${Directory.systemTemp.path}/config.toml',
-          format: ConfigFormat.toml,
-          originalContent: 'rules = ["rule1"]\n',
-          rules: const ['rule1'],
-          permissions: const ['perm1'],
-        );
+    testWidgets('opening Review Changes and canceling never calls onSave', (
+      tester,
+    ) async {
+      var saveCalled = false;
+      final config = ToolConfig(
+        toolName: 'Test Tool',
+        filePath: '${Directory.systemTemp.path}/config.toml',
+        format: ConfigFormat.toml,
+        originalContent: 'rules = ["rule1"]\n',
+        rules: const ['rule1'],
+        permissions: const ['perm1'],
+      );
 
-        await tester.pumpWidget(
-          _editor(
-            config,
-            onSave: (c, {rawContent, allowRewrite, overwriteConfirmed}) {
-              saveCalled = true;
-              return Future.value(c);
-            },
-          ),
-        );
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        _editor(
+          config,
+          onSave: (c, {rawContent, allowRewrite, overwriteConfirmed}) {
+            saveCalled = true;
+            return Future.value(c);
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        await tester.drag(find.byType(ListView), const Offset(0, -600));
-        await tester.pumpAndSettle();
-        final rawEditor = find.byWidgetPredicate(
-          (widget) =>
-              widget is TextField &&
-              widget.controller?.text == config.originalContent,
-        );
-        await tester.enterText(rawEditor, 'rules = ["rule1", "rule2"]\n');
-        await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView), const Offset(0, -600));
+      await tester.pumpAndSettle();
+      final rawEditor = find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField &&
+            widget.controller?.text == config.originalContent,
+      );
+      await tester.enterText(rawEditor, 'rules = ["rule1", "rule2"]\n');
+      await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Review Changes'));
-        await tester.pumpAndSettle();
+      await tester.tap(find.text('Review Changes'));
+      await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Cancel'));
-        await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
 
-        expect(saveCalled, isFalse);
-      },
-    );
+      expect(saveCalled, isFalse);
+    });
 
     testWidgets('shows TOML opt-in banner when structured save is disabled', (
       tester,
@@ -512,16 +501,9 @@ void main() {
         rules: const ['rule1'],
       );
 
-      await tester.pumpWidget(
-        _editor(
-          config,
-        ),
-      );
+      await tester.pumpWidget(_editor(config));
 
-      expect(
-        find.text('Structured TOML editing is disabled'),
-        findsOneWidget,
-      );
+      expect(find.text('Structured TOML editing is disabled'), findsOneWidget);
       expect(find.text('Enable structured TOML editing'), findsOneWidget);
     });
 
@@ -535,17 +517,9 @@ void main() {
         rules: const ['rule1'],
       );
 
-      await tester.pumpWidget(
-        _editor(
-          config,
-          tomlStructuredSaveEnabled: true,
-        ),
-      );
+      await tester.pumpWidget(_editor(config, tomlStructuredSaveEnabled: true));
 
-      expect(
-        find.text('Structured TOML editing is disabled'),
-        findsNothing,
-      );
+      expect(find.text('Structured TOML editing is disabled'), findsNothing);
     });
 
     testWidgets(
@@ -658,10 +632,7 @@ void main() {
       await tester.pumpWidget(_editor(config));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Structured TOML editing is disabled'),
-        findsOneWidget,
-      );
+      expect(find.text('Structured TOML editing is disabled'), findsOneWidget);
       expect(find.byType(FormattingFidelityNotice), findsNothing);
       expect(find.byType(StringListEditor), findsNothing);
     });

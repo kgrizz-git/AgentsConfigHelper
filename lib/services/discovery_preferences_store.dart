@@ -180,10 +180,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
       projectRoots: dedupedProjectRoots,
     );
 
-    return DiscoveryPreferencesResult(
-      preferences: prefs,
-      warnings: warnings,
-    );
+    return DiscoveryPreferencesResult(preferences: prefs, warnings: warnings);
   }
 
   Future<void> _save(DiscoveryPreferences preferences) async {
@@ -349,9 +346,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
     return _serialize(() async {
       final result = await load();
       var prefs = result.preferences;
-      prefs = prefs.copyWith(
-        projectRoots: [...prefs.projectRoots, validated],
-      );
+      prefs = prefs.copyWith(projectRoots: [...prefs.projectRoots, validated]);
       await _save(prefs);
     });
   }
@@ -365,9 +360,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
       final prefs = result.preferences;
       final keyToRemove = _pathDedupKey(p.normalize(path.trim()));
       final updatedRoots = prefs.projectRoots
-          .where(
-            (fp) => _pathDedupKey(p.normalize(fp.trim())) != keyToRemove,
-          )
+          .where((fp) => _pathDedupKey(p.normalize(fp.trim())) != keyToRemove)
           .toList();
       await _save(prefs.copyWith(projectRoots: updatedRoots));
     });

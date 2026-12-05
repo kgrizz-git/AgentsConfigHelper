@@ -129,10 +129,7 @@ class DiscoveryController extends _$DiscoveryController {
         DiscoveryWarning(path: '', message: w),
     ];
 
-    final warnings = <DiscoveryWarning>[
-      ...prefsWarnings,
-      ...result.warnings,
-    ];
+    final warnings = <DiscoveryWarning>[...prefsWarnings, ...result.warnings];
 
     if (copilotHomeRaw != null && copilotHome == null) {
       warnings.insert(

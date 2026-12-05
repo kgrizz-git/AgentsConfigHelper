@@ -356,9 +356,7 @@ void main() {
           filePath: discoveredConfig.filePath,
           format: ConfigFormat.json,
           originalContent: '{"mcpAllowlist":"github:*"}',
-          rawSettings: const {
-            'mcpAllowlist': 'github:*',
-          },
+          rawSettings: const {'mcpAllowlist': 'github:*'},
         );
 
         await tester.pumpWidget(

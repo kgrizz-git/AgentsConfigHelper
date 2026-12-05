@@ -82,9 +82,7 @@ void main() {
 
   testWidgets(
     'a conflict during the fallback retry shows the overwrite dialog',
-    (
-      tester,
-    ) async {
+    (tester) async {
       final config = ToolConfig(
         toolName: 'Test Tool',
         filePath: '/tmp/conflict-retry.toml',

@@ -6,9 +6,7 @@ import 'package:material_ui/material_ui.dart';
 void main() {
   testWidgets(
     'renders a read-only policy and opens documentation through callback',
-    (
-      tester,
-    ) async {
+    (tester) async {
       Uri? openedUri;
       final presentation = ClaudeCodePermissionsPresentation(
         defaultMode: 'default',

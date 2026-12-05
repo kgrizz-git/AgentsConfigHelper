@@ -33,9 +33,7 @@ void main() {
       final file = File(
         '${temporaryDirectory.path}/desktop_window_bounds.json',
       );
-      await file.writeAsString(
-        '{"x": 0, "y": 0, "width": -1, "height": 600}',
-      );
+      await file.writeAsString('{"x": 0, "y": 0, "width": -1, "height": 600}');
 
       expect(await store.load(), isNull);
     });
@@ -112,8 +110,6 @@ class _RecordingFileOperations implements FileOperations {
   }
 
   @override
-  Future<void> copyFileAtomically(
-    String sourcePath,
-    String destinationPath,
-  ) => throw UnimplementedError();
+  Future<void> copyFileAtomically(String sourcePath, String destinationPath) =>
+      throw UnimplementedError();
 }

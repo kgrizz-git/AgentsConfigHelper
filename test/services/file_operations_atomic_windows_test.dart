@@ -55,18 +55,15 @@ try {
 ''');
       Process? holder;
       try {
-        holder = await Process.start(
-          'powershell.exe',
-          [
-            '-NoProfile',
-            '-ExecutionPolicy',
-            'Bypass',
-            '-File',
-            script.path,
-            target.path,
-            ready.path,
-          ],
-        );
+        holder = await Process.start('powershell.exe', [
+          '-NoProfile',
+          '-ExecutionPolicy',
+          'Bypass',
+          '-File',
+          script.path,
+          target.path,
+          ready.path,
+        ]);
         await _waitForFile(ready);
 
         await expectLater(

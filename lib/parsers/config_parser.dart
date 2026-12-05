@@ -76,10 +76,7 @@ class StructuredEditRefusedException extends ConfigParseException {
 /// Thrown when a structured serializer cannot preserve the original source and
 /// the save path is blocked unless the caller explicitly opts into a rewrite.
 class SerializationFallbackException implements Exception {
-  const new({
-    required this.format,
-    required this.wouldBeLost,
-  });
+  const new({required this.format, required this.wouldBeLost});
 
   final String format;
   final String wouldBeLost;
@@ -91,10 +88,7 @@ class SerializationFallbackException implements Exception {
 
 /// Result of a structured serialization attempt.
 class SerializeOutcome {
-  const new({
-    required this.content,
-    required this.usedFallback,
-  });
+  const new({required this.content, required this.usedFallback});
 
   /// The serialized content to write.
   final String content;
@@ -186,10 +180,7 @@ extension ConfigParserEditResolution on ConfigParser {
       );
       return FieldEditMask(
         rules: !_sameStringList(config.rules, baseline.rules),
-        permissions: !_sameStringList(
-          config.permissions,
-          baseline.permissions,
-        ),
+        permissions: !_sameStringList(config.permissions, baseline.permissions),
       );
     } on Exception {
       // Only an expected parse failure means the mask cannot be derived; let

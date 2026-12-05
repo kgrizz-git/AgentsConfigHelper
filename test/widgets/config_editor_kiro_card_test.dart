@@ -80,12 +80,7 @@ rules:
             config: config,
             discoveredConfig: discoveredConfig,
             onSave:
-                (
-                  config, {
-                  rawContent,
-                  allowRewrite,
-                  overwriteConfirmed,
-                }) async {
+                (config, {rawContent, allowRewrite, overwriteConfirmed}) async {
                   saveCount++;
                   return config;
                 },
@@ -158,58 +153,57 @@ rules:
       },
     );
 
-    testWidgets(
-      'falls back to raw for an invalid sandbox network effect',
-      (tester) async {
-        final discoveredConfig = kiroConfig();
-        const originalContent = '''
+    testWidgets('falls back to raw for an invalid sandbox network effect', (
+      tester,
+    ) async {
+      final discoveredConfig = kiroConfig();
+      const originalContent = '''
 rules:
   - capability: sandbox_network
     effect: evaluate
     match: ["api.example.com"]
 ''';
-        final config = ToolConfig(
-          toolName: 'Kiro',
-          filePath: discoveredConfig.filePath,
-          format: ConfigFormat.yaml,
-          originalContent: originalContent,
-          rawSettings: const {
-            'rules': [
-              {
-                'capability': 'sandbox_network',
-                'effect': 'evaluate',
-                'match': ['api.example.com'],
-              },
-            ],
-          },
-        );
+      final config = ToolConfig(
+        toolName: 'Kiro',
+        filePath: discoveredConfig.filePath,
+        format: ConfigFormat.yaml,
+        originalContent: originalContent,
+        rawSettings: const {
+          'rules': [
+            {
+              'capability': 'sandbox_network',
+              'effect': 'evaluate',
+              'match': ['api.example.com'],
+            },
+          ],
+        },
+      );
 
-        await tester.pumpWidget(
-          editor(
-            config: config,
-            discoveredConfig: discoveredConfig,
-            onSave: (
-              config, {
-              rawContent,
-              allowRewrite,
-              overwriteConfirmed,
-            }) async => config,
-          ),
-        );
+      await tester.pumpWidget(
+        editor(
+          config: config,
+          discoveredConfig: discoveredConfig,
+          onSave: (
+            config, {
+            rawContent,
+            allowRewrite,
+            overwriteConfirmed,
+          }) async => config,
+        ),
+      );
 
-        expect(find.text('Kiro permissions'), findsNothing);
-        expect(
-          find.text(
-            'Kiro permission rule 1 is not supported: sandbox_network '
-            'supports only allow and deny host effects. Use the raw editor to '
-            'review it.',
-          ),
-          findsOneWidget,
-        );
-        expect(find.text('Rules'), findsNothing);
-        expect(find.byType(StringListEditor), findsNothing);
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(find.text('Kiro permissions'), findsNothing);
+      expect(
+        find.text(
+          'Kiro permission rule 1 is not supported: sandbox_network '
+          'supports only allow and deny host effects. Use the raw editor to '
+          'review it.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Rules'), findsNothing);
+      expect(find.byType(StringListEditor), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

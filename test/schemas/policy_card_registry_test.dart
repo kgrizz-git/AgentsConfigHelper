@@ -125,62 +125,53 @@ void main() {
   }
 
   group('PolicyCardRegistry', () {
-    test(
-      'returns the Claude selection for a catalog-discovered Claude '
-      'settings config',
-      () {
-        final registry = PolicyCardRegistry([ClaudeCodePermissionsAdapter()]);
+    test('returns the Claude selection for a catalog-discovered Claude '
+        'settings config', () {
+      final registry = PolicyCardRegistry([ClaudeCodePermissionsAdapter()]);
 
-        final selection = registry.select(
-          config: config({
-            'permissions': {
-              'allow': ['Read(./fixtures/**)'],
-            },
-          }),
-          discoveredConfig: claudeConfig(),
-        );
-
-        expect(selection.status, PolicyCardStatus.available);
-        expect(selection.adapterId, ClaudeCodePermissionsAdapter.adapterId);
-        expect(
-          selection.presentation,
-          isA<ClaudeCodePermissionsPresentation>(),
-        );
-      },
-    );
-
-    test(
-      'returns a notApplicable sentinel when no adapter matches',
-      () {
-        final registry = PolicyCardRegistry([ClaudeCodePermissionsAdapter()]);
-        final rawSettings = {
+      final selection = registry.select(
+        config: config({
           'permissions': {
             'allow': ['Read(./fixtures/**)'],
           },
-        };
+        }),
+        discoveredConfig: claudeConfig(),
+      );
 
-        final selections = [
-          registry.select(
-            config: config(rawSettings),
-            discoveredConfig: claudeConfig(fromCatalog: false),
-          ),
-          registry.select(
-            config: config(rawSettings),
-            discoveredConfig: cursorConfig(),
-          ),
-          registry.select(config: config(rawSettings), discoveredConfig: null),
-        ];
+      expect(selection.status, PolicyCardStatus.available);
+      expect(selection.adapterId, ClaudeCodePermissionsAdapter.adapterId);
+      expect(selection.presentation, isA<ClaudeCodePermissionsPresentation>());
+    });
 
-        for (final selection in selections) {
-          expect(selection.status, PolicyCardStatus.notApplicable);
-          expect(selection.adapterId, PolicyCardRegistry.noAdapterId);
-          expect(selection.isAvailable, isFalse);
-          expect(selection.isUnsupported, isFalse);
-          expect(selection.presentation, isNull);
-          expect(selection.unsupportedReason, isNull);
-        }
-      },
-    );
+    test('returns a notApplicable sentinel when no adapter matches', () {
+      final registry = PolicyCardRegistry([ClaudeCodePermissionsAdapter()]);
+      final rawSettings = {
+        'permissions': {
+          'allow': ['Read(./fixtures/**)'],
+        },
+      };
+
+      final selections = [
+        registry.select(
+          config: config(rawSettings),
+          discoveredConfig: claudeConfig(fromCatalog: false),
+        ),
+        registry.select(
+          config: config(rawSettings),
+          discoveredConfig: cursorConfig(),
+        ),
+        registry.select(config: config(rawSettings), discoveredConfig: null),
+      ];
+
+      for (final selection in selections) {
+        expect(selection.status, PolicyCardStatus.notApplicable);
+        expect(selection.adapterId, PolicyCardRegistry.noAdapterId);
+        expect(selection.isAvailable, isFalse);
+        expect(selection.isUnsupported, isFalse);
+        expect(selection.presentation, isNull);
+        expect(selection.unsupportedReason, isNull);
+      }
+    });
 
     test('returns the first registered match', () {
       final registry = PolicyCardRegistry([
@@ -218,276 +209,230 @@ void main() {
       );
 
       expect(viaRegistry, direct);
-      expect(
-        viaRegistry.adapterId,
-        ClaudeCodePermissionsAdapter.adapterId,
-      );
+      expect(viaRegistry.adapterId, ClaudeCodePermissionsAdapter.adapterId);
       expect(viaRegistry.status, PolicyCardStatus.available);
     });
 
-    test(
-      'resolves a Cursor config to the Cursor adapter when both are '
-      'registered',
-      () {
-        final registry = PolicyCardRegistry([
-          ClaudeCodePermissionsAdapter(),
-          CursorPermissionsAdapter(),
-        ]);
-        final cursor = cursorConfig();
-        final toolConfig = ToolConfig(
-          toolName: 'Cursor Agent',
-          filePath: cursor.filePath,
-          format: ConfigFormat.json,
-          rawSettings: const {
-            'mcpAllowlist': ['github:*'],
-          },
-        );
+    test('resolves a Cursor config to the Cursor adapter when both are '
+        'registered', () {
+      final registry = PolicyCardRegistry([
+        ClaudeCodePermissionsAdapter(),
+        CursorPermissionsAdapter(),
+      ]);
+      final cursor = cursorConfig();
+      final toolConfig = ToolConfig(
+        toolName: 'Cursor Agent',
+        filePath: cursor.filePath,
+        format: ConfigFormat.json,
+        rawSettings: const {
+          'mcpAllowlist': ['github:*'],
+        },
+      );
 
-        final selection = registry.select(
-          config: toolConfig,
-          discoveredConfig: cursor,
-        );
+      final selection = registry.select(
+        config: toolConfig,
+        discoveredConfig: cursor,
+      );
 
-        expect(selection.status, PolicyCardStatus.available);
-        expect(selection.adapterId, CursorPermissionsAdapter.adapterId);
-        expect(selection.presentation, isA<CursorPermissionsPresentation>());
-      },
-    );
+      expect(selection.status, PolicyCardStatus.available);
+      expect(selection.adapterId, CursorPermissionsAdapter.adapterId);
+      expect(selection.presentation, isA<CursorPermissionsPresentation>());
+    });
 
-    test(
-      'resolves a Claude config to Claude even when the Cursor adapter is '
-      'registered',
-      () {
-        final registry = PolicyCardRegistry([
-          ClaudeCodePermissionsAdapter(),
-          CursorPermissionsAdapter(),
-        ]);
-        final claude = claudeConfig();
-        final toolConfig = config({
-          'permissions': {
-            'allow': ['Read(./fixtures/**)'],
-          },
-        });
+    test('resolves a Claude config to Claude even when the Cursor adapter is '
+        'registered', () {
+      final registry = PolicyCardRegistry([
+        ClaudeCodePermissionsAdapter(),
+        CursorPermissionsAdapter(),
+      ]);
+      final claude = claudeConfig();
+      final toolConfig = config({
+        'permissions': {
+          'allow': ['Read(./fixtures/**)'],
+        },
+      });
 
-        final selection = registry.select(
-          config: toolConfig,
-          discoveredConfig: claude,
-        );
+      final selection = registry.select(
+        config: toolConfig,
+        discoveredConfig: claude,
+      );
 
-        expect(selection.status, PolicyCardStatus.available);
-        expect(selection.adapterId, ClaudeCodePermissionsAdapter.adapterId);
-        expect(
-          selection.presentation,
-          isA<ClaudeCodePermissionsPresentation>(),
-        );
-      },
-    );
+      expect(selection.status, PolicyCardStatus.available);
+      expect(selection.adapterId, ClaudeCodePermissionsAdapter.adapterId);
+      expect(selection.presentation, isA<ClaudeCodePermissionsPresentation>());
+    });
 
-    test(
-      'resolves an Opencode config to the Opencode adapter when all three '
-      'are registered',
-      () {
-        final registry = PolicyCardRegistry([
-          ClaudeCodePermissionsAdapter(),
-          CursorPermissionsAdapter(),
-          OpencodePermissionsAdapter(),
-        ]);
-        final opencode = opencodeConfig();
-        final toolConfig = ToolConfig(
-          toolName: 'Opencode',
-          filePath: opencode.filePath,
-          format: ConfigFormat.jsonc,
-          rawSettings: const {
-            'permission': 'allow',
-          },
-        );
+    test('resolves an Opencode config to the Opencode adapter when all three '
+        'are registered', () {
+      final registry = PolicyCardRegistry([
+        ClaudeCodePermissionsAdapter(),
+        CursorPermissionsAdapter(),
+        OpencodePermissionsAdapter(),
+      ]);
+      final opencode = opencodeConfig();
+      final toolConfig = ToolConfig(
+        toolName: 'Opencode',
+        filePath: opencode.filePath,
+        format: ConfigFormat.jsonc,
+        rawSettings: const {'permission': 'allow'},
+      );
 
-        final selection = registry.select(
-          config: toolConfig,
-          discoveredConfig: opencode,
-        );
+      final selection = registry.select(
+        config: toolConfig,
+        discoveredConfig: opencode,
+      );
 
-        expect(selection.status, PolicyCardStatus.available);
-        expect(selection.adapterId, OpencodePermissionsAdapter.adapterId);
-        expect(
-          selection.presentation,
-          isA<OpencodePermissionsPresentation>(),
-        );
-      },
-    );
+      expect(selection.status, PolicyCardStatus.available);
+      expect(selection.adapterId, OpencodePermissionsAdapter.adapterId);
+      expect(selection.presentation, isA<OpencodePermissionsPresentation>());
+    });
 
-    test(
-      'resolves Claude and Cursor configs even when the Opencode adapter '
-      'is registered',
-      () {
-        final registry = PolicyCardRegistry([
-          ClaudeCodePermissionsAdapter(),
-          CursorPermissionsAdapter(),
-          OpencodePermissionsAdapter(),
-        ]);
-        final claude = claudeConfig();
-        final claudeToolConfig = config({
-          'permissions': {
-            'allow': ['Read(./fixtures/**)'],
-          },
-        });
-        final claudeSelection = registry.select(
-          config: claudeToolConfig,
-          discoveredConfig: claude,
-        );
+    test('resolves Claude and Cursor configs even when the Opencode adapter '
+        'is registered', () {
+      final registry = PolicyCardRegistry([
+        ClaudeCodePermissionsAdapter(),
+        CursorPermissionsAdapter(),
+        OpencodePermissionsAdapter(),
+      ]);
+      final claude = claudeConfig();
+      final claudeToolConfig = config({
+        'permissions': {
+          'allow': ['Read(./fixtures/**)'],
+        },
+      });
+      final claudeSelection = registry.select(
+        config: claudeToolConfig,
+        discoveredConfig: claude,
+      );
 
-        expect(
-          claudeSelection.adapterId,
-          ClaudeCodePermissionsAdapter.adapterId,
-        );
-        expect(
-          claudeSelection.presentation,
-          isA<ClaudeCodePermissionsPresentation>(),
-        );
+      expect(claudeSelection.adapterId, ClaudeCodePermissionsAdapter.adapterId);
+      expect(
+        claudeSelection.presentation,
+        isA<ClaudeCodePermissionsPresentation>(),
+      );
 
-        final cursor = cursorConfig();
-        final cursorToolConfig = ToolConfig(
-          toolName: 'Cursor Agent',
-          filePath: cursor.filePath,
-          format: ConfigFormat.json,
-          rawSettings: const {
-            'mcpAllowlist': ['github:*'],
-          },
-        );
-        final cursorSelection = registry.select(
-          config: cursorToolConfig,
-          discoveredConfig: cursor,
-        );
+      final cursor = cursorConfig();
+      final cursorToolConfig = ToolConfig(
+        toolName: 'Cursor Agent',
+        filePath: cursor.filePath,
+        format: ConfigFormat.json,
+        rawSettings: const {
+          'mcpAllowlist': ['github:*'],
+        },
+      );
+      final cursorSelection = registry.select(
+        config: cursorToolConfig,
+        discoveredConfig: cursor,
+      );
 
-        expect(cursorSelection.adapterId, CursorPermissionsAdapter.adapterId);
-        expect(
-          cursorSelection.presentation,
-          isA<CursorPermissionsPresentation>(),
-        );
-      },
-    );
+      expect(cursorSelection.adapterId, CursorPermissionsAdapter.adapterId);
+      expect(
+        cursorSelection.presentation,
+        isA<CursorPermissionsPresentation>(),
+      );
+    });
 
-    test(
-      'resolves a Codex config to the Codex adapter when all four '
-      'are registered',
-      () {
-        final registry = PolicyCardRegistry([
-          ClaudeCodePermissionsAdapter(),
-          CursorPermissionsAdapter(),
-          OpencodePermissionsAdapter(),
-          CodexPermissionsAdapter(),
-        ]);
-        final codex = codexConfig();
-        final toolConfig = ToolConfig(
-          toolName: 'Codex',
-          filePath: codex.filePath,
-          format: ConfigFormat.toml,
-          rawSettings: const {
-            'sandbox_mode': 'workspace-write',
-          },
-        );
+    test('resolves a Codex config to the Codex adapter when all four '
+        'are registered', () {
+      final registry = PolicyCardRegistry([
+        ClaudeCodePermissionsAdapter(),
+        CursorPermissionsAdapter(),
+        OpencodePermissionsAdapter(),
+        CodexPermissionsAdapter(),
+      ]);
+      final codex = codexConfig();
+      final toolConfig = ToolConfig(
+        toolName: 'Codex',
+        filePath: codex.filePath,
+        format: ConfigFormat.toml,
+        rawSettings: const {'sandbox_mode': 'workspace-write'},
+      );
 
-        final selection = registry.select(
-          config: toolConfig,
-          discoveredConfig: codex,
-        );
+      final selection = registry.select(
+        config: toolConfig,
+        discoveredConfig: codex,
+      );
 
-        expect(selection.status, PolicyCardStatus.available);
-        expect(selection.adapterId, CodexPermissionsAdapter.adapterId);
-        expect(
-          selection.presentation,
-          isA<CodexPermissionsPresentation>(),
-        );
-      },
-    );
+      expect(selection.status, PolicyCardStatus.available);
+      expect(selection.adapterId, CodexPermissionsAdapter.adapterId);
+      expect(selection.presentation, isA<CodexPermissionsPresentation>());
+    });
 
-    test(
-      'resolves Claude, Cursor, and Opencode configs even when the Codex '
-      'adapter is registered',
-      () {
-        final registry = PolicyCardRegistry([
-          ClaudeCodePermissionsAdapter(),
-          CursorPermissionsAdapter(),
-          OpencodePermissionsAdapter(),
-          CodexPermissionsAdapter(),
-        ]);
-        final codex = codexConfig();
-        final codexRulesConfig = ToolConfig(
-          toolName: 'Codex',
-          filePath: '/fixture/.codex/rules/default.rules',
-          format: ConfigFormat.text,
-        );
-        final codexRules = DiscoveredConfig.fromPath(
-          filePath: '/fixture/.codex/rules/default.rules',
-          descriptor: ToolDescriptorRegistry.catalog.firstWhere(
-            (item) => item.id == ToolId.codex,
-          ),
-          scope: ConfigLocationScope.user,
-          kind: ConfigSourceKind.instructionDocument,
-          format: ConfigFormat.text,
-          sourceLabel: 'Codex',
-          fromCatalog: true,
-        );
+    test('resolves Claude, Cursor, and Opencode configs even when the Codex '
+        'adapter is registered', () {
+      final registry = PolicyCardRegistry([
+        ClaudeCodePermissionsAdapter(),
+        CursorPermissionsAdapter(),
+        OpencodePermissionsAdapter(),
+        CodexPermissionsAdapter(),
+      ]);
+      final codex = codexConfig();
+      final codexRulesConfig = ToolConfig(
+        toolName: 'Codex',
+        filePath: '/fixture/.codex/rules/default.rules',
+        format: ConfigFormat.text,
+      );
+      final codexRules = DiscoveredConfig.fromPath(
+        filePath: '/fixture/.codex/rules/default.rules',
+        descriptor: ToolDescriptorRegistry.catalog.firstWhere(
+          (item) => item.id == ToolId.codex,
+        ),
+        scope: ConfigLocationScope.user,
+        kind: ConfigSourceKind.instructionDocument,
+        format: ConfigFormat.text,
+        sourceLabel: 'Codex',
+        fromCatalog: true,
+      );
 
-        final declined = registry.select(
-          config: codexRulesConfig,
-          discoveredConfig: codexRules,
-        );
-        expect(
-          declined.adapterId,
-          PolicyCardRegistry.noAdapterId,
-        );
+      final declined = registry.select(
+        config: codexRulesConfig,
+        discoveredConfig: codexRules,
+      );
+      expect(declined.adapterId, PolicyCardRegistry.noAdapterId);
 
-        final codexToolConfig = ToolConfig(
-          toolName: 'Codex',
-          filePath: codex.filePath,
-          format: ConfigFormat.toml,
-        );
-        final empty = registry.select(
-          config: codexToolConfig,
-          discoveredConfig: codex,
-        );
-        expect(empty.adapterId, CodexPermissionsAdapter.adapterId);
-      },
-    );
+      final codexToolConfig = ToolConfig(
+        toolName: 'Codex',
+        filePath: codex.filePath,
+        format: ConfigFormat.toml,
+      );
+      final empty = registry.select(
+        config: codexToolConfig,
+        discoveredConfig: codex,
+      );
+      expect(empty.adapterId, CodexPermissionsAdapter.adapterId);
+    });
 
-    test(
-      'resolves a Kiro config to the Kiro adapter when all five adapters '
-      'are registered',
-      () {
-        final registry = PolicyCardRegistry([
-          ClaudeCodePermissionsAdapter(),
-          CursorPermissionsAdapter(),
-          OpencodePermissionsAdapter(),
-          CodexPermissionsAdapter(),
-          KiroPermissionsAdapter(),
-        ]);
-        final kiro = kiroConfig();
-        final toolConfig = ToolConfig(
-          toolName: 'Kiro',
-          filePath: kiro.filePath,
-          format: ConfigFormat.yaml,
-          rawSettings: const {
-            'rules': [
-              {'capability': 'shell', 'effect': 'allow'},
-            ],
-          },
-        );
+    test('resolves a Kiro config to the Kiro adapter when all five adapters '
+        'are registered', () {
+      final registry = PolicyCardRegistry([
+        ClaudeCodePermissionsAdapter(),
+        CursorPermissionsAdapter(),
+        OpencodePermissionsAdapter(),
+        CodexPermissionsAdapter(),
+        KiroPermissionsAdapter(),
+      ]);
+      final kiro = kiroConfig();
+      final toolConfig = ToolConfig(
+        toolName: 'Kiro',
+        filePath: kiro.filePath,
+        format: ConfigFormat.yaml,
+        rawSettings: const {
+          'rules': [
+            {'capability': 'shell', 'effect': 'allow'},
+          ],
+        },
+      );
 
-        final selection = registry.select(
-          config: toolConfig,
-          discoveredConfig: kiro,
-        );
+      final selection = registry.select(
+        config: toolConfig,
+        discoveredConfig: kiro,
+      );
 
-        expect(selection.status, PolicyCardStatus.available);
-        expect(selection.adapterId, KiroPermissionsAdapter.adapterId);
-        expect(
-          selection.presentation,
-          isA<KiroPermissionsPresentation>(),
-        );
-        expect(selection.suppressGenericRulesSection, isTrue);
-      },
-    );
+      expect(selection.status, PolicyCardStatus.available);
+      expect(selection.adapterId, KiroPermissionsAdapter.adapterId);
+      expect(selection.presentation, isA<KiroPermissionsPresentation>());
+      expect(selection.suppressGenericRulesSection, isTrue);
+    });
 
     test('does not resolve a manually added Kiro path', () {
       final registry = PolicyCardRegistry([KiroPermissionsAdapter()]);

@@ -181,10 +181,7 @@ void main() {
       expect(report, contains(' optional'));
       expect(report, contains(' other OS (Windows)'));
       expect(report, contains(' not configured'));
-      expect(
-        report,
-        contains('[kilo/file.json](file:///tmp/present.json)'),
-      );
+      expect(report, contains('[kilo/file.json](file:///tmp/present.json)'));
     });
 
     test('html uses muted badges and links only present files', () {

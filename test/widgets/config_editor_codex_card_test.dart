@@ -66,46 +66,39 @@ void main() {
       );
     }
 
-    testWidgets(
-      'renders the Codex card under the default TOML opt-out',
-      (tester) async {
-        final discoveredConfig = codexConfig(
-          '${Directory.systemTemp.path}/.codex/config.toml',
-        );
-        final config = ToolConfig(
-          toolName: 'Codex',
-          filePath: discoveredConfig.filePath,
-          format: ConfigFormat.toml,
-          originalContent: 'sandbox_mode = "workspace-write"\n',
-          rawSettings: const {'sandbox_mode': 'workspace-write'},
-        );
+    testWidgets('renders the Codex card under the default TOML opt-out', (
+      tester,
+    ) async {
+      final discoveredConfig = codexConfig(
+        '${Directory.systemTemp.path}/.codex/config.toml',
+      );
+      final config = ToolConfig(
+        toolName: 'Codex',
+        filePath: discoveredConfig.filePath,
+        format: ConfigFormat.toml,
+        originalContent: 'sandbox_mode = "workspace-write"\n',
+        rawSettings: const {'sandbox_mode': 'workspace-write'},
+      );
 
-        await pumpCodexEditor(tester, config, discoveredConfig);
+      await pumpCodexEditor(tester, config, discoveredConfig);
 
-        expect(find.text('Codex permissions'), findsOneWidget);
-        expect(
-          find.text('sandbox_mode → workspace-write'),
-          findsOneWidget,
-        );
-        // The opt-in banner still shows; no structured edit controls appear.
-        expect(
-          find.text('Structured TOML editing is disabled'),
-          findsOneWidget,
-        );
-        expect(find.byType(StringListEditor), findsNothing);
-        expect(
-          find.text(
-            'Nested permissions are preserved but not editable here yet.',
-          ),
-          findsNothing,
-        );
-        expect(
-          find.text('Allowed directories or commands for this agent.'),
-          findsNothing,
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(find.text('Codex permissions'), findsOneWidget);
+      expect(find.text('sandbox_mode → workspace-write'), findsOneWidget);
+      // The opt-in banner still shows; no structured edit controls appear.
+      expect(find.text('Structured TOML editing is disabled'), findsOneWidget);
+      expect(find.byType(StringListEditor), findsNothing);
+      expect(
+        find.text(
+          'Nested permissions are preserved but not editable here yet.',
+        ),
+        findsNothing,
+      );
+      expect(
+        find.text('Allowed directories or commands for this agent.'),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets(
       'shows the profile card and hides the nested notice for a Codex '
@@ -147,37 +140,31 @@ void main() {
       },
     );
 
-    testWidgets(
-      'shows banner plus raw editor, without a nested notice, for a '
-      'malformed Codex file under opt-out',
-      (tester) async {
-        final discoveredConfig = codexConfig(
-          '${Directory.systemTemp.path}/.codex/config.toml',
-        );
-        final config = ToolConfig(
-          toolName: 'Codex',
-          filePath: discoveredConfig.filePath,
-          format: ConfigFormat.toml,
-          originalContent: 'sandbox_mode = 42\n',
-          rawSettings: const {'sandbox_mode': 42},
-        );
+    testWidgets('shows banner plus raw editor, without a nested notice, for a '
+        'malformed Codex file under opt-out', (tester) async {
+      final discoveredConfig = codexConfig(
+        '${Directory.systemTemp.path}/.codex/config.toml',
+      );
+      final config = ToolConfig(
+        toolName: 'Codex',
+        filePath: discoveredConfig.filePath,
+        format: ConfigFormat.toml,
+        originalContent: 'sandbox_mode = 42\n',
+        rawSettings: const {'sandbox_mode': 42},
+      );
 
-        await pumpCodexEditor(tester, config, discoveredConfig);
+      await pumpCodexEditor(tester, config, discoveredConfig);
 
-        expect(find.text('Codex permissions'), findsNothing);
-        expect(
-          find.text('Structured TOML editing is disabled'),
-          findsOneWidget,
-        );
-        expect(
-          find.text(
-            'Nested permissions are preserved but not editable here yet.',
-          ),
-          findsNothing,
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(find.text('Codex permissions'), findsNothing);
+      expect(find.text('Structured TOML editing is disabled'), findsOneWidget);
+      expect(
+        find.text(
+          'Nested permissions are preserved but not editable here yet.',
+        ),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets(
       'shows no structured editors for a manual-path TOML file under opt-out',
@@ -251,17 +238,11 @@ void main() {
       final card = find.byType(CodexPermissionsCard);
       expect(card, findsOneWidget);
       expect(
-        find.descendant(
-          of: card,
-          matching: find.byType(TextField),
-        ),
+        find.descendant(of: card, matching: find.byType(TextField)),
         findsNothing,
       );
       expect(
-        find.descendant(
-          of: card,
-          matching: find.byType(StringListEditor),
-        ),
+        find.descendant(of: card, matching: find.byType(StringListEditor)),
         findsNothing,
       );
       expect(tester.takeException(), isNull);
@@ -295,43 +276,39 @@ void main() {
           find.text('Nested rules are preserved but not editable here yet.'),
           findsOneWidget,
         );
-        expect(
-          find.text('Define custom rules for this agent.'),
-          findsNothing,
-        );
+        expect(find.text('Define custom rules for this agent.'), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );
 
-    testWidgets(
-      'shows the nested-rules notice for a scalar rules value',
-      (tester) async {
-        final discoveredConfig = codexConfig(
-          '${Directory.systemTemp.path}/.codex/config.toml',
-        );
-        final config = ToolConfig(
-          toolName: 'Codex',
-          filePath: discoveredConfig.filePath,
-          format: ConfigFormat.toml,
-          originalContent: 'rules = "legacy"\n',
-          rawSettings: const {'rules': 'legacy'},
-        );
+    testWidgets('shows the nested-rules notice for a scalar rules value', (
+      tester,
+    ) async {
+      final discoveredConfig = codexConfig(
+        '${Directory.systemTemp.path}/.codex/config.toml',
+      );
+      final config = ToolConfig(
+        toolName: 'Codex',
+        filePath: discoveredConfig.filePath,
+        format: ConfigFormat.toml,
+        originalContent: 'rules = "legacy"\n',
+        rawSettings: const {'rules': 'legacy'},
+      );
 
-        await pumpCodexEditor(
-          tester,
-          config,
-          discoveredConfig,
-          tomlStructuredSaveEnabled: true,
-        );
+      await pumpCodexEditor(
+        tester,
+        config,
+        discoveredConfig,
+        tomlStructuredSaveEnabled: true,
+      );
 
-        expect(
-          find.text('Nested rules are preserved but not editable here yet.'),
-          findsOneWidget,
-        );
-        expect(find.byType(StringListEditor), findsNothing);
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(
+        find.text('Nested rules are preserved but not editable here yet.'),
+        findsOneWidget,
+      );
+      expect(find.byType(StringListEditor), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets(
       'shows the unsupported reason, not a card, for a malformed Codex '
