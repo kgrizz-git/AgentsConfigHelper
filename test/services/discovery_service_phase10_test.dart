@@ -7,6 +7,16 @@ import 'package:agents_config_helper/services/discovery_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+/// Builds the case-variant spelling of `path` by folding the segment whose
+/// written form is [from] to [to], using `package:path` so the result carries
+/// the platform separator. A `String.replaceAll` over a normalized path is a
+/// no-op on Windows, where `p.normalize` emits backslashes and the pattern
+/// never matches.
+String foldPathSegment(String path, String from, String to) {
+  final parent = p.dirname(p.dirname(path));
+  return p.normalize(p.join(parent, to, p.basename(path)));
+}
+
 void main() {
   late Directory mockHome;
   late Directory mockProject;
@@ -400,10 +410,7 @@ void main() {
         await configFile.create(recursive: true);
 
         final canonical = p.normalize(configFile.path);
-        final folded = canonical.replaceAll(
-          '.claude/settings.json',
-          '.CLAUDE/settings.json',
-        );
+        final folded = foldPathSegment(canonical, '.claude', '.CLAUDE');
         // Both spellings must exist on disk for the merge to be exercised: on a
         // case-sensitive filesystem only the canonical one was created, so the
         // folded manual path was skipped by the exists() guard and this test
@@ -436,10 +443,7 @@ void main() {
       await configFile.create(recursive: true);
 
       final canonical = p.normalize(configFile.path);
-      final folded = canonical.replaceAll(
-        '.claude/settings.json',
-        '.CLAUDE/settings.json',
-      );
+      final folded = foldPathSegment(canonical, '.claude', '.CLAUDE');
       // On a case-insensitive filesystem (default macOS APFS) both paths
       // already resolve to one file; on a case-sensitive one only the first
       // exists. Create the second only when missing so this arm asserts the
@@ -476,10 +480,7 @@ void main() {
         await configFile.create(recursive: true);
 
         final canonical = p.normalize(configFile.path);
-        final folded = canonical.replaceAll(
-          '.cursor/permissions.json',
-          '.CURSOR/permissions.json',
-        );
+        final folded = foldPathSegment(canonical, '.cursor', '.CURSOR');
         // Both spellings must exist on disk for the merge to be exercised. On
         // a case-sensitive filesystem only the canonical one was created, so
         // the folded path was skipped by the exists() guard and this test
@@ -513,10 +514,7 @@ void main() {
       await configFile.create(recursive: true);
 
       final canonical = p.normalize(configFile.path);
-      final folded = canonical.replaceAll(
-        '.claude/settings.json',
-        '.CLAUDE/settings.json',
-      );
+      final folded = foldPathSegment(canonical, '.claude', '.CLAUDE');
       // Both spellings must exist for the comparison to be deterministic, and
       // the existence probe is the slow part; guard it deliberately.
       // Both spellings must exist on disk for the merge to be

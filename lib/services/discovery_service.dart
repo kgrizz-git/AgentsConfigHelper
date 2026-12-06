@@ -175,6 +175,7 @@ class DiscoveryService {
           scope: scope,
           warnings: warnings,
           addIfValid: addIfValid,
+          ignoreCase: ignoreCase,
         );
       }
     }
@@ -260,6 +261,7 @@ class DiscoveryService {
     required ConfigLocationScope scope,
     required List<DiscoveryWarning> warnings,
     required Future<bool> Function(DiscoveredConfig config) addIfValid,
+    required bool ignoreCase,
   }) async {
     try {
       var dirPath = p.dirname(expectedPattern);
@@ -268,7 +270,17 @@ class DiscoveryService {
         if (nextDirPath == dirPath) break;
         dirPath = nextDirPath;
       }
-      final dir = Directory(dirPath);
+      // Resolve the fixed directory honoring the case override. A
+      // case-sensitive filesystem rejects a target whose fixed component
+      // differs in case from what is on disk, which would skip every file
+      // under it before per-file matching could apply the override. Per-file
+      // matching still uses [expectedPattern]: its regex already folds case.
+      final resolvedDir = await resolveGlobDirectory(
+        dirPath,
+        ignoreCase: ignoreCase,
+      );
+      if (resolvedDir == null) return;
+      final dir = Directory(resolvedDir);
       // Checking directory existence asynchronously avoids blocking the UI.
       // ignore: avoid_slow_async_io
       if (!await dir.exists()) return;

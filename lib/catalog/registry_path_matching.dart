@@ -12,6 +12,102 @@ import 'package:path/path.dart' as p;
 bool resolveCaseInsensitive({bool? caseInsensitive}) =>
     caseInsensitive ?? Platform.isWindows;
 
+/// Folds only ASCII letters, matching the case behavior `package:path` applies
+/// on Windows and so avoiding two hazards a full Unicode `toLowerCase` would
+/// introduce: it would map a Kelvin sign (U+212A) to an ASCII `k`, falsely
+/// matching `.Kiro` against the catalog's `.kiro` target, and it would fold
+/// every other non-ASCII character whose lowercase form happens to be an ASCII
+/// letter.
+String foldAsciiCase(String value) {
+  final buffer = StringBuffer();
+  for (final codeUnit in value.codeUnits) {
+    buffer.writeCharCode(
+      codeUnit >= _asciiUpperA && codeUnit <= _asciiUpperZ
+          ? codeUnit + _asciiCaseBit
+          : codeUnit,
+    );
+  }
+  return buffer.toString();
+}
+
+/// Compares [expected] and [actual] as exact paths, honoring [ignoreCase].
+///
+/// Both operands are resolved against the current directory *before* case is
+/// folded. Folding first would leave a relative operand's casing to be matched
+/// against an absolute operand's folded form, so on a case-sensitive host with
+/// a mixed-case working directory equivalent relative and absolute paths would
+/// stop resolving to each other.
+///
+/// The comparison is deliberately not `p.equals`: that follows the host
+/// platform, so it stays case-insensitive on Windows even when [ignoreCase] is
+/// false and the strict override would be silently ignored.
+bool exactMatch(String expected, String actual, {required bool ignoreCase}) {
+  final left = p.normalize(p.absolute(expected));
+  final right = p.normalize(p.absolute(actual));
+  if (!ignoreCase) return left == right;
+  return foldAsciiCase(left) == foldAsciiCase(right);
+}
+
+const int _asciiCaseBit = 0x20;
+const int _asciiUpperA = 0x41;
+const int _asciiUpperZ = 0x5a;
+
+/// Resolves [dirPath] on disk, folding directory-name case when [ignoreCase].
+///
+/// Returns the path as it exists on disk, or null when no match is found. A
+/// case-sensitive filesystem rejects a catalog glob target whose fixed
+/// directory component differs in case from what is on disk, which would skip
+/// every file under it before per-file matching could apply the override.
+Future<String?> resolveGlobDirectory(
+  String dirPath, {
+  required bool ignoreCase,
+}) async {
+  final dir = Directory(dirPath);
+  // Existence probes are the slow part of every check below; each is guarded
+  // deliberately rather than called synchronously.
+  // ignore: avoid_slow_async_io
+  if (await dir.exists()) return dirPath;
+  if (!ignoreCase) return null;
+
+  final normalized = p.normalize(dirPath);
+  var current = p.rootPrefix(normalized);
+  for (final segment
+      in normalized.substring(current.length).split(RegExp(r'[/\\]'))) {
+    if (segment.isEmpty || segment == '.') continue;
+    if (segment == '..') {
+      current = p.dirname(current);
+      continue;
+    }
+    final candidate = p.join(current, segment);
+    // Fast path: the segment already exists with its written case.
+    // ignore: avoid_slow_async_io
+    if (await Directory(candidate).exists()) {
+      current = candidate;
+      continue;
+    }
+    final parent = Directory(current);
+    // The walk stops here when the parent vanished mid-walk; the slow probe
+    // rule applies as above.
+    // ignore: avoid_slow_async_io
+    if (!await parent.exists()) return null;
+    final foldedSegment = foldAsciiCase(segment);
+    try {
+      String? resolved;
+      await for (final entry in parent.list(followLinks: false)) {
+        if (foldAsciiCase(p.basename(entry.path)) == foldedSegment) {
+          resolved = entry.path;
+          break;
+        }
+      }
+      if (resolved == null) return null;
+      current = resolved;
+    } on FileSystemException {
+      return null;
+    }
+  }
+  return current;
+}
+
 /// Result of matching a path against the tool descriptor registry.
 class RegistryMatchResult {
   new({
@@ -118,17 +214,7 @@ class RegistryPathMatching {
     final expected = _canonicalizeForMatch(expectedPattern);
     final actual = _canonicalizeForMatch(actualNormalizedPath);
     if (!expected.contains('*')) {
-      // Use path.equals so relative-vs-absolute coercion still works (string
-      // == does not). Fold case on both sides first when ignoring case, since
-      // path.equals follows the host platform rather than this override.
-      // Caveat: package:path's Windows style folds only ASCII case, so on
-      // Windows with the null default a non-ASCII pair that bare p.equals
-      // rejected now matches, which is closer to NTFS behavior. Catalog
-      // targets are ASCII, so this has no observable effect today.
-      return p.equals(
-        ignoreCase ? expected.toLowerCase() : expected,
-        ignoreCase ? actual.toLowerCase() : actual,
-      );
+      return exactMatch(expected, actual, ignoreCase: ignoreCase);
     }
     // Escape first, then restore glob wildcards. Handle `**/` before `**`
     // before `*` so nested globs keep correct semantics. After canonicalizing
