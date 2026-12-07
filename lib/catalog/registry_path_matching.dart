@@ -52,22 +52,66 @@ const int _asciiCaseBit = 0x20;
 const int _asciiUpperA = 0x41;
 const int _asciiUpperZ = 0x5a;
 
+/// Outcome of [resolveGlobDirectory].
+final class GlobDirectoryResolution {
+  /// Creates a resolution.
+  const new({
+    required this.directory,
+    required this.entriesVisited,
+    required this.budgetExhausted,
+  });
+
+  /// The directory as it exists on disk, or null when it cannot be resolved.
+  final String? directory;
+
+  /// Entries enumerated while walking, which count against the caller's visit
+  /// budget.
+  final int entriesVisited;
+
+  /// True when [entriesVisited] reached the budget before a directory could be
+  /// resolved, in which case the caller reports the same truncation it does for
+  /// its own enumeration.
+  final bool budgetExhausted;
+}
+
 /// Resolves [dirPath] on disk, folding directory-name case when [ignoreCase].
 ///
 /// Returns the path as it exists on disk, or null when no match is found. A
 /// case-sensitive filesystem rejects a catalog glob target whose fixed
 /// directory component differs in case from what is on disk, which would skip
 /// every file under it before per-file matching could apply the override.
-Future<String?> resolveGlobDirectory(
+///
+/// [maxEntries] bounds how many entries the walk may enumerate; exhausting it
+/// returns a [GlobDirectoryResolution.budgetExhausted] result so the caller's
+/// own truncation warning covers this work too. A regular file whose name
+/// folds equal to a segment is never selected; a link resolving to a directory
+/// is.
+Future<GlobDirectoryResolution> resolveGlobDirectory(
   String dirPath, {
   required bool ignoreCase,
+  int? maxEntries,
 }) async {
   final dir = Directory(dirPath);
   // Existence probes are the slow part of every check below; each is guarded
   // deliberately rather than called synchronously.
   // ignore: avoid_slow_async_io
-  if (await dir.exists()) return dirPath;
-  if (!ignoreCase) return null;
+  if (await dir.exists()) {
+    return GlobDirectoryResolution(
+      directory: dirPath,
+      entriesVisited: 0,
+      budgetExhausted: false,
+    );
+  }
+  if (!ignoreCase) {
+    return const GlobDirectoryResolution(
+      directory: null,
+      entriesVisited: 0,
+      budgetExhausted: false,
+    );
+  }
+
+  var visited = 0;
+  bool exhausted() => maxEntries != null && visited >= maxEntries;
 
   final normalized = p.normalize(dirPath);
   var current = p.rootPrefix(normalized);
@@ -89,23 +133,50 @@ Future<String?> resolveGlobDirectory(
     // The walk stops here when the parent vanished mid-walk; the slow probe
     // rule applies as above.
     // ignore: avoid_slow_async_io
-    if (!await parent.exists()) return null;
+    if (!await parent.exists()) {
+      return GlobDirectoryResolution(
+        directory: null,
+        entriesVisited: visited,
+        budgetExhausted: exhausted(),
+      );
+    }
     final foldedSegment = foldAsciiCase(segment);
     try {
       String? resolved;
       await for (final entry in parent.list(followLinks: false)) {
-        if (foldAsciiCase(p.basename(entry.path)) == foldedSegment) {
-          resolved = entry.path;
-          break;
-        }
+        visited++;
+        if (exhausted()) break;
+        if (foldAsciiCase(p.basename(entry.path)) != foldedSegment) continue;
+        // Only a directory (or a link resolving to one) may satisfy the
+        // segment, so a same-named regular file cannot shadow it. Async like
+        // the other probes here; the walk is bounded by [maxEntries].
+        // ignore: avoid_slow_async_io
+        final type = await FileSystemEntity.type(entry.path);
+        if (type != FileSystemEntityType.directory) continue;
+        resolved = entry.path;
+        break;
       }
-      if (resolved == null) return null;
+      if (resolved == null) {
+        return GlobDirectoryResolution(
+          directory: null,
+          entriesVisited: visited,
+          budgetExhausted: exhausted(),
+        );
+      }
       current = resolved;
     } on FileSystemException {
-      return null;
+      return GlobDirectoryResolution(
+        directory: null,
+        entriesVisited: visited,
+        budgetExhausted: exhausted(),
+      );
     }
   }
-  return current;
+  return GlobDirectoryResolution(
+    directory: current,
+    entriesVisited: visited,
+    budgetExhausted: exhausted(),
+  );
 }
 
 /// Result of matching a path against the tool descriptor registry.
@@ -219,12 +290,19 @@ class RegistryPathMatching {
     // Escape first, then restore glob wildcards. Handle `**/` before `**`
     // before `*` so nested globs keep correct semantics. After canonicalizing
     // to `/`, only forward-slash forms are needed.
-    final regexStr = RegExp.escape(expected)
+    //
+    // Case folding uses [foldAsciiCase] on both sides and a case-sensitive
+    // regex, matching the exact arm's semantics. A case-insensitive regex
+    // would fold Unicode, so a pattern written with a Kelvin sign would match
+    // an ASCII letter and disagree with exact matching on the same path.
+    final patternSource = ignoreCase ? foldAsciiCase(expected) : expected;
+    final actualSource = ignoreCase ? foldAsciiCase(actual) : actual;
+    final regexStr = RegExp.escape(patternSource)
         .replaceAll(r'\*\*/', '(?:.*/)?')
         .replaceAll(r'\*\*', '.*')
         .replaceAll(r'\*', '[^/]*');
-    final regex = RegExp('^$regexStr\$', caseSensitive: !ignoreCase);
-    return regex.hasMatch(actual);
+    final regex = RegExp('^$regexStr\$');
+    return regex.hasMatch(actualSource);
   }
 
   /// Normalizes [path] to forward slashes for glob comparison.

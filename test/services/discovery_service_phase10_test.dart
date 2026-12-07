@@ -511,6 +511,50 @@ void main() {
       },
     );
 
+    test('dedup keeps Unicode lookalike paths distinct', () async {
+      // A Kelvin sign (U+212A) lowercases to an ASCII k under a full Unicode
+      // fold, so a toLowerCase-based dedup key would merge a `.Kiro`-with-
+      // Kelvin path into a `.kiro` entry and lose the distinct file.
+      final asciiFile = File(p.join(mockHome.path, '.kiro', 'settings.yaml'));
+      var kelvinFileCreated = true;
+      final kelvinFile = File(
+        p.join(
+          mockHome.path,
+          '.\u212a'
+              'iro',
+          'settings.yaml',
+        ),
+      );
+      try {
+        await kelvinFile.create(recursive: true);
+      } on FileSystemException {
+        // A case-insensitive filesystem folds the Kelvin sign itself, so
+        // both spellings resolve to one file and the scenario cannot exist
+        // here. It does exist on a case-sensitive filesystem (Linux CI).
+        kelvinFileCreated = false;
+      }
+
+      final result = await const DiscoveryService(caseInsensitive: true)
+          .discoverConfigs(
+            DiscoveryRequest(
+              normalizedHomePath: mockHome.path,
+              manualPaths: [asciiFile.path, kelvinFile.path],
+            ),
+          );
+
+      expect(result.items.length, kelvinFileCreated ? 2 : 1);
+      expect(
+        result.items.map((item) => item.filePath).toSet().length,
+        result.items.length,
+      );
+      if (kelvinFileCreated) {
+        expect(
+          result.items.any((item) => item.filePath == kelvinFile.path),
+          isTrue,
+        );
+      }
+    });
+
     test('an unset override matches the platform behavior exactly', () async {
       final configFile = File(
         p.join(mockHome.path, '.claude', 'settings.json'),

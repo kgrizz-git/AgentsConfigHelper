@@ -150,6 +150,24 @@ Internal / developer-facing changes that do not belong in the public
   Test fixtures were also made platform-correct: they built case variants with
   `String.replaceAll` over a normalized path, which is a no-op on Windows where
   `p.normalize` emits backslashes, so several tests would have reused one path.
+
+  Follow-up from CodeRabbit on the same PR, all four findings valid:
+  - **Glob enumeration was unbounded when resolving a case-variant directory.**
+    `resolveGlobDirectory` now takes the remaining visit budget, counts the
+    entries it enumerates against it, and reports exhaustion so the existing
+    truncation warning covers resolution too.
+  - **A same-named regular file could shadow a case-variant directory.** Segment
+    resolution now accepts only entries that resolve to directories, keeping
+    links that resolve to directories working.
+  - **The glob arm used the regex engine's own case folding**, which differs from
+    the exact arm's ASCII-only fold. Both arms now fold with `foldAsciiCase` and
+    build a case-sensitive regex, so they cannot disagree on one path. Note the
+    empirical scope: Dart's case-insensitive regex happened to agree with ASCII
+    folding on every reachable input, so this is a consistency hardening that no
+    test can discriminate; the exact arm's Unicode hazard *is* discriminating and
+    is covered, along with a direct `foldAsciiCase` unit test.
+  - **The discovery dedup key used full `toLowerCase`**, carrying the same
+    Unicode hazard into dedup. It now uses `foldAsciiCase`.
 - **Windows case-insensitivity now testable on any runner.** Path matching and
   discovery dedup read `Platform.isWindows` directly, so the case-folded arms only
   ever ran on `windows-latest`. Added an optional `caseInsensitive` override threaded

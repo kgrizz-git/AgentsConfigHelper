@@ -195,6 +195,105 @@ void main() {
       expect(strict.scope, ConfigLocationScope.manual);
     });
 
+    test('foldAsciiCase folds only ASCII letters', () {
+      // The direct proof of the Unicode hazard: a full Unicode toLowerCase
+      // maps the Kelvin sign to an ASCII k, which would make a manual
+      // `.Kiro`-with-Kelvin path collide with the catalog's `.kiro` target.
+      // ASCII-only folding leaves it untouched.
+      expect(
+        foldAsciiCase(
+          '.\u212a'
+          'iro',
+        ),
+        '.\u212a'
+        'iro',
+      );
+      expect(foldAsciiCase('.KIRO'), '.kiro');
+      expect(foldAsciiCase('aBcXyZ'), 'abcxyz');
+      // Surrogate pairs and non-ASCII pass through unchanged.
+      expect(foldAsciiCase('\u{1f600}'), '\u{1f600}');
+      expect(foldAsciiCase('\u00df'), '\u00df');
+      expect(foldAsciiCase('\u0131'), '\u0131');
+    });
+
+    test('folding is ASCII-only so Unicode lookalikes stay distinct', () {
+      // A Kelvin sign (U+212A) lowercases to an ASCII k under a full Unicode
+      // fold, which would make a manual `.Kiro` (with the Kelvin sign) match
+      // the catalog's `.kiro` target. ASCII-only folding must keep it apart.
+      final kelvinPath = p.normalize(
+        p.join(
+          projectRoot,
+          '.\u212a'
+          'iro/settings.json',
+        ),
+      );
+      final catalogPath = p.normalize(
+        p.join(projectRoot, '.kiro/settings.json'),
+      );
+
+      expect(
+        ToolDescriptorRegistry.isMatch(
+          catalogPath,
+          kelvinPath,
+          caseInsensitive: true,
+        ),
+        isFalse,
+      );
+      // Sanity: the ASCII pair still folds.
+      expect(
+        ToolDescriptorRegistry.isMatch(
+          p.normalize(p.join(projectRoot, '.KIRO/settings.json')),
+          catalogPath,
+          caseInsensitive: true,
+        ),
+        isTrue,
+      );
+    });
+
+    test('the glob arm agrees with the exact arm on Unicode lookalikes', () {
+      // The glob arm must use the same ASCII-only fold as the exact arm. Dart's
+      // case-insensitive regex folds non-ASCII unpredictably, so delegating to
+      // `caseSensitive: false` would let the two arms disagree on one path.
+      final catalogPath = p.normalize(
+        p.join(projectRoot, '.kiro/settings.json'),
+      );
+      final kelvinPath = p.normalize(
+        p.join(
+          projectRoot,
+          '.\u212a'
+          'iro/settings.json',
+        ),
+      );
+
+      // The exact arm keeps the Kelvin lookalike distinct; the glob arm must
+      // agree rather than fold it through the regex engine.
+      expect(
+        ToolDescriptorRegistry.isMatch(
+          catalogPath,
+          kelvinPath,
+          caseInsensitive: true,
+        ),
+        isFalse,
+      );
+      expect(
+        ToolDescriptorRegistry.isMatch(
+          expectedGlob('.kiro/settings.json'),
+          kelvinPath,
+          caseInsensitive: true,
+        ),
+        isFalse,
+      );
+      // And on a genuine ASCII case variant, both arms must fold.
+      expect(
+        ToolDescriptorRegistry.isMatch(
+          expectedGlob('.kiro/settings.json'),
+          actual('.KIRO/settings.json'),
+          caseInsensitive: true,
+        ),
+        isTrue,
+      );
+    });
+
     test('resolveGlobDirectory locates a case-mismatched directory', () async {
       final root = await Directory.systemTemp.createTemp('globdir_case_');
       addTearDown(() => root.delete(recursive: true));
@@ -214,10 +313,85 @@ void main() {
         p.join(root.path, 'workspace', '.cursor', 'rules'),
       );
 
-      final resolved = await resolveGlobDirectory(patternDir, ignoreCase: true);
+      final resolution = await resolveGlobDirectory(
+        patternDir,
+        ignoreCase: true,
+      );
 
-      expect(resolved, isNotNull);
-      expect(File(p.join(resolved!, 'rule.mdc')).existsSync(), isTrue);
+      expect(resolution.directory, isNotNull);
+      expect(
+        File(p.join(resolution.directory!, 'rule.mdc')).existsSync(),
+        isTrue,
+      );
+      expect(resolution.budgetExhausted, isFalse);
+    });
+
+    test(
+      'resolveGlobDirectory never selects a same-named regular file',
+      () async {
+        final root = await Directory.systemTemp.createTemp('globdir_case_');
+        addTearDown(() => root.delete(recursive: true));
+
+        final dir = Directory(p.join(root.path, 'Rules'));
+        await dir.create(recursive: true);
+        File(p.join(dir.path, 'rule.mdc')).writeAsStringSync('x');
+
+        var shadowingFileCreated = true;
+        try {
+          // A regular file whose folded name collides with the pattern's
+          // segment must not shadow the directory. A case-insensitive
+          // filesystem cannot hold both spellings, so on macOS this create
+          // throws and the shadow scenario simply cannot exist.
+          File(p.join(root.path, 'rules')).writeAsStringSync('not a directory');
+        } on FileSystemException {
+          shadowingFileCreated = false;
+        }
+
+        final resolution = await resolveGlobDirectory(
+          p.normalize(p.join(root.path, 'rules')),
+          ignoreCase: true,
+        );
+
+        expect(resolution.directory, isNotNull);
+        expect(Directory(resolution.directory!).existsSync(), isTrue);
+        expect(
+          File(p.join(resolution.directory!, 'rule.mdc')).existsSync(),
+          isTrue,
+        );
+        if (shadowingFileCreated) {
+          // The file exists on a case-sensitive filesystem and must not have
+          // been selected in place of the directory.
+          expect(File(p.join(root.path, 'rules')).existsSync(), isTrue);
+        }
+      },
+    );
+
+    test('resolveGlobDirectory honors its enumeration budget', () async {
+      final root = await Directory.systemTemp.createTemp('globdir_case_');
+      addTearDown(() => root.delete(recursive: true));
+
+      // The pattern's segment must be absent in every case, so the walk has
+      // to enumerate the parent looking for it. A case-insensitive
+      // filesystem would answer a case-variant name from the fast path, so
+      // the segment is genuinely absent rather than a case variant.
+      final parent = Directory(p.join(root.path, 'existing-parent'));
+      await parent.create(recursive: true);
+      for (var i = 0; i < 8; i++) {
+        Directory(p.join(parent.path, 'z-fill-$i')).createSync();
+      }
+
+      final resolution = await resolveGlobDirectory(
+        p.normalize(p.join(parent.path, 'z-fill-last')),
+        ignoreCase: true,
+        maxEntries: 3,
+      );
+
+      // Exhaustion is observable here on every filesystem: no `z-fill-last`
+      // exists, so the walk enumerates all eight entries and must stop at
+      // three rather than running unbounded.
+      expect(resolution.entriesVisited, 3);
+      expect(resolution.budgetExhausted, isTrue);
+      expect(resolution.directory, isNull);
     });
 
     test(
@@ -226,12 +400,13 @@ void main() {
         final root = await Directory.systemTemp.createTemp('globdir_case_');
         addTearDown(() => root.delete(recursive: true));
 
-        final resolved = await resolveGlobDirectory(
+        final resolution = await resolveGlobDirectory(
           p.normalize(p.join(root.path, 'no-such-branch', 'deeper')),
           ignoreCase: true,
         );
 
-        expect(resolved, isNull);
+        expect(resolution.directory, isNull);
+        expect(resolution.budgetExhausted, isFalse);
       },
     );
   });

@@ -81,16 +81,19 @@ class DiscoveryService {
     Future<bool> addIfValid(DiscoveredConfig config) async {
       // Dedup by a platform-aware key: case-insensitive on Windows so a manual
       // entry and a catalog target that differ only in case don't produce two
-      // sidebar rows for the same file.
+      // sidebar rows for the same file. The fold is ASCII-only, matching
+      // [RegistryPathMatching.exactMatch], so a Unicode lookalike path (a
+      // Kelvin sign in `.Kiro`, say) stays distinct from its ASCII twin rather
+      // than being merged away.
       final pathKey = ignoreCase
-          ? config.filePath.toLowerCase()
+          ? foldAsciiCase(config.filePath)
           : config.filePath;
       if (seenPaths.contains(pathKey)) {
         // Merge provenance into the existing entry. Scope stays as-is (set
         // from the first match at discovery time).
         final idx = items.indexWhere(
           (item) =>
-              (ignoreCase ? item.filePath.toLowerCase() : item.filePath) ==
+              (ignoreCase ? foldAsciiCase(item.filePath) : item.filePath) ==
               pathKey,
         );
         // The seenPaths/items invariants are kept in lockstep, but guard
@@ -275,10 +278,28 @@ class DiscoveryService {
       // differs in case from what is on disk, which would skip every file
       // under it before per-file matching could apply the override. Per-file
       // matching still uses [expectedPattern]: its regex already folds case.
-      final resolvedDir = await resolveGlobDirectory(
+      //
+      var matchCount = 0;
+      var visitedCount = 0;
+      var truncatedMatches = false;
+      var truncatedVisit = false;
+      final maxEntries = maxGlobMatches;
+      final maxEntitiesVisited = maxGlobEntitiesVisited;
+      // Resolution enumerates parent entries too, so it counts against the
+      // same visit budget the walk below is bounded by; exhausting it reports
+      // the same truncation rather than spending an unbounded amount of work
+      // looking for a case-variant directory.
+      final resolution = await resolveGlobDirectory(
         dirPath,
         ignoreCase: ignoreCase,
+        maxEntries: maxEntitiesVisited - visitedCount,
       );
+      visitedCount += resolution.entriesVisited;
+      if (resolution.budgetExhausted) {
+        truncatedVisit = true;
+        return;
+      }
+      final resolvedDir = resolution.directory;
       if (resolvedDir == null) return;
       final dir = Directory(resolvedDir);
       // Checking directory existence asynchronously avoids blocking the UI.
@@ -292,13 +313,6 @@ class DiscoveryService {
           .toList();
       final needsRecursion =
           remaining.contains('**') || remainingSegments.length > 1;
-
-      var matchCount = 0;
-      var visitedCount = 0;
-      var truncatedMatches = false;
-      var truncatedVisit = false;
-      final maxEntries = maxGlobMatches;
-      final maxEntitiesVisited = maxGlobEntitiesVisited;
 
       try {
         await for (final entity
