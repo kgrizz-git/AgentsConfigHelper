@@ -24,6 +24,7 @@ class DiscoveryService {
     this.fileOperations = const LocalFileOperations(),
     this.enableGlobTargets = true,
     this.catalog = ToolDescriptorRegistry.catalog,
+    this.caseInsensitive,
   });
 
   /// Maximum matching entries retained per glob target.
@@ -45,6 +46,13 @@ class DiscoveryService {
   /// and manual matching.
   final List<ToolDescriptor> catalog;
 
+  /// Overrides case-sensitivity for path matching and dedup keys.
+  ///
+  /// Null keeps the platform default (case-insensitive on Windows), which is
+  /// the production behavior. Tests inject either value so both arms run on
+  /// any runner instead of only on `windows-latest`.
+  final bool? caseInsensitive;
+
   /// Scans the file system for configuration files based on the given
   /// [request].
   Future<DiscoveryResult> discoverConfigs(DiscoveryRequest request) async {
@@ -52,6 +60,7 @@ class DiscoveryService {
     final warnings = <DiscoveryWarning>[];
     final seenPaths = <String>{};
     final enableClineRulesFallback = await _resolveClineRulesFallback(request);
+    final ignoreCase = resolveCaseInsensitive(caseInsensitive: caseInsensitive);
     final requestedCopilotHome = request.normalizedCopilotHomePath;
     final effectiveCopilotHome = absoluteNormalizedPath(requestedCopilotHome);
     if (requestedCopilotHome != null && effectiveCopilotHome == null) {
@@ -72,18 +81,19 @@ class DiscoveryService {
     Future<bool> addIfValid(DiscoveredConfig config) async {
       // Dedup by a platform-aware key: case-insensitive on Windows so a manual
       // entry and a catalog target that differ only in case don't produce two
-      // sidebar rows for the same file.
-      final pathKey = Platform.isWindows
-          ? config.filePath.toLowerCase()
+      // sidebar rows for the same file. The fold is ASCII-only, matching
+      // [RegistryPathMatching.exactMatch], so a Unicode lookalike path (a
+      // Kelvin sign in `.Kiro`, say) stays distinct from its ASCII twin rather
+      // than being merged away.
+      final pathKey = ignoreCase
+          ? foldAsciiCase(config.filePath)
           : config.filePath;
       if (seenPaths.contains(pathKey)) {
         // Merge provenance into the existing entry. Scope stays as-is (set
         // from the first match at discovery time).
         final idx = items.indexWhere(
           (item) =>
-              (Platform.isWindows
-                  ? item.filePath.toLowerCase()
-                  : item.filePath) ==
+              (ignoreCase ? foldAsciiCase(item.filePath) : item.filePath) ==
               pathKey,
         );
         // The seenPaths/items invariants are kept in lockstep, but guard
@@ -168,6 +178,7 @@ class DiscoveryService {
           scope: scope,
           warnings: warnings,
           addIfValid: addIfValid,
+          ignoreCase: ignoreCase,
         );
       }
     }
@@ -206,6 +217,7 @@ class DiscoveryService {
         final match = RegistryPathMatching.matchPath(
           normalizedPath,
           catalog: catalog,
+          caseInsensitive: caseInsensitive,
           normalizedHomePath: request.normalizedHomePath,
           normalizedProjectRoots: request.normalizedProjectRoots,
           normalizedCopilotHomePath: effectiveCopilotHome,
@@ -252,6 +264,7 @@ class DiscoveryService {
     required ConfigLocationScope scope,
     required List<DiscoveryWarning> warnings,
     required Future<bool> Function(DiscoveredConfig config) addIfValid,
+    required bool ignoreCase,
   }) async {
     try {
       var dirPath = p.dirname(expectedPattern);
@@ -260,7 +273,51 @@ class DiscoveryService {
         if (nextDirPath == dirPath) break;
         dirPath = nextDirPath;
       }
-      final dir = Directory(dirPath);
+      // Resolve the fixed directory honoring the case override. A
+      // case-sensitive filesystem rejects a target whose fixed component
+      // differs in case from what is on disk, which would skip every file
+      // under it before per-file matching could apply the override. Per-file
+      // matching still uses [expectedPattern]: its regex already folds case.
+      //
+      var matchCount = 0;
+      var visitedCount = 0;
+      var truncatedMatches = false;
+      var truncatedVisit = false;
+      final maxEntries = maxGlobMatches;
+      final maxEntitiesVisited = maxGlobEntitiesVisited;
+
+      // Shared so the early return below reports the same truncation as the
+      // enumeration loop; otherwise the flag would be set after the code that
+      // reads it had already been skipped.
+      void addVisitCapWarning() {
+        warnings.add(
+          DiscoveryWarning(
+            path: expectedPattern,
+            message:
+                'Glob enumeration hit the $maxEntitiesVisited-entity '
+                'visit cap; some matches may have been omitted.',
+          ),
+        );
+      }
+
+      // Resolution enumerates parent entries too, so it counts against the
+      // same visit budget the walk below is bounded by; exhausting it reports
+      // the same truncation rather than spending an unbounded amount of work
+      // looking for a case-variant directory.
+      final resolution = await resolveGlobDirectory(
+        dirPath,
+        ignoreCase: ignoreCase,
+        maxEntries: maxEntitiesVisited - visitedCount,
+      );
+      visitedCount += resolution.entriesVisited;
+      if (resolution.budgetExhausted) {
+        truncatedVisit = true;
+        addVisitCapWarning();
+        return;
+      }
+      final resolvedDir = resolution.directory;
+      if (resolvedDir == null) return;
+      final dir = Directory(resolvedDir);
       // Checking directory existence asynchronously avoids blocking the UI.
       // ignore: avoid_slow_async_io
       if (!await dir.exists()) return;
@@ -272,13 +329,6 @@ class DiscoveryService {
           .toList();
       final needsRecursion =
           remaining.contains('**') || remainingSegments.length > 1;
-
-      var matchCount = 0;
-      var visitedCount = 0;
-      var truncatedMatches = false;
-      var truncatedVisit = false;
-      final maxEntries = maxGlobMatches;
-      final maxEntitiesVisited = maxGlobEntitiesVisited;
 
       try {
         await for (final entity
@@ -309,7 +359,11 @@ class DiscoveryService {
           }
           visitedCount++;
           if (entity is File &&
-              ToolDescriptorRegistry.isMatch(expectedPattern, entity.path)) {
+              ToolDescriptorRegistry.isMatch(
+                expectedPattern,
+                entity.path,
+                caseInsensitive: caseInsensitive,
+              )) {
             if (matchCount >= maxEntries) {
               truncatedMatches = true;
               break;
@@ -342,14 +396,7 @@ class DiscoveryService {
           ),
         );
       } else if (truncatedVisit) {
-        warnings.add(
-          DiscoveryWarning(
-            path: expectedPattern,
-            message:
-                'Glob enumeration hit the $maxEntitiesVisited-entity '
-                'visit cap; some matches may have been omitted.',
-          ),
-        );
+        addVisitCapWarning();
       }
     } on Object catch (e) {
       warnings.add(

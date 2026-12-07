@@ -4,6 +4,181 @@ import 'package:agents_config_helper/models/tool_config.dart';
 import 'package:agents_config_helper/models/tool_descriptor.dart';
 import 'package:path/path.dart' as p;
 
+/// Resolves an injected case-sensitivity override to a concrete value.
+///
+/// Null keeps the platform default — case-insensitive on Windows, so a manual
+/// entry and a catalog target that differ only in case resolve to one file.
+/// Tests pass an explicit value so both arms run on any runner.
+bool resolveCaseInsensitive({bool? caseInsensitive}) =>
+    caseInsensitive ?? Platform.isWindows;
+
+/// Folds only ASCII letters, matching the case behavior `package:path` applies
+/// on Windows and so avoiding two hazards a full Unicode `toLowerCase` would
+/// introduce: it would map a Kelvin sign (U+212A) to an ASCII `k`, falsely
+/// matching `.Kiro` against the catalog's `.kiro` target, and it would fold
+/// every other non-ASCII character whose lowercase form happens to be an ASCII
+/// letter.
+String foldAsciiCase(String value) {
+  final buffer = StringBuffer();
+  for (final codeUnit in value.codeUnits) {
+    buffer.writeCharCode(
+      codeUnit >= _asciiUpperA && codeUnit <= _asciiUpperZ
+          ? codeUnit + _asciiCaseBit
+          : codeUnit,
+    );
+  }
+  return buffer.toString();
+}
+
+/// Compares [expected] and [actual] as exact paths, honoring [ignoreCase].
+///
+/// Both operands are resolved against the current directory *before* case is
+/// folded. Folding first would leave a relative operand's casing to be matched
+/// against an absolute operand's folded form, so on a case-sensitive host with
+/// a mixed-case working directory equivalent relative and absolute paths would
+/// stop resolving to each other.
+///
+/// The comparison is deliberately not `p.equals`: that follows the host
+/// platform, so it stays case-insensitive on Windows even when [ignoreCase] is
+/// false and the strict override would be silently ignored.
+bool exactMatch(String expected, String actual, {required bool ignoreCase}) {
+  final left = p.normalize(p.absolute(expected));
+  final right = p.normalize(p.absolute(actual));
+  if (!ignoreCase) return left == right;
+  return foldAsciiCase(left) == foldAsciiCase(right);
+}
+
+const int _asciiCaseBit = 0x20;
+const int _asciiUpperA = 0x41;
+const int _asciiUpperZ = 0x5a;
+
+/// Outcome of [resolveGlobDirectory].
+final class GlobDirectoryResolution {
+  /// Creates a resolution.
+  const new({
+    required this.directory,
+    required this.entriesVisited,
+    required this.budgetExhausted,
+  });
+
+  /// The directory as it exists on disk, or null when it cannot be resolved.
+  final String? directory;
+
+  /// Entries enumerated while walking, which count against the caller's visit
+  /// budget.
+  final int entriesVisited;
+
+  /// True when [entriesVisited] reached the budget before a directory could be
+  /// resolved, in which case the caller reports the same truncation it does for
+  /// its own enumeration.
+  final bool budgetExhausted;
+}
+
+/// Resolves [dirPath] on disk, folding directory-name case when [ignoreCase].
+///
+/// Returns the path as it exists on disk, or null when no match is found. A
+/// case-sensitive filesystem rejects a catalog glob target whose fixed
+/// directory component differs in case from what is on disk, which would skip
+/// every file under it before per-file matching could apply the override.
+///
+/// [maxEntries] bounds how many entries the walk may enumerate; exhausting it
+/// returns a [GlobDirectoryResolution.budgetExhausted] result so the caller's
+/// own truncation warning covers this work too. A regular file whose name
+/// folds equal to a segment is never selected; a link resolving to a directory
+/// is.
+Future<GlobDirectoryResolution> resolveGlobDirectory(
+  String dirPath, {
+  required bool ignoreCase,
+  int? maxEntries,
+}) async {
+  final dir = Directory(dirPath);
+  // Existence probes are the slow part of every check below; each is guarded
+  // deliberately rather than called synchronously.
+  // ignore: avoid_slow_async_io
+  if (await dir.exists()) {
+    return GlobDirectoryResolution(
+      directory: dirPath,
+      entriesVisited: 0,
+      budgetExhausted: false,
+    );
+  }
+  if (!ignoreCase) {
+    return const GlobDirectoryResolution(
+      directory: null,
+      entriesVisited: 0,
+      budgetExhausted: false,
+    );
+  }
+
+  var visited = 0;
+  bool exhausted() => maxEntries != null && visited >= maxEntries;
+
+  final normalized = p.normalize(dirPath);
+  var current = p.rootPrefix(normalized);
+  for (final segment
+      in normalized.substring(current.length).split(RegExp(r'[/\\]'))) {
+    if (segment.isEmpty || segment == '.') continue;
+    if (segment == '..') {
+      current = p.dirname(current);
+      continue;
+    }
+    final candidate = p.join(current, segment);
+    // Fast path: the segment already exists with its written case.
+    // ignore: avoid_slow_async_io
+    if (await Directory(candidate).exists()) {
+      current = candidate;
+      continue;
+    }
+    final parent = Directory(current);
+    // The walk stops here when the parent vanished mid-walk; the slow probe
+    // rule applies as above.
+    // ignore: avoid_slow_async_io
+    if (!await parent.exists()) {
+      return GlobDirectoryResolution(
+        directory: null,
+        entriesVisited: visited,
+        budgetExhausted: exhausted(),
+      );
+    }
+    final foldedSegment = foldAsciiCase(segment);
+    try {
+      String? resolved;
+      await for (final entry in parent.list(followLinks: false)) {
+        visited++;
+        if (exhausted()) break;
+        if (foldAsciiCase(p.basename(entry.path)) != foldedSegment) continue;
+        // Only a directory (or a link resolving to one) may satisfy the
+        // segment, so a same-named regular file cannot shadow it. Async like
+        // the other probes here; the walk is bounded by [maxEntries].
+        // ignore: avoid_slow_async_io
+        final type = await FileSystemEntity.type(entry.path);
+        if (type != FileSystemEntityType.directory) continue;
+        resolved = entry.path;
+        break;
+      }
+      if (resolved == null) {
+        return GlobDirectoryResolution(
+          directory: null,
+          entriesVisited: visited,
+          budgetExhausted: exhausted(),
+        );
+      }
+      current = resolved;
+    } on FileSystemException {
+      return GlobDirectoryResolution(
+        directory: null,
+        entriesVisited: visited,
+        budgetExhausted: exhausted(),
+      );
+    }
+  }
+  return GlobDirectoryResolution(
+    directory: current,
+    entriesVisited: visited,
+    budgetExhausted: exhausted(),
+  );
+}
+
 /// Result of matching a path against the tool descriptor registry.
 class RegistryMatchResult {
   new({
@@ -98,23 +273,36 @@ class RegistryPathMatching {
   /// Both sides are compared with forward-slash separators so recursive
   /// patterns work when the actual path has normalized Windows backslashes.
   /// Matching is case-insensitive on Windows.
-  static bool isMatch(String expectedPattern, String actualNormalizedPath) {
+  ///
+  /// [caseInsensitive] overrides that default. Null keeps the platform
+  /// behavior; an explicit value lets tests exercise both arms on any runner.
+  static bool isMatch(
+    String expectedPattern,
+    String actualNormalizedPath, {
+    bool? caseInsensitive,
+  }) {
+    final ignoreCase = resolveCaseInsensitive(caseInsensitive: caseInsensitive);
     final expected = _canonicalizeForMatch(expectedPattern);
     final actual = _canonicalizeForMatch(actualNormalizedPath);
     if (!expected.contains('*')) {
-      // Use path.equals so relative-vs-absolute coercion still works (string
-      // == does not). On Windows, path.equals is also case-insensitive.
-      return p.equals(expected, actual);
+      return exactMatch(expected, actual, ignoreCase: ignoreCase);
     }
     // Escape first, then restore glob wildcards. Handle `**/` before `**`
     // before `*` so nested globs keep correct semantics. After canonicalizing
     // to `/`, only forward-slash forms are needed.
-    final regexStr = RegExp.escape(expected)
+    //
+    // Case folding uses [foldAsciiCase] on both sides and a case-sensitive
+    // regex, matching the exact arm's semantics. A case-insensitive regex
+    // would fold Unicode, so a pattern written with a Kelvin sign would match
+    // an ASCII letter and disagree with exact matching on the same path.
+    final patternSource = ignoreCase ? foldAsciiCase(expected) : expected;
+    final actualSource = ignoreCase ? foldAsciiCase(actual) : actual;
+    final regexStr = RegExp.escape(patternSource)
         .replaceAll(r'\*\*/', '(?:.*/)?')
         .replaceAll(r'\*\*', '.*')
         .replaceAll(r'\*', '[^/]*');
-    final regex = RegExp('^$regexStr\$', caseSensitive: !Platform.isWindows);
-    return regex.hasMatch(actual);
+    final regex = RegExp('^$regexStr\$');
+    return regex.hasMatch(actualSource);
   }
 
   /// Normalizes [path] to forward slashes for glob comparison.
@@ -129,6 +317,9 @@ class RegistryPathMatching {
   /// If no exact match is found, treats it as a manual file and attempts
   /// to derive the format.
   /// Throws a [ValidationException] if the extension is unsupported.
+  ///
+  /// [caseInsensitive] overrides case-sensitivity for the target comparison,
+  /// matching [isMatch]; null keeps the platform default.
   static RegistryMatchResult matchPath(
     String normalizedAbsolutePath, {
     required List<ToolDescriptor> catalog,
@@ -136,6 +327,7 @@ class RegistryPathMatching {
     List<String> normalizedProjectRoots = const [],
     String? normalizedCopilotHomePath,
     bool enableClineRulesFallback = true,
+    bool? caseInsensitive,
   }) {
     for (final descriptor in catalog) {
       for (final target in descriptor.targets) {
@@ -155,7 +347,11 @@ class RegistryPathMatching {
             normalizedCopilotHomePath: normalizedCopilotHomePath,
           );
           if (expected == null) continue;
-          if (isMatch(expected, normalizedAbsolutePath)) {
+          if (isMatch(
+            expected,
+            normalizedAbsolutePath,
+            caseInsensitive: caseInsensitive,
+          )) {
             return RegistryMatchResult(
               descriptor: descriptor,
               scope: ConfigLocationScope.user,
@@ -168,7 +364,11 @@ class RegistryPathMatching {
         } else if (target.scope == ConfigLocationScope.project) {
           for (final root in normalizedProjectRoots) {
             final expected = p.normalize(p.join(root, target.relativePath));
-            if (isMatch(expected, normalizedAbsolutePath)) {
+            if (isMatch(
+              expected,
+              normalizedAbsolutePath,
+              caseInsensitive: caseInsensitive,
+            )) {
               return RegistryMatchResult(
                 descriptor: descriptor,
                 scope: ConfigLocationScope.project,

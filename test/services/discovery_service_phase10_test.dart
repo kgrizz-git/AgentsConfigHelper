@@ -7,6 +7,20 @@ import 'package:agents_config_helper/services/discovery_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+/// Builds the case-variant spelling of `path` by folding the directory
+/// segment immediately above the file name to `to`, using
+/// `package:path` so the result carries the platform separator. A
+/// `String.replaceAll` over a normalized path is a no-op on Windows, where
+/// `p.normalize` emits backslashes and a forward-slash pattern never matches.
+///
+/// Every caller folds the directory immediately above the basename, which is
+/// where the position comes from; the written form is deliberately not
+/// verified so the helper stays a single-purpose case fold.
+String foldPathSegment(String path, String to) {
+  final parent = p.dirname(p.dirname(path));
+  return p.normalize(p.join(parent, to, p.basename(path)));
+}
+
 void main() {
   late Directory mockHome;
   late Directory mockProject;
@@ -321,6 +335,42 @@ void main() {
     });
 
     test(
+      'directory resolution exhausts the visit cap with a warning',
+      () async {
+        // The glob target's fixed directory (`.lmstudio/hub/models`) is absent,
+        // so resolution has to enumerate its parent looking for a case variant.
+        // That work must count against the visit budget AND report the same
+        // truncation the enumeration loop does; returning silently would hide
+        // that discovery stopped early.
+        // The override must be on: with the platform default (false off
+        // Windows) resolution takes its fast-path-only branch and never
+        // enumerates, so the budget would never be reached.
+        const capped = DiscoveryService(
+          caseInsensitive: true,
+          maxGlobEntitiesVisited: 40,
+        );
+        final hubDir = Directory(p.join(mockHome.path, '.lmstudio', 'hub'));
+        await hubDir.create(recursive: true);
+        for (var i = 0; i < 80; i++) {
+          await Directory(p.join(hubDir.path, 'noise$i')).create();
+        }
+
+        final result = await capped.discoverConfigs(
+          DiscoveryRequest(normalizedHomePath: mockHome.path),
+        );
+
+        expect(
+          result.warnings.any(
+            (w) =>
+                w.path.contains('.lmstudio') &&
+                w.message.contains('40-entity visit cap'),
+          ),
+          isTrue,
+        );
+      },
+    );
+
+    test(
       'visit cap counts unreadable entries from handleError',
       () async {
         // Recursive listing of many chmod-000 directories emits error events
@@ -387,6 +437,204 @@ void main() {
       );
       // Falls back to ~/.copilot under the real home path.
       expect(result.items.any((i) => i.filePath == settings.path), isTrue);
+    });
+  });
+
+  group('DiscoveryService case-sensitivity override', () {
+    test(
+      'dedup merges case-variant duplicates when case-insensitive',
+      () async {
+        final configFile = File(
+          p.join(mockHome.path, '.claude', 'settings.json'),
+        );
+        await configFile.create(recursive: true);
+
+        final canonical = p.normalize(configFile.path);
+        final folded = foldPathSegment(canonical, '.CLAUDE');
+        // Both spellings must exist on disk for the merge to be exercised: on a
+        // case-sensitive filesystem only the canonical one was created, so the
+        // folded manual path was skipped by the exists() guard and this test
+        // passed without touching folded dedup at all.
+        // ignore: avoid_slow_async_io
+        if (!await File(folded).exists()) {
+          await File(folded).create(recursive: true);
+        }
+
+        final result = await const DiscoveryService(caseInsensitive: true)
+            .discoverConfigs(
+              DiscoveryRequest(
+                normalizedHomePath: mockHome.path,
+                manualPaths: [canonical, folded],
+              ),
+            );
+
+        expect(result.items.length, 1);
+        expect(result.items.single.fromManual, isTrue);
+        // The first-seen path is kept; provenance is unioned rather than
+        // emitting two sidebar rows for one file.
+        expect(result.items.single.filePath, canonical);
+      },
+    );
+
+    test('dedup keeps case-variant duplicates when case-sensitive', () async {
+      final configFile = File(
+        p.join(mockHome.path, '.claude', 'settings.json'),
+      );
+      await configFile.create(recursive: true);
+
+      final canonical = p.normalize(configFile.path);
+      final folded = foldPathSegment(canonical, '.CLAUDE');
+      // On a case-insensitive filesystem (default macOS APFS) both paths
+      // already resolve to one file; on a case-sensitive one only the first
+      // exists. Create the second only when missing so this arm asserts the
+      // same outcome on every runner instead of depending on the host FS.
+      // ignore: avoid_slow_async_io
+      if (!await File(folded).exists()) {
+        await File(folded).create(recursive: true);
+      }
+
+      final result = await const DiscoveryService(caseInsensitive: false)
+          .discoverConfigs(
+            DiscoveryRequest(
+              normalizedHomePath: mockHome.path,
+              manualPaths: [canonical, folded],
+            ),
+          );
+
+      // Case-sensitive dedup treats the two spellings as distinct files, and
+      // both exist by this point, so both are listed rather than merged. This
+      // is the duplicate-row behavior the override exists to expose.
+      expect(result.items.length, 2);
+      expect(
+        result.items.map((i) => i.filePath),
+        unorderedEquals(<String>[canonical, folded]),
+      );
+    });
+
+    test(
+      'catalog and manual case variants merge when case-insensitive',
+      () async {
+        final configFile = File(
+          p.join(mockProject.path, '.cursor', 'permissions.json'),
+        );
+        await configFile.create(recursive: true);
+
+        final canonical = p.normalize(configFile.path);
+        final folded = foldPathSegment(canonical, '.CURSOR');
+        // Both spellings must exist on disk for the merge to be exercised. On
+        // a case-sensitive filesystem only the canonical one was created, so
+        // the folded path was skipped by the exists() guard and this test
+        // passed trivially without testing case-folded dedup at all.
+        // ignore: avoid_slow_async_io
+        if (!await File(folded).exists()) {
+          await File(folded).create(recursive: true);
+        }
+
+        final result = await const DiscoveryService(caseInsensitive: true)
+            .discoverConfigs(
+              DiscoveryRequest(
+                normalizedHomePath: mockHome.path,
+                normalizedProjectRoots: [mockProject.path],
+                manualPaths: [folded, canonical],
+              ),
+            );
+
+        expect(result.items.length, 1);
+        // Union of manual and catalog provenance for the one file on disk.
+        expect(result.items.single.fromManual, isTrue);
+        expect(result.items.single.fromCatalog, isTrue);
+        expect(result.items.single.isPermissions, isTrue);
+      },
+    );
+
+    test('dedup keeps Unicode lookalike paths distinct', () async {
+      // A Kelvin sign (U+212A) lowercases to an ASCII k under a full Unicode
+      // fold, so a toLowerCase-based dedup key would merge a `.Kiro`-with-
+      // Kelvin path into a `.kiro` entry and lose the distinct file.
+      final asciiFile = File(p.join(mockHome.path, '.kiro', 'settings.yaml'));
+      await asciiFile.create(recursive: true);
+
+      var kelvinFileCreated = true;
+      final kelvinFile = File(
+        p.join(
+          mockHome.path,
+          '.\u212a'
+              'iro',
+          'settings.yaml',
+        ),
+      );
+      try {
+        await kelvinFile.create(recursive: true);
+      } on FileSystemException {
+        // A case-insensitive filesystem folds the Kelvin sign itself, so
+        // both spellings resolve to one file and the scenario cannot exist
+        // here. It does exist on a case-sensitive filesystem (Linux CI).
+        kelvinFileCreated = false;
+      }
+
+      final result = await const DiscoveryService(caseInsensitive: true)
+          .discoverConfigs(
+            DiscoveryRequest(
+              normalizedHomePath: mockHome.path,
+              manualPaths: [asciiFile.path, kelvinFile.path],
+            ),
+          );
+
+      expect(result.items.length, kelvinFileCreated ? 2 : 1);
+      expect(
+        result.items.map((item) => item.filePath).toSet().length,
+        result.items.length,
+      );
+      if (kelvinFileCreated) {
+        expect(
+          result.items.any((item) => item.filePath == kelvinFile.path),
+          isTrue,
+        );
+      }
+    });
+
+    test('an unset override matches the platform behavior exactly', () async {
+      final configFile = File(
+        p.join(mockHome.path, '.claude', 'settings.json'),
+      );
+      await configFile.create(recursive: true);
+
+      final canonical = p.normalize(configFile.path);
+      final folded = foldPathSegment(canonical, '.CLAUDE');
+      // Both spellings must exist for the comparison to be deterministic, and
+      // the existence probe is the slow part; guard it deliberately.
+      // Both spellings must exist on disk for the merge to be
+      // exercised; on a case-sensitive filesystem only the canonical one
+      // was created, so the folded manual path was skipped by the exists()
+      // guard and this test passed without touching folded dedup at all.
+      // ignore: avoid_slow_async_io
+      if (!await File(folded).exists()) {
+        await File(folded).create(recursive: true);
+      }
+
+      Future<List<String>> pathsFor({required bool? explicit}) async {
+        final service = explicit == null
+            ? const DiscoveryService()
+            : DiscoveryService(caseInsensitive: explicit);
+        final result = await service.discoverConfigs(
+          DiscoveryRequest(
+            normalizedHomePath: mockHome.path,
+            manualPaths: [canonical, folded],
+          ),
+        );
+        return result.items.map((item) => item.filePath).toList()..sort();
+      }
+
+      final unset = await pathsFor(explicit: null);
+      final explicitPlatform = await pathsFor(explicit: Platform.isWindows);
+
+      // This is deliberately a tautology at the null-resolution boundary, so
+      // it documents the contract rather than pinning behavior. The
+      // discriminating coverage is the explicit-override tests above; a
+      // case-insensitive filesystem (default macOS APFS) collapses the
+      // platform distinction, so no single-runner assertion can separate
+      // "resolves to the platform" from "ignores the flag" here.
+      expect(unset, explicitPlatform);
     });
   });
 }

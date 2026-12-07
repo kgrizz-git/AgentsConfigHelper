@@ -128,6 +128,59 @@ Internal / developer-facing changes that do not belong in the public
   shell's post-save active-config, recovery-mode, and backup-list bookkeeping.
 
 ### Changed
+- **Case-insensitivity override hardened against review findings.** The first cut had
+  three real defects, all found in review and all fixed:
+  - **The strict override was ignored on Windows.** Exact matching delegated to
+    `p.equals`, which follows the host platform and stays case-insensitive on Windows,
+    so `caseInsensitive: false` silently matched case variants. Exact matching now
+    coerces both operands against the current directory *before* folding case, then
+    compares case-sensitively when the override says so.
+  - **Case-insensitive globs missed files on case-sensitive filesystems.** Glob
+    enumeration checked the pattern's fixed directory component before per-file
+    matching could apply the override, so a case-mismatched directory was never
+    enumerated. Added `RegistryPathMatching.resolveGlobDirectory`, which walks the
+    path segment by segment and folds directory-name case when asked.
+  - **Unicode `toLowerCase` falsely matched catalog targets.** Folding the whole path
+    mapped a Kelvin sign (U+212A) to an ASCII `k`, so a manual `.Kiro` path matched
+    the catalog's `.kiro` target. Folding is now ASCII-only, matching `package:path`'s
+    documented Windows behavior; every catalog target is ASCII.
+  - Relative exact matching lost coercion when case was folded first, so equivalent
+    relative and absolute paths stopped matching on a mixed-case working directory;
+    coercion now happens before the fold, with a regression test.
+  Test fixtures were also made platform-correct: they built case variants with
+  `String.replaceAll` over a normalized path, which is a no-op on Windows where
+  `p.normalize` emits backslashes, so several tests would have reused one path.
+
+  Follow-up from CodeRabbit on the same PR, all four findings valid:
+  - **Glob enumeration was unbounded when resolving a case-variant directory.**
+    `resolveGlobDirectory` now takes the remaining visit budget, counts the
+    entries it enumerates against it, and reports exhaustion so the existing
+    truncation warning covers resolution too.
+  - **A same-named regular file could shadow a case-variant directory.** Segment
+    resolution now accepts only entries that resolve to directories, keeping
+    links that resolve to directories working.
+  - **The glob arm used the regex engine's own case folding**, which differs from
+    the exact arm's ASCII-only fold. Both arms now fold with `foldAsciiCase` and
+    build a case-sensitive regex, so they cannot disagree on one path. Note the
+    empirical scope: Dart's case-insensitive regex happened to agree with ASCII
+    folding on every reachable input, so this is a consistency hardening that no
+    test can discriminate; the exact arm's Unicode hazard *is* discriminating and
+    is covered, along with a direct `foldAsciiCase` unit test.
+  - **The discovery dedup key used full `toLowerCase`**, carrying the same
+    Unicode hazard into dedup. It now uses `foldAsciiCase`.
+- **Windows case-insensitivity now testable on any runner.** Path matching and
+  discovery dedup read `Platform.isWindows` directly, so the case-folded arms only
+  ever ran on `windows-latest`. Added an optional `caseInsensitive` override threaded
+  through `DiscoveryService`, `ToolDescriptorRegistry.isMatch`/`matchPath`, and
+  `RegistryPathMatching.isMatch`: null keeps the platform default, and an explicit
+  value lets ubuntu CI exercise both arms. Tests added in
+  `test/catalog/tool_descriptor_registry_case_test.dart` and
+  `test/services/discovery_service_phase10_test.dart` cover glob, recursive-glob, and
+  exact matching in both directions, plus catalog/manual dedup merging. The
+  case-sensitive dedup test creates the second spelling only when missing, because a
+  case-insensitive filesystem (default macOS APFS) already resolves both paths to one
+  file — without that guard the assertion would depend on the host FS. No
+  product-behavior change.
 - **SonarCloud coverage reporting: decided against.** The `TO_DO.md` entry asking for a
   CI `sonar-scanner` step plus `sonar.dart.lcov.reportPaths` was dropped rather than
   worked. The SonarCloud dashboard shows 0.0% coverage on every branch because Automatic
