@@ -6,6 +6,11 @@ Internal / developer-facing changes that do not belong in the public
 ## Unreleased
 
 ### Added
+- **Main shell sidebar extraction plan:** added
+  `plans/active/main-shell-sidebar-extraction.md` and its `TO_DO.md` entry.
+  `lib/screens/main_shell.dart` reached 687 lines against the 700-line pre-commit cap,
+  so the plan extracts the sidebar pane and the project-roots dialog into focused
+  widgets with no behaviour change. Plan-only at this time.
 - **Project workspace labels plan:** added the now-archived
   `plans/archive/project-workspace-labels.md` and a focused `TO_DO.md` entry for
   distinguishing project-scope sidebar entries by their project root. The plan is
