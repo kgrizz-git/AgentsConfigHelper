@@ -285,6 +285,21 @@ class DiscoveryService {
       var truncatedVisit = false;
       final maxEntries = maxGlobMatches;
       final maxEntitiesVisited = maxGlobEntitiesVisited;
+
+      // Shared so the early return below reports the same truncation as the
+      // enumeration loop; otherwise the flag would be set after the code that
+      // reads it had already been skipped.
+      void addVisitCapWarning() {
+        warnings.add(
+          DiscoveryWarning(
+            path: expectedPattern,
+            message:
+                'Glob enumeration hit the $maxEntitiesVisited-entity '
+                'visit cap; some matches may have been omitted.',
+          ),
+        );
+      }
+
       // Resolution enumerates parent entries too, so it counts against the
       // same visit budget the walk below is bounded by; exhausting it reports
       // the same truncation rather than spending an unbounded amount of work
@@ -297,6 +312,7 @@ class DiscoveryService {
       visitedCount += resolution.entriesVisited;
       if (resolution.budgetExhausted) {
         truncatedVisit = true;
+        addVisitCapWarning();
         return;
       }
       final resolvedDir = resolution.directory;
@@ -380,14 +396,7 @@ class DiscoveryService {
           ),
         );
       } else if (truncatedVisit) {
-        warnings.add(
-          DiscoveryWarning(
-            path: expectedPattern,
-            message:
-                'Glob enumeration hit the $maxEntitiesVisited-entity '
-                'visit cap; some matches may have been omitted.',
-          ),
-        );
+        addVisitCapWarning();
       }
     } on Object catch (e) {
       warnings.add(

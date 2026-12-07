@@ -335,6 +335,42 @@ void main() {
     });
 
     test(
+      'directory resolution exhausts the visit cap with a warning',
+      () async {
+        // The glob target's fixed directory (`.lmstudio/hub/models`) is absent,
+        // so resolution has to enumerate its parent looking for a case variant.
+        // That work must count against the visit budget AND report the same
+        // truncation the enumeration loop does; returning silently would hide
+        // that discovery stopped early.
+        // The override must be on: with the platform default (false off
+        // Windows) resolution takes its fast-path-only branch and never
+        // enumerates, so the budget would never be reached.
+        const capped = DiscoveryService(
+          caseInsensitive: true,
+          maxGlobEntitiesVisited: 40,
+        );
+        final hubDir = Directory(p.join(mockHome.path, '.lmstudio', 'hub'));
+        await hubDir.create(recursive: true);
+        for (var i = 0; i < 80; i++) {
+          await Directory(p.join(hubDir.path, 'noise$i')).create();
+        }
+
+        final result = await capped.discoverConfigs(
+          DiscoveryRequest(normalizedHomePath: mockHome.path),
+        );
+
+        expect(
+          result.warnings.any(
+            (w) =>
+                w.path.contains('.lmstudio') &&
+                w.message.contains('40-entity visit cap'),
+          ),
+          isTrue,
+        );
+      },
+    );
+
+    test(
       'visit cap counts unreadable entries from handleError',
       () async {
         // Recursive listing of many chmod-000 directories emits error events

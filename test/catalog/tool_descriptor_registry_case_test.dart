@@ -265,8 +265,7 @@ void main() {
         ),
       );
 
-      // The exact arm keeps the Kelvin lookalike distinct; the glob arm must
-      // agree rather than fold it through the regex engine.
+      // The exact arm keeps the Kelvin lookalike distinct.
       expect(
         ToolDescriptorRegistry.isMatch(
           catalogPath,
@@ -275,18 +274,25 @@ void main() {
         ),
         isFalse,
       );
+
+      // The glob pattern must actually contain a wildcard, or `isMatch` routes
+      // to the exact arm and this stops testing glob matching at all.
+      final globPattern = expectedGlob('.kiro/*.json');
+      expect(globPattern.contains('*'), isTrue);
+
+      // Unicode rejection through the glob arm.
       expect(
         ToolDescriptorRegistry.isMatch(
-          expectedGlob('.kiro/settings.json'),
+          globPattern,
           kelvinPath,
           caseInsensitive: true,
         ),
         isFalse,
       );
-      // And on a genuine ASCII case variant, both arms must fold.
+      // ASCII acceptance through the same glob arm.
       expect(
         ToolDescriptorRegistry.isMatch(
-          expectedGlob('.kiro/settings.json'),
+          globPattern,
           actual('.KIRO/settings.json'),
           caseInsensitive: true,
         ),
