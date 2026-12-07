@@ -73,9 +73,19 @@ warning banner, or a broken project-roots dialog; those live in `test/widget_tes
 
 ## Approach
 
-Two verbatim extractions, one per chunk, each leaving the shell wiring as a single call
-site. Move the code rather than restructure it: the extracted widgets take the state they
-need as constructor arguments, and the shell passes the same callbacks it passes today.
+Two extractions, one per chunk, each leaving the shell wiring as a single call site.
+Move the code rather than restructure it. The split between the two state sources is
+deliberate and worth stating precisely, because it differs from a plain "pass everything
+in" extraction:
+
+- The shell passes **callbacks and selection state** as constructor arguments —
+  `onSelect`, `onRemoveManualConfig`, the header actions, refresh, and
+  `activeConfigId` — exactly as it wires them today.
+- The extracted widgets **watch the provider state they render themselves**:
+  `ShellSidebar` watches discovery and test-root state, and `ManageProjectRootsDialog`
+  watches the project roots. That is what narrows rebuilds to those subtrees instead of
+  the whole shell, and it is the only structural change from the original inline code.
+
 The existing tests exercise both extracted widgets end-to-end and act as the regression
 net.
 
@@ -200,6 +210,13 @@ current `() async { await ... }` and `() => ...` shapes.
   `Tracking:` link to a `TO_DO.md` anchor this branch deleted, and a "byte-equivalent"
   claim that overstates a move the formatter reflowed. All three are fixed by amending
   the archival commit; no code change was required.
+
+- 2026-12-07 — POST-PR CORRECTION: Sourcery flagged that the Approach section claimed the
+  extracted widgets take "the state they need as constructor arguments", which contradicted
+  this plan's own constructor and rebuild-scope sections and the shipped code: callbacks and
+  `activeConfigId` are injected, but `ShellSidebar` watches discovery and test-root state and
+  `ManageProjectRootsDialog` watches the project roots. Both reviewers of the plan and the
+  archived text missed it. Corrected to state the split explicitly.
 
 ## Phases & checklist
 
