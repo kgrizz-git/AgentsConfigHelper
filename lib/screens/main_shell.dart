@@ -5,6 +5,7 @@ import 'package:agents_config_helper/models/discovered_config.dart';
 import 'package:agents_config_helper/models/tool_config.dart';
 import 'package:agents_config_helper/parsers/config_parser.dart';
 import 'package:agents_config_helper/screens/config_overview_screen.dart';
+import 'package:agents_config_helper/screens/manage_project_roots_dialog.dart';
 import 'package:agents_config_helper/screens/recovery_handler.dart';
 import 'package:agents_config_helper/screens/shell_sidebar.dart';
 import 'package:agents_config_helper/screens/toml_opt_in_controller.dart';
@@ -333,7 +334,7 @@ class _MainShellState extends ConsumerState<MainShell>
   void _showManageProjectRootsDialog() {
     showDialog<void>(
       context: context,
-      builder: (context) => _ManageProjectRootsDialog(
+      builder: (context) => ManageProjectRootsDialog(
         onRemove: (path) {
           unawaited(
             ref
@@ -515,61 +516,6 @@ class _MainShellState extends ConsumerState<MainShell>
         ),
         child: MultiSplitView(controller: _controller),
       ),
-    );
-  }
-}
-
-class _ManageProjectRootsDialog extends ConsumerWidget {
-  const new({required this.onRemove});
-
-  final void Function(String path) onRemove;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final projectRoots =
-        ref.watch(discoveryControllerProvider).value?.projectRoots ?? [];
-    return AlertDialog(
-      backgroundColor: AppColors.backgroundDark,
-      title: const Text('Manage Project Roots', style: AppTextStyles.uiHeader),
-      content: SizedBox(
-        width: 500,
-        child: projectRoots.isEmpty
-            ? const Center(
-                child: Text(
-                  'No project roots configured.',
-                  style: AppTextStyles.uiSecondary,
-                ),
-              )
-            : ListView.builder(
-                shrinkWrap: true,
-                itemCount: projectRoots.length,
-                itemBuilder: (context, index) {
-                  final root = projectRoots[index];
-                  return ListTile(
-                    title: Text(
-                      root,
-                      style: AppTextStyles.codeBase,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.close, size: 16),
-                      color: AppColors.textSecondaryDark,
-                      tooltip: 'Remove project root',
-                      onPressed: () => onRemove(root),
-                    ),
-                  );
-                },
-              ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          style: TextButton.styleFrom(
-            foregroundColor: AppColors.textPrimaryDark,
-          ),
-          child: const Text('Close'),
-        ),
-      ],
     );
   }
 }
