@@ -516,6 +516,8 @@ void main() {
       // fold, so a toLowerCase-based dedup key would merge a `.Kiro`-with-
       // Kelvin path into a `.kiro` entry and lose the distinct file.
       final asciiFile = File(p.join(mockHome.path, '.kiro', 'settings.yaml'));
+      await asciiFile.create(recursive: true);
+
       var kelvinFileCreated = true;
       final kelvinFile = File(
         p.join(
