@@ -128,13 +128,6 @@ The durable sequence and architecture decisions are in the
 
 ### UI and design tokens
 
-<a id="main-shell-sidebar-extraction"></a>
-
-- [ ] **Main shell sidebar extraction:** `lib/screens/main_shell.dart` is 687 lines against
-      the 700-line pre-commit cap, so the next edit to it fails the hook. Extract the
-      sidebar pane and the project-roots dialog into focused widgets with no behaviour
-      change. See
-      [plans/active/main-shell-sidebar-extraction.md](plans/active/main-shell-sidebar-extraction.md).
 - [ ] **Focus-ring token:** `docs/DESIGN_LANGUAGE.md` defers a dedicated focus-ring token
       (the `InkWell` ripple is the interim focus mechanism). Introduce the token the next
       time theming work touches `lib/theme/app_theme.dart`, and update the design-language doc.

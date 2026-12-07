@@ -3,9 +3,9 @@
 Last reviewed: 2026-12-07
 Date: 2026-12-07
 Author: maintainers
-Status: draft
+Status: complete
 Linked issue/PR: n/a
-Tracking: [TO_DO.md — Main shell sidebar extraction](../../TO_DO.md#main-shell-sidebar-extraction)
+Tracking: completed
 
 ## Goal
 
@@ -173,13 +173,33 @@ current `() async { await ... }` and `() => ...` shapes.
   code differences are `dart format` reflows, and the unused `builder: (context, area)`
   parameter predates this work.
 
-- 2026-12-07 — IMPLEMENTATION CHUNK 2 PENDING REVIEW: extracted
+- 2026-12-07 — IMPLEMENTATION CHUNK 2 CLEARED: `opencode-go/subq-savant-1.4-free`
+  compared the moved dialog's build body against the deleted class and found it
+  identical (provider read, empty state, `width: 500`, `shrinkWrap`, `ListTile` styles,
+  `IconButton` wiring, actions row, colours); the call site differs only by the class
+  rename. The public `super.key` deviation is confirmed necessary.
+- 2026-12-07 — IMPLEMENTATION CHUNK 2: extracted
   `lib/screens/manage_project_roots_dialog.dart` (`ManageProjectRootsDialog`), deleting
   the private class from `main_shell.dart` and updating the `showDialog` call site.
   `main_shell.dart` went from 575 to **521** lines. One necessary deviation from
   "verbatim": the class is now public, so it takes `super.key` to satisfy
   `use_key_in_widget_constructors`. 755 tests, analyze and format clean, file-length hook
   and docs-link clean.
+
+- 2026-12-07 — PHASE 3 COMPLETE: final `main_shell.dart` is **521** lines (was 687), with
+  `shell_sidebar.dart` at 176 and `manage_project_roots_dialog.dart` at 67. Full gate
+  list run on the final state: analyze, format, 755 tests with no test edits, coverage
+  86.52% (4096/4734, vendor excluded), docs-link, and the file-length hook. Plan archived,
+  `TO_DO.md` entry removed, and the change logged in `CHANGELOG.dev.md`.
+
+- 2026-12-07 — FULL-BRANCH REVIEW: `opencode/opencode/tinsel-alpha-free` CLEARED the
+  extraction itself — the moved sidebar and dialog are equivalent to the deleted code,
+  the shell wiring is faithful, and no dead code or unused imports remain — but returned
+  CHANGES REQUIRED on three documentation inaccuracies: a stale "plan-only at this time"
+  changelog entry that is false now that the plan is archived and implemented, a
+  `Tracking:` link to a `TO_DO.md` anchor this branch deleted, and a "byte-equivalent"
+  claim that overstates a move the formatter reflowed. All three are fixed by amending
+  the archival commit; no code change was required.
 
 ## Phases & checklist
 
@@ -203,9 +223,9 @@ current `() async { await ... }` and `() => ...` shapes.
 
 - [x] Confirm `wc -l lib/screens/main_shell.dart` and record the actual figure: **521**.
 - [x] Confirm the two new files are each well under 700 lines (176 and 67).
-- [ ] Run the full gate list below.
-- [ ] Record chunk review clearances in this plan as each chunk lands.
-- [ ] On completion: set status to `complete`, log in `CHANGELOG.dev.md`, remove the
+- [x] Run the full gate list below.
+- [x] Record chunk review clearances in this plan as each chunk lands.
+- [x] On completion: set status to `complete`, log in `CHANGELOG.dev.md`, remove the
       `TO_DO.md` entry, and move this file to `plans/archive/` as the last commit on the
       feature branch so the archival rides in the PR.
 
@@ -215,16 +235,16 @@ Run on the committed branch state, not on a dirty tree.
 
 - [x] `flutter analyze --fatal-infos` — clean
 - [x] `dart format --output=none --set-exit-if-changed .` — clean
-- [ ] `flutter test` — full suite passes with **no test edits**, including the test-root
+- [x] `flutter test` — full suite passes with **no test edits**, including the test-root
       banner, warning banner, and project-roots dialog cases in `test/widget_test.dart`
       (chunk 1 and chunk 2: 755 passing, including the dialog case now rendering through
       `ManageProjectRootsDialog`)
 - [x] `flutter test --coverage`, then the `Tests` job's `Check coverage (min 80%,
       excluding vendor)` step from `.github/workflows/ci.yml` (the inline Python check
-      over `coverage/lcov.info`) — 86.52% (4096/4734) at chunk 1
+      over `coverage/lcov.info`) — 86.52% (4096/4734) on the final state
 - [x] `python3 ci/scripts/check_doc_links.py --internal-only --catalog-strict` — clean
-- [x] `bash hooks/scripts/check_file_length.sh lib/screens/main_shell.dart lib/screens/shell_sidebar.dart` — passes at chunk 1 (the dialog file joins this list in chunk 2)
-- [x] `wc -l lib/screens/main_shell.dart` — 575 at chunk 1, materially below 700
+- [x] `bash hooks/scripts/check_file_length.sh lib/screens/main_shell.dart lib/screens/shell_sidebar.dart lib/screens/manage_project_roots_dialog.dart` — passes on the final state
+- [x] `wc -l lib/screens/main_shell.dart` — **521** on the final state, materially below 700
 
 ## Open questions
 
