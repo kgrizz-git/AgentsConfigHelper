@@ -38,8 +38,8 @@ worth naming rather than calling a pure move.
 - `lib/screens/main_shell.dart` is **687 lines**; `hooks/scripts/check_file_length.sh`
   sets `MAX_LINES=700` and fails above it.
 - `_controller` is a `late final MultiSplitViewController` field at line 371. Its first
-  `Area(size: 250, min: 200, builder: ...)` spans **lines 373–500**; the builder body to
-  replace is **lines 376–499** (~124 lines).
+  `Area(size: 250, min: 200, builder: ...)` spans **lines 373–500**; the builder body is
+  **lines 377–498** (~122 lines).
 - That body is a `Material` → `Column` of: the test-root banner (`testRootPathProvider`),
   `ShellSidebarHeader` with six callbacks, and an `Expanded` wrapping
   `discoveryControllerProvider`'s `when(...)` with a warning banner and a
@@ -114,7 +114,7 @@ than a reason to add speculative tests.
 
 ```dart
 class ShellSidebar extends ConsumerWidget {
-  const ShellSidebar({
+  const new({
     required this.activeConfigId,
     required this.onSelect,
     required this.onRemoveManualConfig,
@@ -131,10 +131,14 @@ class ShellSidebar extends ConsumerWidget {
   final Future<void> Function(DiscoveredConfig item) onSelect;
   final Future<void> Function(DiscoveredConfig item) onRemoveManualConfig;
   final VoidCallback onShowOverview;
-  final VoidCallback onAddManualPath;
-  final VoidCallback onAddProjectRoot;
-  final VoidCallback onManageProjectRoots;
-  final VoidCallback onOpenBackups;
+
+  // Nullable to match `ShellSidebarHeader`, which hides the corresponding menu
+  // item when a callback is null. The shell passes non-null today, so this
+  // preserves the existing seam rather than closing it inside the new wrapper.
+  final VoidCallback? onAddManualPath;
+  final VoidCallback? onAddProjectRoot;
+  final VoidCallback? onManageProjectRoots;
+  final VoidCallback? onOpenBackups;
   final VoidCallback onRefresh;
 }
 ```
@@ -144,16 +148,36 @@ The shell keeps every `unawaited(...)` wrapper it has today — `onAddManualPath
 as `ShellSidebarHeader` receives them now. `onTap`/`onRemove` inside the list keep the
 current `() async { await ... }` and `() => ...` shapes.
 
+## Review record
+
+- 2026-12-07 — PLAN REVIEW: `opencode-go/subq-savant-1.4-free` CHANGES REQUIRED at the
+  first pass. Blocking: the plan attributed the safety net to the two `main_shell_*` test
+  files, which do not cover the test-root banner, the warning banner, or the
+  project-roots dialog — all of which live in `test/widget_test.dart`; a dropped banner
+  would have passed. Also caught that the plan-only commit had not actually landed
+  (a markdownlint hook rejected the `TO_DO.md` anchor placement).
+- 2026-12-07 — PLAN REVIEW CLEARED: `opencode-go/subq-savant-1.4-free` re-reviewed at
+  `19aa622` and cleared all ten corrections, verifying the constructor contract against
+  the real call sites. Three non-blocking nits applied before implementation: use the
+  repo's `const new(...)` shorthand, mirror `ShellSidebarHeader`'s nullable callbacks,
+  and name the runnable coverage step instead of describing it.
+
+- 2026-12-07 — IMPLEMENTATION CHUNK 1 PENDING REVIEW: extracted
+  `lib/screens/shell_sidebar.dart` (`ShellSidebar`). `main_shell.dart` went from 687 to
+  **575** lines; the new file is 176 lines. Full suite 755 tests with no test edits,
+  `flutter analyze --fatal-infos` clean, format clean. The plan's builder range was
+  off by one — the body is lines 377–498, not 376–499 — corrected here.
+
 ## Phases & checklist
 
 ### Phase 1: Extract the sidebar pane
 
-- [ ] Add `lib/screens/shell_sidebar.dart` with `ShellSidebar` using the constructor above.
-- [ ] Move the `Material`/`Column`/banner/header/warning/list body verbatim — same widget
+- [x] Add `lib/screens/shell_sidebar.dart` with `ShellSidebar` using the constructor above.
+- [x] Move the `Material`/`Column`/banner/header/warning/list body verbatim — same widget
       order, same styles, same labels, same `sidebarLabelFor` call.
-- [ ] Replace the builder body (**lines 376–499**) with a single `ShellSidebar(...)` call,
+- [x] Replace the builder body (lines 377–498) with a single `ShellSidebar(...)` call,
       keeping `Area(size: 250, min: 200, builder: ...)` in place.
-- [ ] Prune imports that moved out and leave the rest untouched.
+- [x] Prune imports that moved out and leave the rest untouched.
 
 ### Phase 2: Extract the project-roots dialog
 
@@ -181,8 +205,9 @@ Run on the committed branch state, not on a dirty tree.
 - [ ] `dart format --output=none --set-exit-if-changed .` — clean
 - [ ] `flutter test` — full suite passes with **no test edits**, including the test-root
       banner, warning banner, and project-roots dialog cases in `test/widget_test.dart`
-- [ ] `flutter test --coverage` plus the repo's 80% line-coverage check (mirrors
-      `.github/workflows/ci.yml`) — passes
+- [ ] `flutter test --coverage`, then the `Tests` job's `Check coverage (min 80%,
+      excluding vendor)` step from `.github/workflows/ci.yml` (the inline Python check
+      over `coverage/lcov.info`) — passes
 - [ ] `python3 ci/scripts/check_doc_links.py --internal-only --catalog-strict` — clean
 - [ ] `bash hooks/scripts/check_file_length.sh lib/screens/main_shell.dart lib/screens/shell_sidebar.dart lib/screens/manage_project_roots_dialog.dart` — passes
 - [ ] `wc -l lib/screens/main_shell.dart` — materially below 700, actual figure recorded
