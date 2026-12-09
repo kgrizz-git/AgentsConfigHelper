@@ -419,6 +419,19 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   Windows job is green before merge, and did not require the Windows-only paths to be made
   locally testable.
 
+- 2026-12-09 — FULL-BRANCH REVIEW CLEARED: `opencode-go/subq-savant-1.4-free` verified the
+  documentation fixes, the strengthened clear test (seeding a real orphan and reading the
+  saved JSON), the two-row selection assertion, the display-only boundary, the resolver and
+  store reasoning, and the version bump. It confirmed from the Flutter 3.50.1 source that
+  `Tooltip` emits a *tooltip* property and `IconButton` emits `button: true` but neither
+  sets a label, so the explicit labelled node is justified. Its remaining nits are recorded
+  as accepted: the selection test cannot fully distinguish id-based from label-based
+  activation because labels are unique by construction (comment corrected to say so), the
+  archived labels plan keeps its historical deferred section as history, and
+  `MergeSemantics` remains an optional alternative to the excluded-wrapper structure.
+  Savant judged the branch clean enough to open a PR provided the Windows CI job is green
+  before merge.
+
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API

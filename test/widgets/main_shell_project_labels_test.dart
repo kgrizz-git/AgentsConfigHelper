@@ -425,8 +425,10 @@ void main() {
     });
     await tester.pump();
 
-    // Exactly one row is active, and it is the one that was tapped: with two
-    // rows, activation by label rather than identity would show up here.
+    // Exactly one row is active and it is the tapped one. This cannot fully
+    // distinguish id-based from label-based activation, because the labels are
+    // unique by construction; id identity is covered by the selection-identity
+    // test and by the resolver tests.
     final active = tester
         .widgetList<SidebarItem>(
           find.byWidgetPredicate(
