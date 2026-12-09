@@ -84,13 +84,15 @@ The durable sequence and architecture decisions are in the
 
 ### Project workspace aliases
 
-- [ ] **Project workspace root aliases (follow-up):** project-scope sidebar entries now
-      show their project root on a separate line above the tool/file label; see the
-      archived [project workspace labels plan](plans/archive/project-workspace-labels.md).
-      Remaining follow-up: consider user-editable project aliases stored in discovery
-      preferences. Preserve the canonical path for matching and discovery identity, handle
-      duplicate names clearly, and add migration/widget coverage before exposing rename
-      controls.
+- [ ] **Project workspace root aliases:** let a user name each registered project root so
+      the sidebar shows a short alias instead of the derived segment label. Aliases are
+      display-only: the canonical normalized path stays the matching key for discovery,
+      identity, and reporting. Stored additively in `DiscoveryPreferences`, validated at
+      the store boundary, renamed through the project-roots dialog, and collapsed to the
+      derived label if a duplicate ever slips in. See
+      [plans/active/project-workspace-aliases.md](plans/active/project-workspace-aliases.md).
+      Builds on the archived
+      [project workspace labels plan](plans/archive/project-workspace-labels.md).
 
 ### Safe exploratory testing
 

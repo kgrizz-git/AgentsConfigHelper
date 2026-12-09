@@ -6,6 +6,13 @@ Internal / developer-facing changes that do not belong in the public
 ## Unreleased
 
 ### Added
+- **Project workspace aliases plan:** added
+  `plans/active/project-workspace-aliases.md` and rewrote the `TO_DO.md` entry to link it.
+  The plan stores aliases additively in `DiscoveryPreferences` keyed by the normalized root
+  path (no schema bump, since a missing key is a valid empty map), exposes one store method
+  `setProjectRootAlias(root, alias?)` to keep the eight existing test fakes to a single
+  stub, validates at the store boundary, and resolves aliases only in the sidebar label
+  helper so the canonical path keeps owning matching and identity. Plan-only at this time.
 - **Main shell sidebar extraction plan:** added the now-archived
   `plans/archive/main-shell-sidebar-extraction.md` and its focused `TO_DO.md` entry for
   the shell file that had reached 687 lines against the 700-line pre-commit cap. The plan
