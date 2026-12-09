@@ -333,7 +333,8 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
   /// spelling so a later exact lookup cannot miss. When several stored keys map
   /// to one root, the key that already equals the registered spelling wins;
   /// otherwise the first in file order wins. Values are trimmed and must be
-  /// non-blank, at most 60 code points, and free of control characters.
+  /// non-blank, at most [maxProjectRootAliasLength] code points, and free of
+  /// control characters.
   ///
   /// When [collectWarnings] is true, one warning per category is appended to
   /// [warnings].

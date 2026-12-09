@@ -20,9 +20,10 @@ class ProjectAliasEdit {
 /// Edits the display alias for one project root.
 ///
 /// Returns a [ProjectAliasEdit] through `Navigator.pop`, or null when the user
-/// cancels. Validation mirrors the preferences store — trimmed, 1–60 code
-/// points, no control characters — and additionally rejects a name that would
-/// collide with another root, using the same resolver the sidebar renders with.
+/// cancels. Validation mirrors the preferences store — trimmed, at most
+/// [maxProjectRootAliasLength] code points, no control characters — and
+/// additionally rejects a name that would collide with another root, using the
+/// same resolver the sidebar renders with.
 class ProjectAliasDialog extends ConsumerStatefulWidget {
   /// Creates the dialog.
   const new({

@@ -8,6 +8,7 @@ import 'package:agents_config_helper/screens/manage_project_roots_dialog.dart';
 import 'package:agents_config_helper/services/discovery_preferences_store.dart';
 import 'package:agents_config_helper/services/discovery_service.dart';
 import 'package:agents_config_helper/state/providers.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -255,6 +256,30 @@ void main() {
 
     expect(find.textContaining('code points or fewer'), findsOneWidget);
     expect(store.writes, hasLength(1));
+  });
+
+  testWidgets('the rename control exposes a tap semantic action', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+
+    await _openDialog(
+      tester,
+      store: _MutableStore(rootPaths: [rootA]),
+      roots: [rootA],
+    );
+
+    final node = tester.getSemantics(
+      find.bySemanticsLabel('Rename project root'),
+    );
+
+    // Excluding the IconButton's own semantics keeps the announcement single,
+    // so this node must carry the tap action itself or the labelled button is
+    // inert to assistive technology.
+    expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    expect(node.getSemanticsData().flagsCollection.isButton, isTrue);
+
+    handle.dispose();
   });
 
   testWidgets('a failed write surfaces a message', (tester) async {

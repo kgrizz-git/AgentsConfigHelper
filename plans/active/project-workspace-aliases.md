@@ -378,6 +378,15 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   the 60/61 supplementary-plane boundary — verified by sabotage that a `.length`-based
   dialog check fails the boundary test.
 
+- 2026-12-09 — CHUNK 4 REVIEW FIX: Kimi caught an accessibility regression I introduced.
+  Wrapping the rename `IconButton` in `ExcludeSemantics` removed its semantic tap action,
+  and the outer `Semantics` node had no `onTap`, so assistive technology saw a labelled
+  button it could not activate. The node now carries `onTap` itself, with an explicit
+  `container: true` so it is a single node, and a semantics test asserts
+  `SemanticsAction.tap` and the button flag — verified by sabotage that dropping `onTap`
+  fails it. Also referenced `maxProjectRootAliasLength` in the doc comments so prose cannot
+  drift either.
+
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API

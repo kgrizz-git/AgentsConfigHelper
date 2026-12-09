@@ -97,11 +97,23 @@ class ManageProjectRootsDialog extends ConsumerWidget {
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Explicit semantic label; the tooltip alone is not a
-                        // guaranteed announced name.
+                        // Explicit label and explicit tap action: excluding the
+                        // button's own semantics keeps the announcement single,
+                        // but then this node must carry the action itself or
+                        // assistive tech sees a button it cannot activate.
                         Semantics(
+                          container: true,
                           label: 'Rename project root',
                           button: true,
+                          onTap: () => _editAlias(
+                            context,
+                            ref,
+                            root,
+                            derivedLabel: derived[root] ?? root,
+                            currentAlias: currentAlias,
+                            projectRoots: projectRoots,
+                            projectRootAliases: aliases,
+                          ),
                           child: ExcludeSemantics(
                             child: IconButton(
                               icon: const Icon(Icons.edit, size: 16),
