@@ -275,4 +275,246 @@ void main() {
       },
     );
   });
+
+  group('project root aliases', () {
+    Future<void> seed(Map<String, dynamic> json) async {
+      await preferencesFile.writeAsString(jsonEncode(json));
+    }
+
+    test('setProjectRootAlias stores an alias keyed by the root', () async {
+      await store.addProjectRoot(tempDir.path);
+
+      await store.setProjectRootAlias(tempDir.path, '  acme  ');
+
+      final result = await store.load();
+      expect(result.preferences.projectRootAliases, {
+        p.normalize(tempDir.path): 'acme',
+      });
+      expect(result.warnings, isEmpty);
+    });
+
+    test('null and blank aliases clear instead of rejecting', () async {
+      await store.addProjectRoot(tempDir.path);
+      await store.setProjectRootAlias(tempDir.path, 'acme');
+
+      await store.setProjectRootAlias(tempDir.path, null);
+      expect((await store.load()).preferences.projectRootAliases, isEmpty);
+
+      await store.setProjectRootAlias(tempDir.path, 'acme');
+      await store.setProjectRootAlias(tempDir.path, '   ');
+      expect((await store.load()).preferences.projectRootAliases, isEmpty);
+    });
+
+    test('clearing an unregistered root is allowed and idempotent', () async {
+      await seed({
+        'version': 1,
+        'projectRoots': <String>[],
+        'projectRootAliases': <String, String>{},
+      });
+
+      await store.setProjectRootAlias(tempDir.path, null);
+
+      expect((await store.load()).preferences.projectRootAliases, isEmpty);
+    });
+
+    test('setting an alias for an unregistered root throws', () async {
+      expect(
+        () => store.setProjectRootAlias(tempDir.path, 'acme'),
+        throwsA(isA<UnregisteredProjectRootException>()),
+      );
+    });
+
+    test('rejects a non-absolute root when setting', () async {
+      expect(
+        () => store.setProjectRootAlias('relative/path', 'acme'),
+        throwsA(isA<InvalidPathException>()),
+      );
+    });
+
+    test('rejects control characters anywhere, including edges', () async {
+      await store.addProjectRoot(tempDir.path);
+      for (final bad in ['a\nb', 'a\tb', '\tacme', 'acme\n']) {
+        expect(
+          () => store.setProjectRootAlias(tempDir.path, bad),
+          throwsA(isA<InvalidAliasException>()),
+          reason: 'value: ${bad.replaceAll('\n', r'\n')}',
+        );
+      }
+      expect((await store.load()).preferences.projectRootAliases, isEmpty);
+    });
+
+    test('rejects an alias longer than 60 code points', () async {
+      await store.addProjectRoot(tempDir.path);
+      final tooLong = 'a' * 61;
+      expect(
+        () => store.setProjectRootAlias(tempDir.path, tooLong),
+        throwsA(isA<InvalidAliasException>()),
+      );
+
+      final justRight = 'b' * 60;
+      await store.setProjectRootAlias(tempDir.path, justRight);
+      expect(
+        (await store.load()).preferences.projectRootAliases[p.normalize(
+          tempDir.path,
+        )],
+        justRight,
+      );
+    });
+
+    test('removing a root removes its alias in the same write', () async {
+      await store.addProjectRoot(tempDir.path);
+      await store.setProjectRootAlias(tempDir.path, 'acme');
+
+      await store.removeProjectRoot(tempDir.path);
+
+      final result = await store.load();
+      expect(result.preferences.projectRoots, isEmpty);
+      expect(result.preferences.projectRootAliases, isEmpty);
+    });
+
+    test(
+      'a legacy file without the key loads no aliases and no warnings',
+      () async {
+        await seed({
+          'version': 1,
+          'projectRoots': [tempDir.path],
+        });
+
+        final result = await store.load();
+
+        expect(result.preferences.projectRootAliases, isEmpty);
+        expect(result.preferences.projectRoots, hasLength(1));
+        expect(result.warnings, isEmpty);
+      },
+    );
+
+    test('drops aliases for roots that are not registered', () async {
+      await seed({
+        'version': 1,
+        'projectRoots': <String>[],
+        'projectRootAliases': {p.normalize(tempDir.path): 'acme'},
+      });
+
+      final result = await store.load();
+
+      expect(result.preferences.projectRootAliases, isEmpty);
+      expect(
+        result.warnings,
+        contains(contains('unregistered or non-absolute')),
+      );
+    });
+
+    test(
+      'drops persisted blank, over-long, and control-character values',
+      () async {
+        final roots = [p.normalize(tempDir.path)];
+        await seed({
+          'version': 1,
+          'projectRoots': roots,
+          'projectRootAliases': {roots.first: 'bad\nvalue'},
+        });
+        expect((await store.load()).preferences.projectRootAliases, isEmpty);
+
+        await seed({
+          'version': 1,
+          'projectRoots': roots,
+          'projectRootAliases': {roots.first: '   '},
+        });
+        expect((await store.load()).preferences.projectRootAliases, isEmpty);
+
+        await seed({
+          'version': 1,
+          'projectRoots': roots,
+          'projectRootAliases': {roots.first: 'x' * 61},
+        });
+        expect((await store.load()).preferences.projectRootAliases, isEmpty);
+      },
+    );
+
+    test('warns when projectRootAliases is not an object', () async {
+      await seed({
+        'version': 1,
+        'projectRoots': <String>[],
+        'projectRootAliases': ['nope'],
+      });
+
+      final result = await store.load();
+
+      expect(result.preferences.projectRootAliases, isEmpty);
+      expect(result.warnings, contains(contains('is not an object')));
+    });
+
+    test('warns when aliases contain non-string entries', () async {
+      await seed({
+        'version': 1,
+        'projectRoots': <String>[],
+        'projectRootAliases': {p.normalize(tempDir.path): 42},
+      });
+
+      final result = await store.load();
+
+      expect(result.preferences.projectRootAliases, isEmpty);
+      expect(result.warnings, contains(contains('non-string entries')));
+    });
+
+    test('rekeys a non-normalized alias key onto the root', () async {
+      final registered = p.normalize(tempDir.path);
+      // Same directory, spelled with a trailing separator and a dot segment.
+      final variant = p.join(registered, '.', '');
+      await seed({
+        'version': 1,
+        'projectRoots': [registered],
+        'projectRootAliases': {variant: 'acme'},
+      });
+
+      final result = await store.load();
+
+      expect(result.preferences.projectRootAliases, {registered: 'acme'});
+    });
+
+    test('an exact-spelling key wins over a normalized variant', () async {
+      final registered = p.normalize(tempDir.path);
+      final variant = p.join(registered, '.', '');
+      await seed({
+        'version': 1,
+        'projectRoots': [registered],
+        'projectRootAliases': {variant: 'variant', registered: 'exact'},
+      });
+
+      final result = await store.load();
+
+      expect(result.preferences.projectRootAliases, {registered: 'exact'});
+      expect(
+        result.warnings,
+        contains(contains('Merged duplicate projectRootAliases keys')),
+      );
+    });
+
+    test('unknown top-level keys still survive a save', () async {
+      await seed({
+        'version': 1,
+        'futureKey': {'nested': true},
+      });
+
+      await store.addProjectRoot(tempDir.path);
+
+      final json = jsonDecode(
+        await preferencesFile.readAsString(),
+      ) as Map<String, dynamic>;
+      expect(json['futureKey'], {'nested': true});
+    });
+
+    test('the canonical root path is stored unchanged as the key', () async {
+      await store.addProjectRoot(tempDir.path);
+      await store.setProjectRootAlias(tempDir.path, 'acme');
+
+      final json = jsonDecode(
+        await preferencesFile.readAsString(),
+      ) as Map<String, dynamic>;
+      final aliases = json['projectRootAliases'] as Map<String, dynamic>;
+
+      expect(aliases.keys.single, p.normalize(tempDir.path));
+      expect(aliases.values.single, 'acme');
+    });
+  });
 }

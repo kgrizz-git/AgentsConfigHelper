@@ -286,6 +286,17 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   implementers; `_LabelPreferencesStore` (`test/widgets/main_shell_project_labels_test.dart:151`)
   extends `_StaticRootsStore` and inherits that stub.
 
+- 2026-12-09 — IMPLEMENTATION CHUNK 1 PENDING REVIEW: preferences model gains
+  `projectRootAliases` (additive JSON map, `knownKeys` updated in place); the store gains
+  `setProjectRootAlias(root, alias?)` with the D3 validation order (trim → blank clears →
+  C0/C1 anywhere in the original input → 1–60 code points), drops the alias inside
+  `removeProjectRoot`, and applies D7 load/save hygiene (rekey by `_pathDedupKey` with
+  exact-spelling tie-break, value validation, orphan pruning, five warning categories).
+  All eight fakes stubbed with `UnsupportedError`. New tests: model round-trip/`extraFields`
+  isolation/immutability, 16 store cases including rekey and exact-wins on POSIX, and a
+  Windows-only case-folding file added to the Windows CI list. 783 tests, analyze/format/
+  docs-link clean.
+
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API

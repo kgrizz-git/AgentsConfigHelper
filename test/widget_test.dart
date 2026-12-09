@@ -147,6 +147,10 @@ class _FakePreferencesStore implements IDiscoveryPreferencesStore {
   }
 
   @override
+  Future<void> setProjectRootAlias(String rootPath, String? alias) =>
+      throw UnsupportedError('setProjectRootAlias is not supported here');
+
+  @override
   Future<void> enableTomlStructuredSave() async {}
 
   @override
@@ -180,6 +184,10 @@ class _DelayedPreferencesStore implements IDiscoveryPreferencesStore {
 
   @override
   Future<void> removeProjectRoot(String path) async {}
+
+  @override
+  Future<void> setProjectRootAlias(String rootPath, String? alias) =>
+      throw UnsupportedError('setProjectRootAlias is not supported here');
 
   @override
   Future<void> enableTomlStructuredSave() async {}

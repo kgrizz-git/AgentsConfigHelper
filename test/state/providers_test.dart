@@ -45,6 +45,10 @@ class _FakeDiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
   Future<void> removeProjectRoot(String path) async {}
 
   @override
+  Future<void> setProjectRootAlias(String rootPath, String? alias) =>
+      throw UnsupportedError('setProjectRootAlias is not supported here');
+
+  @override
   Future<void> enableTomlStructuredSave() async {}
 
   @override
