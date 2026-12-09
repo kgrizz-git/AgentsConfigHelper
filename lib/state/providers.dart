@@ -168,6 +168,7 @@ class DiscoveryController extends _$DiscoveryController {
       items: result.items,
       warnings: warnings,
       projectRoots: prefs.projectRoots,
+      projectRootAliases: prefs.projectRootAliases,
     );
   }
 
@@ -213,6 +214,14 @@ class DiscoveryController extends _$DiscoveryController {
   Future<void> removeProjectRoot(String path) async {
     final prefsStore = ref.read(discoveryPreferencesStoreProvider);
     await prefsStore.removeProjectRoot(path);
+    await refresh();
+  }
+
+  /// Sets or clears the display alias for a registered project root, then
+  /// refreshes discovery so the sidebar picks it up.
+  Future<void> setProjectRootAlias(String rootPath, String? alias) async {
+    final prefsStore = ref.read(discoveryPreferencesStoreProvider);
+    await prefsStore.setProjectRootAlias(rootPath, alias);
     await refresh();
   }
 }

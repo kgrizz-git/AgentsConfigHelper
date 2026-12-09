@@ -332,6 +332,16 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   "non-empty and unique", and a case proving a collision does not demote unrelated
   aliases (guarding against "demote everything").
 
+- 2026-12-09 — IMPLEMENTATION CHUNK 3 PENDING REVIEW: `DiscoveryResult` carries
+  `projectRootAliases` (default `const {}`, included in `props`), populated in
+  `_runDiscovery` from the same preferences as `projectRoots`;
+  `DiscoveryController.setProjectRootAlias` writes then refreshes; `ShellSidebar` forwards
+  the map to `sidebarLabelFor`. The overview report and `ConfigOverviewScreen` are
+  untouched and the report snapshot still passes. Widget tests prove an alias renders above
+  the tool label, the canonical path stays the subtitle, an aliased row still activates by
+  config id, and other roots keep their derived labels. Controller tests prove the map
+  reaches the result and that the mutation writes then refreshes.
+
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API

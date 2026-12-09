@@ -123,14 +123,18 @@ class _SingleProjectDiscoveryService extends DiscoveryService {
 }
 
 class _StaticRootsStore implements IDiscoveryPreferencesStore {
-  new(this.roots);
+  new(this.roots, {this.aliases = const {}});
 
   final List<String> roots;
+  final Map<String, String> aliases;
 
   @override
   Future<DiscoveryPreferencesResult> load() async {
     return DiscoveryPreferencesResult(
-      preferences: DiscoveryPreferences(projectRoots: roots),
+      preferences: DiscoveryPreferences(
+        projectRoots: roots,
+        projectRootAliases: aliases,
+      ),
     );
   }
 
@@ -299,6 +303,100 @@ void main() {
             widget.isActive &&
             widget.titlePrefix == 'my-root' &&
             widget.subtitle == configPath,
+      ),
+      findsOneWidget,
+    );
+  });
+  testWidgets('renders the project alias above the tool label', (tester) async {
+    await _pumpShell(
+      tester,
+      discovery: _LabelDiscoveryService(),
+      store: _StaticRootsStore(
+        const [
+          '/alpha/very-long-workspace/app',
+          '/beta/another-long-workspace/app',
+        ],
+        aliases: const {'/alpha/very-long-workspace/app': 'acme'},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('acme'), findsOneWidget);
+    // Both rows share the same tool label; only the root prefix differs.
+    expect(find.text('Cursor Agent'), findsNWidgets(2));
+    // The other root keeps its derived label, which escalates one segment
+    // because both roots end in 'app'.
+    expect(find.text('another-long-workspace/app'), findsOneWidget);
+    expect(find.text('very-long-workspace/app'), findsNothing);
+  });
+
+  testWidgets('an alias leaves the canonical path as the subtitle', (
+    tester,
+  ) async {
+    await _pumpShell(
+      tester,
+      discovery: _LabelDiscoveryService(),
+      store: _StaticRootsStore(
+        const ['/alpha/very-long-workspace/app'],
+        aliases: const {'/alpha/very-long-workspace/app': 'acme'},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('acme'), findsOneWidget);
+    expect(
+      find.text('/alpha/very-long-workspace/app/config.json'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('selecting an aliased row still activates by config id', (
+    tester,
+  ) async {
+    final tempDir = Directory.systemTemp.createTempSync('ach-alias-select');
+    addTearDown(() {
+      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    });
+    final root = p.join(tempDir.path, 'my-root');
+    final configPath = p.join(root, '.cursor', 'permissions.json');
+    File(configPath)
+      ..createSync(recursive: true)
+      ..writeAsStringSync('{}');
+
+    await _pumpShell(
+      tester,
+      discovery: _SingleProjectDiscoveryService(
+        filePath: configPath,
+        id: 'alias-selection-id',
+      ),
+      store: _StaticRootsStore([root], aliases: {root: 'acme'}),
+    );
+
+    expect(find.text('acme'), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await tester.tap(find.text('acme'));
+      for (var i = 0; i < 50; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        final activeRows = tester.widgetList<SidebarItem>(
+          find.byWidgetPredicate(
+            (widget) => widget is SidebarItem && widget.isActive,
+          ),
+        );
+        if (activeRows.isNotEmpty) return;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    });
+    await tester.pump();
+
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is SidebarItem &&
+            widget.isActive &&
+            widget.titlePrefix == 'acme' &&
+            widget.subtitle == configPath &&
+            widget.title == 'Cursor Agent',
       ),
       findsOneWidget,
     );

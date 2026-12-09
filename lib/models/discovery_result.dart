@@ -25,6 +25,7 @@ class DiscoveryResult extends Equatable {
     required this.items,
     this.warnings = const [],
     this.projectRoots = const [],
+    this.projectRootAliases = const {},
   });
 
   /// The configurations found during the scan.
@@ -36,6 +37,18 @@ class DiscoveryResult extends Equatable {
   /// The project root directories that were scanned.
   final List<String> projectRoots;
 
+  /// Display-only aliases for [projectRoots], keyed by normalized root path.
+  ///
+  /// Carried alongside the roots so a sidebar row and the roots it belongs to
+  /// come from one scan. Discovery, matching, identity, and reporting never
+  /// read this.
+  final Map<String, String> projectRootAliases;
+
   @override
-  List<Object?> get props => [items, warnings, projectRoots];
+  List<Object?> get props => [
+    items,
+    warnings,
+    projectRoots,
+    projectRootAliases,
+  ];
 }
