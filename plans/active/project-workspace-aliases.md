@@ -1,6 +1,6 @@
 # Plan: Project Workspace Aliases
 
-Last reviewed: 2026-12-08
+Last reviewed: 2026-12-09
 Date: 2026-12-08
 Author: maintainers
 Status: draft
@@ -33,271 +33,359 @@ change which configurations belong to it.
 - Cloud sync, cross-machine alias sharing, or team-shared alias files. Aliases persist
   locally in the existing preferences file.
 - Editing any agent/IDE configuration file. Nothing here touches a tool's config.
+- Re-litigating the already-shipped labels bump (`0.2.1 → 0.2.2`). See D8 for why this slice
+  bumps differently.
 
-## Current-state baseline (2026-12-08 research)
+## Current-state baseline (2026-12-09 research)
 
 ### Persistence
 
 - `lib/models/discovery_preferences.dart` holds `version` (default `1`), `manualFilePaths`,
   `projectRoots`, `tomlStructuredSaveEnabled`, and `extraFields`. `fromJson` keeps unknown
-  keys in `extraFields` and re-emits them on save, so an older app build preserves keys it
+  keys in `extraFields` and `toJson` re-emits them, so an older app build preserves keys it
   does not understand. **There is no migration machinery** — `version` is read, validated
   as an int, and otherwise unused (no branching anywhere in the store).
 - `lib/services/discovery_preferences_store.dart` normalizes and deduplicates paths with
-  `_pathDedupKey` (case-insensitive on Windows only), rejects empty/non-absolute paths via
-  `_validatePath`, and confines paths to `_allowedRootPath` in macOS test-root mode
-  (`lib/main.dart:92`). Mutations are chained through `_serialize`, and writes go through
+  `_pathDedupKey` (**case-insensitive on Windows only**), rejects empty/non-absolute paths
+  via `_validatePath`, and confines paths to `_allowedRootPath` in macOS test-root mode
+  (`lib/main.dart:92`). Mutations are chained through `_serialize`; writes go through
   `writeTextAtomically`.
 - Public mutations: `addManualPath`, `removeManualPath`, `addProjectRoot`,
   `removeProjectRoot`, `enableTomlStructuredSave`, `disableTomlStructuredSave`.
-- **Eight test fakes implement `IDiscoveryPreferencesStore`** and would each need a stub
-  when the interface grows: `test/widget_test.dart` (two), `test/widgets/config_overview_screen_test.dart`,
-  `test/widgets/main_shell_feedback_test.dart`, `test/widgets/main_shell_project_labels_test.dart`,
-  `test/state/providers_test.dart`, `test/screens/recovery_handler_test_harness.dart`,
-  `test/screens/toml_opt_in_controller_test.dart`. This is the main cost driver behind the
-  one-method API decision below.
+- **Eight test fakes implement `IDiscoveryPreferencesStore`**: two in `test/widget_test.dart`,
+  plus `test/widgets/config_overview_screen_test.dart`,
+  `test/widgets/main_shell_feedback_test.dart`,
+  `test/widgets/main_shell_project_labels_test.dart`, `test/state/providers_test.dart`,
+  `test/screens/recovery_handler_test_harness.dart`,
+  `test/screens/toml_opt_in_controller_test.dart`. This drives the one-method API decision.
+- Windows CI runs a selected test list only (`file_operations_atomic_windows_test`,
+  `project_root_labels_test`, `project_root_labels_windows_test`), so any
+  Windows-specific alias case needs its own file added to that job.
 
 ### Plumbing
 
-- `DiscoveryController._runDiscovery` (`lib/state/providers.dart:100-167`) loads
-  preferences and passes `prefs.projectRoots` into `DiscoveryRequest`, then returns
+- `DiscoveryController._runDiscovery` (`lib/state/providers.dart:100-171`) loads
+  preferences once, passes `prefs.projectRoots` into `DiscoveryRequest`, and returns
   `DiscoveryResult(items:, warnings:, projectRoots: prefs.projectRoots)`.
-- `DiscoveryResult` (`lib/models/discovery_result.dart`) has exactly three fields —
-  `items`, `warnings`, `projectRoots` — and is consumed by `DiscoveryService`,
+- `DiscoveryResult` (`lib/models/discovery_result.dart`) has three fields — `items`,
+  `warnings`, `projectRoots` — and no serialization. It is consumed by `DiscoveryService`,
   `DiscoveryController`, and `buildOverviewModel`.
-- `ConfigOverviewScreen` passes `discovery.projectRoots` to `buildOverviewModel`, which
-  normalizes and uses them for target relevance and `displayPath`. Aliases must not reach
-  it.
+- `ConfigOverviewScreen:39-46` passes only `discovery.projectRoots` to
+  `buildOverviewModel`, which normalizes them for relevance and `displayPath`. Aliases must
+  not reach it. A checked-in report snapshot exists at
+  `test/reports/config_overview_report_test.dart:14`.
 
 ### Labelling and rendering
 
 - `lib/services/project_root_labels.dart` exposes `mostSpecificProjectRootFor` and
   `sidebarLabelFor({item, projectRoots})` returning `SidebarLabel(rootLabel, title)`.
-  `_rootLabelFor` escalates parent segments so distinct roots never render the same text.
+  `_rootLabelFor` is **private** and escalates parent segments so distinct roots never
+  render the same derived text.
 - `ShellSidebar.build` (`lib/screens/shell_sidebar.dart:128-131`) calls
   `sidebarLabelFor(item:, projectRoots:)` per row.
-- `SidebarItem.titlePrefix` renders above the title and **wraps** rather than ellipsizing,
-  deliberately, so labels cannot collapse.
+- `SidebarItem.titlePrefix` renders above the title and **wraps** rather than ellipsizing.
 - `ManageProjectRootsDialog` (`lib/screens/manage_project_roots_dialog.dart`, 67 lines)
   lists roots with a remove icon only. `AddPathDialog` collects a new root path.
 
 ### Version and policy
 
 - `VERSION` is `0.2.2`; `pubspec.yaml` is `0.2.2+4`.
-- `policies/changelog-conventions.md` maps a backward-compatible **user-visible feature** to
-  a MINOR bump. Repo history bumps the second digit for feature slices
-  (`0.1.0 → 0.2.0`, `0.2.1 → 0.2.2`), so this lands as `0.2.3` / `0.2.3+5`.
+- `policies/changelog-conventions.md:43-49` maps a backward-compatible **user-visible
+  feature** to **MINOR**, and `:81-84` requires the public changelog and version update in
+  the same PR. Under SemVer the minor digit is the second component, so this slice goes
+  **`0.2.2 → 0.3.0`**. The earlier labels slice bumped the third component
+  (`0.2.1 → 0.2.2`), which is a patch increment; that precedent does not override the
+  policy, and this plan follows the policy.
 
 ## Approach
 
-Store aliases additively in the existing preferences file, resolve them in the label
-helper, and surface them in the sidebar plus the existing project-roots dialog.
+Store aliases additively in the existing preferences file, resolve them through one shared,
+collision-safe label resolver, and surface them in the sidebar plus the existing
+project-roots dialog.
 
 ### Decisions
 
 **D1 — Storage shape.** Add `projectRootAliases: Map<String, String>` to
-`DiscoveryPreferences`, keyed by the **normalized** root path, with the alias text as the
-value. Serialized as a JSON object. No schema version bump: a missing key loads as `{}`
-(legacy files just have no aliases), and an older build preserves the key in
-`extraFields`. A version bump would imply a migration that does not exist and cannot be
-tested against a released schema.
+`DiscoveryPreferences`, keyed by the **normalized** root path, with alias text as the value.
+Serialized as a JSON object. No schema version bump: a missing key loads as `{}` (legacy
+files simply have no aliases), and an older build preserves the key in `extraFields`. A
+version bump would imply a migration that does not exist and cannot be tested against a
+released schema.
 
 **D2 — One store method, not two.**
-`Future<void> setProjectRootAlias(String rootPath, String? alias)` — a null or
-blank/whitespace alias clears it. One method keeps the eight test fakes to a single stub
-each, and clearing is naturally expressed rather than needing a second method.
+`Future<void> setProjectRootAlias(String rootPath, String? alias)` — null or blank clears.
+One method keeps the eight test fakes to a single stub each, and clearing is naturally
+expressed. The registered-root check happens **inside** the serialized action, after `load`,
+so a concurrent write cannot invalidate it.
 
-**D3 — Validation at the store boundary.** The root must be absolute, inside
-`_allowedRootPath` when confined, and **currently registered** in `projectRoots`;
-otherwise the write is rejected (an alias for an unregistered root is an orphan by
-construction). Alias text is trimmed, must be 1–60 characters after trimming, and must not
-contain newlines or other control characters. Blank input clears.
+**D3 — Validation at the store boundary.**
 
-**D4 — Duplicate aliases are rejected at input and degraded at render.** Two roots showing
-the same text defeats the purpose. The rename dialog validates against the **effective
-labels of all other roots** (alias if set, else derived) and blocks the save with an
-inline message. Because a hand-edited file can still contain a collision, the label helper
-also defends: if a root's alias duplicates any other root's effective label, that root
-falls back to its derived label for rendering. Validation makes collisions rare; the
-fallback makes them harmless.
+- The root is validated with `_validatePath(rootPath, allowRootPath: true)`, matching
+  `addProjectRoot`, so aliasing the test root itself is allowed when registering it is.
+- It must be **currently registered** in `projectRoots`; otherwise the write is rejected —
+  an alias for an unregistered root is an orphan by construction.
+- Alias text is trimmed, then measured in **Unicode code points** (`String.runes.length`),
+  not UTF-16 units or graphemes, and must be 1–60 code points.
+- **Control characters are rejected** explicitly: C0 (`U+0000`–`U+001F`, which includes
+  newline and tab) and C1 (`U+007F`–`U+009F`). Rejection is by code point, not by
+  `trim()` side effects.
+- Blank after trimming clears the alias, exactly like `null`.
+
+**D4 — Collision-safe resolution, computed set-wide.** Duplicates cannot be prevented
+forever: validation runs against the roots present at edit time, and later adding a root can
+introduce a collision. A single-pass "demote colliding aliases" rule is **not** sufficient —
+for roots `x`, `y`, `z` with aliases `q`, `q`, `x`, demoting the two `q` roots yields
+`x`, `y`, `x`, which collides again.
+
+The plan therefore specifies one pure helper, shared by rendering and by the dialog's
+validation so the two can never disagree:
+
+```dart
+/// Effective sidebar labels for [projectRoots], one per root, in input order.
+/// Each label is unique within the returned list.
+Map<String, String> effectiveRootLabels({
+  required List<String> projectRoots,
+  Map<String, String> projectRootAliases = const {},
+});
+```
+
+Algorithm:
+
+1. Seed each root's candidate label with its alias when one exists, else its derived label
+   from the existing escalation logic (extracted so this helper can use it).
+2. Compute duplicate candidate labels (compared **case-sensitively**, as displayed — `App`
+   and `app` render differently and are allowed).
+3. Demote **every aliased root participating in a duplicate** to its derived label.
+4. Repeat from step 2 until no duplicates remain.
+
+Termination: each pass strictly reduces the number of roots using an alias, and the
+all-derived state is unique because the existing escalation already guarantees that. The
+loop therefore cannot exceed the number of aliased roots.
+
+`sidebarLabelFor` uses this helper; `ManageProjectRootsDialog` uses the same helper to
+reject a new alias that would collide (it can now test the exact set including the
+candidate edit, instead of approximating).
 
 **D5 — Plumbing through `DiscoveryResult`.** Add
 `projectRootAliases: Map<String, String> = const {}` to `DiscoveryResult`, populated in
-`_runDiscovery` from the same loaded preferences as `projectRoots`. This keeps one source
-of truth per scan and avoids a second async provider that could disagree with the roots
-list. `buildOverviewModel` ignores the field.
+`_runDiscovery` from the same loaded preferences as `projectRoots`. One source of truth per
+scan; no second async provider that could disagree with the roots list.
+`buildOverviewModel` ignores the field.
 
 **D6 — Rendering.** `sidebarLabelFor` takes
-`projectRootAliases: Map<String, String> = const {}`. When a matching root has an alias,
-that alias becomes `rootLabel`; otherwise the existing derived/escalated label is used
-unchanged. The canonical path stays the `subtitle`, and `isActive` keeps comparing
-`configItem.id`, so selection identity is untouched.
+`projectRootAliases: Map<String, String> = const {}` and reads its root label from
+`effectiveRootLabels`. The canonical path stays the `subtitle`, and `isActive` keeps
+comparing `configItem.id`, so selection identity is untouched.
 
-**D7 — Lifecycle.** `removeProjectRoot` also drops that root's alias in the same write.
-On load, aliases whose key is not an absolute path or is not present in `projectRoots` are
-dropped with a warning, and non-string entries are dropped with a warning — the same
-tolerance the store already applies to path lists. This is what "migration" means here:
-legacy compatibility and orphan cleanup, not a schema transform.
+**D7 — Lifecycle and load-time hygiene.** `removeProjectRoot` drops that root's alias in the
+same save. `load()` then:
 
-**D8 — Version and changelog.** `VERSION` `0.2.2 → 0.2.3`, `pubspec.yaml`
-`0.2.2+4 → 0.2.3+5`; a `CHANGELOG.md` entry under Unreleased/Added; a `CHANGELOG.dev.md`
-entry recording the storage and API decisions.
+- Rejects a non-object `projectRootAliases` with a warning and uses `{}`.
+- **Rekeys** each entry to the registered root's exact normalized spelling, matching by
+  `_pathDedupKey` (case-insensitive on Windows only). When several keys map to one root, the
+  key that exactly equals the root's normalized spelling wins; otherwise the first in file
+  order wins. This prevents the Windows case-variant gap where an alias keyed `c:\work\app`
+  matches `C:\Work\App` for registration but misses an exact map lookup.
+- Applies **D3's value validation** to persisted aliases: drop non-string, blank, over-60,
+  and control-character values.
+- Drops aliases for roots not present in `projectRoots` (orphans) and aliases whose key is
+  not an absolute path.
+
+Warning categories, each emitted at most once per load: `projectRootAliases is not an
+object`, `ignored non-string alias value`, `ignored invalid alias value` (blank/too
+long/control characters), `ignored alias for an unregistered or invalid root`, and
+`merged duplicate alias keys`.
+
+**D8 — Version and changelog.** `VERSION` `0.2.2 → 0.3.0`, `pubspec.yaml`
+`0.2.2+4 → 0.3.0+5`; a `CHANGELOG.md` entry under Unreleased/Added; a `CHANGELOG.dev.md`
+entry recording the storage, API, resolver, and load-hygiene decisions.
 
 ### Alternatives considered
 
 | Option | Why not chosen |
 | --- | --- |
-| Separate `projectRootAliases.json` file | A second preferences file means a second atomic-write path, a second corrupt-file story, and an ordering hazard against `projectRoots`. The existing file already holds per-root data. |
-| Bump schema to `version: 2` with a migration | There is no migration framework and nothing to migrate: a missing key is a valid empty map. A version bump with no transform is noise that future readers would have to reason about. |
-| Put aliases in `DiscoveryRequest`/`DiscoveryResult` only (no persistence) | Aliases must survive a restart; they are user preferences, not scan output. |
-| A `projectRootAliasesProvider` instead of extending `DiscoveryResult` | Two async reads can disagree mid-edit, and the sidebar would need to handle a second loading state. Extending the existing result keeps roots and aliases atomic per scan. |
-| Store aliases keyed by alias text, or by index | Index breaks on removal/reorder; text keys make renames lose the association. The canonical normalized root path is the only stable key. |
-| Allow duplicate aliases and rely on parent escalation | Escalation cannot fix an exact duplicate alias; two rows would read identically. Rejecting at input is clearer. |
-| Rename inline in the sidebar row | The sidebar is a selection surface; an inline editor invites mis-taps and complicates the row's tap handler. The project-roots dialog already owns root management. |
+| Separate `projectRootAliases.json` file | A second preferences file means a second atomic-write path, a second corrupt-file story, and an ordering hazard against `projectRoots`. |
+| Bump schema to `version: 2` with a migration | No migration framework exists, and there is nothing to migrate: a missing key is a valid empty map. |
+| Persist aliases without a preferences round-trip | Aliases must survive restart; they are user preferences, not scan output. |
+| A `projectRootAliasesProvider` instead of extending `DiscoveryResult` | Two async reads can disagree mid-edit and the sidebar would need a second loading state. |
+| Key aliases by alias text or by list index | Index breaks on removal/reorder; text keys lose the association on rename. The canonical normalized path is the only stable key. |
+| Single-pass "demote colliding aliases" | Provably unsound (D4's `q`, `q`, `x` example): demotion can create a new collision. |
+| Reject duplicate aliases only at input | Cannot prevent collisions introduced later by adding a root, so a render-time resolver is required regardless. |
+| Rename inline in the sidebar row | The sidebar is a selection surface; an inline editor invites mis-taps and complicates `onTap`. The dialog already owns root management. |
 
 ## Proposed file changes
 
 ```text
-lib/models/discovery_preferences.dart             — add projectRootAliases map, JSON round-trip,
+lib/models/discovery_preferences.dart             — projectRootAliases map, JSON round-trip,
                                                     copyWith, props; keep knownKeys in sync
 lib/services/discovery_preferences_store.dart     — setProjectRootAlias(root, alias?); drop alias in
-                                                    removeProjectRoot; load-time alias validation,
-                                                    normalization, orphan pruning, warnings
+                                                    removeProjectRoot; rekey + validate + prune on
+                                                    load with defined warnings
 lib/models/discovery_result.dart                  — add projectRootAliases (default const {})
-lib/state/providers.dart                          — populate projectRootAliases from preferences
-lib/services/project_root_labels.dart             — alias map parameter, effective-label resolution,
-                                                    duplicate fallback
+lib/state/providers.dart                          — populate projectRootAliases; add setProjectRootAlias
+                                                    mutation that writes then refreshes
+lib/services/project_root_labels.dart             — public effectiveRootLabels helper (extracting the
+                                                    existing escalation), alias-aware sidebarLabelFor
 lib/screens/shell_sidebar.dart                    — pass result.projectRootAliases to sidebarLabelFor
-lib/screens/manage_project_roots_dialog.dart      — show canonical path, alias edit + reset actions,
-                                                    inline duplicate/length validation
-lib/widgets/project_alias_dialog.dart             — new: small editor dialog (text field, hint, validate)
-VERSION, pubspec.yaml                             — 0.2.3, 0.2.3+5
+lib/screens/manage_project_roots_dialog.dart      — show canonical path, alias + edit/reset actions,
+                                                    validate through effectiveRootLabels
+lib/widgets/project_alias_dialog.dart             — new: editor dialog (labelled field, hint, inline
+                                                    errors, Reset/Clear)
+VERSION, pubspec.yaml                             — 0.3.0, 0.3.0+5
 CHANGELOG.md, CHANGELOG.dev.md                    — user-facing entry + developer decisions
-TO_DO.md                                          — this plan's existing entry stays until completion
-test/services/discovery_preferences_store_test.dart — alias set/clear/validate/prune/remove-root cases
-test/services/project_root_labels_test.dart       — alias override, fallback, nested roots, scopes
-test/models/discovery_preferences_test.dart       — new: JSON round-trip and unknown-key preservation
-test/widgets/manage_project_roots_dialog_test.dart — new: edit, reset, duplicate rejection, path shown
+.github/workflows/ci.yml                          — add the alias Windows test to the Windows selection
+test/services/discovery_preferences_store_test.dart      — set/clear/validate/prune/remove-root cases
+test/services/discovery_preferences_alias_windows_test.dart — new: case-variant rekey (Windows only)
+test/models/discovery_preferences_test.dart       — new: JSON round-trip, unknown-key preservation
+test/services/project_root_labels_test.dart       — alias override, resolver collisions, scopes
+test/widgets/manage_project_roots_dialog_test.dart — new: edit, reset, duplicate/length rejection
 test/widgets/main_shell_project_labels_test.dart  — sidebar shows alias; path stays subtitle;
                                                     selection identity unchanged
 test/{widget,state,screens,widgets}/*             — eight existing fakes gain one stub method
 ```
+
+## Review record
+
+- 2026-12-09 — PLAN REVIEW: `opencode/nvidia/moonshotai/kimi-k3.1-pro` CHANGES REQUIRED,
+  three blocking findings, all valid:
+  1. The single-pass duplicate fallback was **unsound** — with roots `x`, `y`, `z` and
+     aliases `q`, `q`, `x`, demoting the colliding aliases yields `x`, `y`, `x`, a new
+     collision. Replaced with a set-wide iterative resolver behind one public helper shared
+     by rendering and dialog validation, so the two cannot disagree.
+  2. Load hygiene was under-specified: on Windows an alias key could match a root by
+     `_pathDedupKey` yet miss an exact map lookup, and persisted blank/oversized values were
+     not validated, so a blank alias would render an empty prefix. Rekeying and full value
+     validation on load are now specified, with defined warnings and a Windows-only test.
+  3. The version bump was wrong: the policy's MINOR applies to the second SemVer component,
+     so `0.2.2 → 0.3.0`, not `0.2.3`. The earlier labels slice's `0.2.1 → 0.2.2` was a patch
+     increment and does not override the policy.
+  Nits folded in: `allowRootPath: true` on the alias path validation, a precise length and
+  control-character definition, warning categories, awaited rename callbacks with visible
+  write-failure handling, accessibility requirements for the new control, and the two
+  missing CI gates (dart_code_linter metrics, doc-link checker unit tests).
 
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API
 
 - [ ] Add `projectRootAliases` to `DiscoveryPreferences`: field, default, `fromJson`
-      (string→string only, `Map.unmodifiable`), `toJson`, `copyWith`, `props`, and
-      `knownKeys`.
+      (string→string only, `Map.unmodifiable`), `toJson`, `copyWith`, `props`, `knownKeys`.
 - [ ] Add `setProjectRootAlias(String rootPath, String? alias)` to
-      `IDiscoveryPreferencesStore` and `DiscoveryPreferencesStore`; implement validation per
-      D3 and the clear-on-null/blank rule.
-- [ ] Make `removeProjectRoot` drop the alias for the removed root in the same save.
-- [ ] Implement load-time alias hygiene: normalize keys, dedupe case-insensitively on
-      Windows via `_pathDedupKey`, drop non-string entries and keys that are non-absolute or
-      absent from `projectRoots`, and warn once per category.
-- [ ] Update all eight test fakes with a one-line stub so the suite compiles.
-- [ ] Tests: set an alias and read it back; clear with null and with blank; reject a
-      non-absolute root, an outside-test-root root, and an unregistered root; trim; reject
-      over-60 chars and control characters; removing a root removes its alias; a legacy file
-      without the key loads `{}`; orphan and non-string aliases are dropped with warnings;
-      unknown top-level keys still survive a save.
+      `IDiscoveryPreferencesStore` and `DiscoveryPreferencesStore`; validate per D3 inside
+      the serialized action, after `load`.
+- [ ] Make `removeProjectRoot` drop the alias in the same save.
+- [ ] Implement load-time hygiene per D7: non-object fallback, rekeying by `_pathDedupKey`
+      with the documented tie-break, value validation, orphan pruning, and the five warning
+      categories.
+- [ ] Update all eight fakes with a stub that throws `UnsupportedError` so an accidental call
+      fails loudly rather than silently no-oping.
+- [ ] Tests: set and read back; clear with null and blank; reject non-absolute,
+      outside-test-root, and unregistered roots; trim; reject 0, 61 code points, and
+      C0/C1 control characters; removing a root removes its alias; legacy file without the
+      key loads `{}` with no warnings; malformed values dropped with the right warning;
+      orphan alias dropped; duplicate keys merged; unknown top-level keys still survive a
+      save.
+- [ ] New Windows-only test for case-variant alias keys, added to the Windows CI test list.
 
-### Phase 2: Label resolution
+### Phase 2: Collision-safe label resolution
 
-- [ ] Extend `sidebarLabelFor` with `projectRootAliases` and resolve the effective label per
-      D6: alias when present and unique, derived label otherwise.
-- [ ] Implement the duplicate fallback per D4 so a hand-edited collision degrades to the
-      derived label instead of rendering two identical rows.
-- [ ] Tests: alias replaces the derived label; no alias keeps current behaviour; alias
-      applies only to the matching root (including nested roots); a colliding alias falls
-      back for the colliding root only; user/manual scopes still get no prefix; trimming and
-      case of the key behave as specified.
+- [ ] Extract the existing derived-label escalation so it is callable, then add the public
+      `effectiveRootLabels` helper implementing D4's iterate-until-unique algorithm.
+- [ ] Extend `sidebarLabelFor` with `projectRootAliases` and resolve through the helper;
+      keep the derived-label output byte-identical when no aliases exist.
+- [ ] Tests: alias replaces the derived label; no alias keeps current output exactly; alias
+      applies only to its root including nested roots; **three-way collision**; **demotion
+      that creates a secondary collision**; alias equal to another root's derived label;
+      collision introduced by adding a root; case-differing aliases both render; the returned
+      map is always unique and in input order; user/manual scopes still get no prefix.
 
 ### Phase 3: Plumbing and sidebar rendering
 
-- [ ] Add `projectRootAliases` to `DiscoveryResult` with a `const {}` default and include it
-      in `props`.
-- [ ] Populate it in `DiscoveryController._runDiscovery` from the loaded preferences.
+- [ ] Add `projectRootAliases` to `DiscoveryResult` (default `const {}`, included in `props`).
+- [ ] Populate it in `DiscoveryController._runDiscovery`; add a `setProjectRootAlias`
+      mutation that writes then refreshes, matching the other preference edits.
 - [ ] Pass it through `ShellSidebar` into `sidebarLabelFor`.
-- [ ] Confirm `buildOverviewModel` and `ConfigOverviewScreen` are untouched and their
-      snapshots still pass.
+- [ ] Confirm `buildOverviewModel` and `ConfigOverviewScreen` are untouched and the report
+      snapshot still passes.
 - [ ] Widget tests: a project-scope row renders the alias above the tool label; the subtitle
-      remains the canonical path; selecting a row with an alias still activates by `id`;
-      narrow width still wraps the alias rather than ellipsizing.
+      stays the canonical path; selection still activates by `id`; narrow width wraps the
+      alias rather than ellipsizing.
 
 ### Phase 4: Rename controls
 
-- [ ] Add `lib/widgets/project_alias_dialog.dart`: a text field prefilled with the current
-      alias, the derived label shown as a hint, a Reset/Clear action, and inline validation
-      for length and duplicates.
-- [ ] Extend `ManageProjectRootsDialog`: show the canonical path (so the root is
-      identifiable while renamed), add an edit action per row, and show the current alias on
-      the row.
-- [ ] Wire save/clear through `DiscoveryController` (new `setProjectRootAlias` that writes
-      then refreshes), keeping the mutation-then-refresh pattern used by the other
-      preference edits.
-- [ ] Widget tests: edit an alias and see it applied; clear it and see the derived label
-      return; a duplicate alias is blocked with a visible message; a 61-character alias is
-      blocked; the canonical path remains visible in the dialog.
+- [ ] Add `lib/widgets/project_alias_dialog.dart`: a **labelled** text field prefilled with
+      the current alias, the derived label as hint text, Reset/Clear, and inline errors for
+      length, control characters, and collisions (validated through `effectiveRootLabels`
+      including the pending edit).
+- [ ] Extend `ManageProjectRootsDialog`: show the canonical path on each row (so a renamed
+      root stays identifiable), display the current alias, and add an edit action with a
+      tooltip and semantic label.
+- [ ] Wire save/clear through `DiscoveryController.setProjectRootAlias` with **awaited**
+      callbacks and visible failure handling (error snackbar on write failure), rather than
+      leaving store errors to an unawaited future.
+- [ ] Focus behaviour: opening the editor focuses the field; validation errors are announced
+      via the field's error text, not colour alone.
+- [ ] Widget tests: edit applies; clear restores the derived label; duplicate and
+      over-length input are blocked with visible messages; write failure surfaces an error;
+      the canonical path stays visible.
 
 ### Phase 5: Docs, version, and archival
 
-- [ ] `CHANGELOG.md` — user-facing entry describing aliases, where they appear, and that the
-      canonical path is unchanged.
-- [ ] `CHANGELOG.dev.md` — storage shape, the one-method API, the duplicate policy, and the
-      eight-fake cost.
-- [ ] `VERSION` → `0.2.3`, `pubspec.yaml` → `0.2.3+5`.
-- [ ] Update `docs/supported-tools.md` only if it describes sidebar labelling; otherwise
-      leave it alone.
-- [ ] Record chunk review clearances here, set status `complete`, remove the `TO_DO.md`
-      entry, and archive this plan as the **last** commit on the feature branch.
+- [ ] `CHANGELOG.md` — user-facing entry: aliases, where they appear, and that the canonical
+      path and discovery behaviour are unchanged.
+- [ ] `CHANGELOG.dev.md` — storage shape, one-method API, resolver algorithm, load hygiene,
+      and the eight-fake cost.
+- [ ] `VERSION` → `0.3.0`, `pubspec.yaml` → `0.3.0+5`.
+- [ ] Confirm `docs/supported-tools.md` needs no change (it does not document sidebar
+      labelling today).
+- [ ] Record chunk clearances, set status `complete`, remove the `TO_DO.md` entry, and
+      archive this plan as the **last** commit on the feature branch.
 
 ## Verification
 
 - [ ] `flutter analyze --fatal-infos` — clean
 - [ ] `dart format --output=none --set-exit-if-changed .` — clean
+- [ ] `flutter pub run dart_code_linter:metrics analyze lib --set-exit-on-violation-level=warning`
 - [ ] `flutter test` — full suite, including the eight updated fakes
 - [ ] `flutter test --coverage` plus the `Tests` job's `Check coverage (min 80%, excluding
       vendor)` step from `.github/workflows/ci.yml`
-- [ ] `python3 ci/scripts/check_doc_links.py --internal-only --catalog-strict` — clean
-- [ ] `bash hooks/scripts/check_file_length.sh` on every changed Dart file — passes
-- [ ] Manual reasoning check: no code path uses an alias for matching, identity, dedupe, or
-      reporting (grep for the alias field outside the label/UI/store files)
-- [ ] Legacy-file check: a preferences file written before this change loads with no
-      aliases, no warnings, and unchanged roots
+- [ ] `python3 ci/scripts/check_doc_links.py --internal-only --catalog-strict` and
+      `python3 ci/tests/test_check_doc_links.py`
+- [ ] `bash hooks/scripts/check_file_length.sh` on every changed Dart file
+- [ ] Windows job runs the new alias case-variant test
+- [ ] Reasoning check: grep proves the alias map is referenced only by the store, the label
+      helper, the controller, `DiscoveryResult`, and the alias UI — not by
+      `DiscoveryRequest`, `DiscoveredConfig`, dedupe, or the report
+- [ ] Legacy-file check: a preferences file written before this change loads with no aliases,
+      no warnings, and unchanged roots
 
 ## Open questions
 
-- [ ] **Alias length cap.** 60 characters is proposed to keep the wrapped sidebar row
-      readable. If a reviewer prefers no cap, validation shrinks to trim + control-character
-      rejection.
-- [ ] **Exact-duplicate policy vs. derived collisions.** D4 rejects an alias equal to
-      another root's effective label. The alternative is to allow it and always show the
-      canonical path as a tiebreaker, which is more permissive but noisier.
-- [ ] **Where the edit affordance lives.** A per-row pencil in the project-roots dialog is
-      proposed; renaming directly from the sidebar row is rejected above but worth
-      confirming.
+None outstanding. Resolved during review:
+
+- Alias length cap: **60 Unicode code points**, measured with `String.runes.length`.
+- Duplicate policy: **set-wide iterative demotion** (D4), not single-pass.
+- Edit affordance: a per-row pencil in the project-roots dialog; not inline in the sidebar.
 
 ## Risks
 
 | Risk | Likelihood | Impact | Mitigation |
 | --- | --- | --- | --- |
-| An alias leaks into matching or identity | low | high | The alias never enters `DiscoveryRequest`, `DiscoveredConfig`, or the report; a verification grep checks this, and tests assert `id`/`filePath` are unchanged. |
-| Eight fakes drift and mask a real interface change | medium | low | One interface method only; each fake gets an explicit "not supported here" stub so an accidental call fails loudly in tests. |
-| Duplicate aliases produce two identical rows | medium | medium | Rejected at input, and the render fallback degrades collisions to derived labels. |
-| Orphan aliases accumulate in the file | low | low | `removeProjectRoot` prunes; load drops orphans with a warning. |
-| Legacy or hand-edited files fail to load | low | high | Alias parsing is additive and tolerant, mirroring the existing path-list handling; explicit legacy-file test. |
-| Rename control mistaken for a filesystem rename | low | medium | The dialog shows the canonical path and labels the action as a display name; docs say the path is unchanged. |
+| An alias leaks into matching or identity | low | high | Aliases never enter `DiscoveryRequest`, `DiscoveredConfig`, or the report; a verification grep and tests assert `id`/`filePath` are unchanged. |
+| Resolver fails to terminate or still yields duplicates | low | high | Demotion strictly shrinks the alias set and the all-derived state is unique; tests cover three-way and secondary collisions. |
+| Windows case-variant keys desync from `projectRoots` | medium | medium | Rekey on load by `_pathDedupKey` to the registered spelling, with a dedicated Windows test in the Windows CI job. |
+| Hand-edited blank/oversized alias renders an empty or absurd prefix | medium | low | The same value validation runs on load, dropping invalid values with a warning. |
+| Eight fakes drift and mask a real interface change | medium | low | One interface method; stubs throw `UnsupportedError` so an accidental call fails loudly. |
+| Rename control mistaken for a filesystem rename | low | medium | The dialog shows the canonical path and the action is worded as a display name; docs state the path is unchanged. |
+| Legacy or hand-edited files fail to load | low | high | Additive, tolerant parsing mirroring the existing path-list handling, with an explicit legacy-file test. |
 | Scope creep into file-level aliases or report changes | medium | medium | Out of scope above; raise as a finding instead of expanding a chunk. |
 
 ## Completion steps (when status = complete)
 
-1. Update plan status to `complete` and record chunk clearances, the alias API shape, and
-   the full-branch review verdict.
+1. Update plan status to `complete`, recording chunk clearances, the alias API, the resolver
+   behaviour, and the full-branch review verdict.
 2. Log in `CHANGELOG.md` (user-facing) and `CHANGELOG.dev.md` (decisions).
-3. Bump `VERSION` and `pubspec.yaml`.
+3. Bump `VERSION` and `pubspec.yaml` to `0.3.0` / `0.3.0+5`.
 4. Remove the linked `TO_DO.md` entry.
 5. Move this file from `plans/active/` to `plans/archive/` as the **last** commit on the
    feature branch, so the archival rides in the implementation PR.

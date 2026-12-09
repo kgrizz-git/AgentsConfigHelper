@@ -12,7 +12,10 @@ Internal / developer-facing changes that do not belong in the public
   path (no schema bump, since a missing key is a valid empty map), exposes one store method
   `setProjectRootAlias(root, alias?)` to keep the eight existing test fakes to a single
   stub, validates at the store boundary, and resolves aliases only in the sidebar label
-  helper so the canonical path keeps owning matching and identity. Plan-only at this time.
+  helper so the canonical path keeps owning matching and identity. Resolution is a set-wide
+  iterative demotion behind one shared helper, so rendering and dialog validation cannot
+  disagree, and load rekeys and re-validates persisted aliases. Planned as `0.3.0`, a MINOR
+  bump per policy. Plan-only at this time.
 - **Main shell sidebar extraction plan:** added the now-archived
   `plans/archive/main-shell-sidebar-extraction.md` and its focused `TO_DO.md` entry for
   the shell file that had reached 687 lines against the 700-line pre-commit cap. The plan
