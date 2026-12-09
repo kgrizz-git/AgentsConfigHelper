@@ -92,6 +92,35 @@ class _MixedScopesDiscoveryService extends DiscoveryService {
   }
 }
 
+class _TwoProjectDiscoveryService extends DiscoveryService {
+  new({required this.alphaPath, required this.betaPath});
+
+  final String alphaPath;
+  final String betaPath;
+
+  @override
+  Future<DiscoveryResult> discoverConfigs(DiscoveryRequest request) async {
+    const descriptor = ToolDescriptor(
+      id: ToolId.cursor,
+      displayName: 'Cursor Agent',
+      targets: [],
+    );
+    DiscoveredConfig item(String path, String id) => DiscoveredConfig(
+      id: id,
+      filePath: path,
+      descriptor: descriptor,
+      scope: ConfigLocationScope.project,
+      kind: ConfigSourceKind.structuredConfig,
+      format: ConfigFormat.jsonc,
+      sourceLabel: descriptor.displayName,
+      fromCatalog: true,
+    );
+    return DiscoveryResult(
+      items: [item(alphaPath, 'alpha-id'), item(betaPath, 'beta-id')],
+    );
+  }
+}
+
 class _SingleProjectDiscoveryService extends DiscoveryService {
   new({required this.filePath, required this.id});
 
@@ -350,26 +379,33 @@ void main() {
     );
   });
 
-  testWidgets('selecting an aliased row still activates by config id', (
+  testWidgets('selecting an aliased row activates that row, not its sibling', (
     tester,
   ) async {
     final tempDir = Directory.systemTemp.createTempSync('ach-alias-select');
     addTearDown(() {
       if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
     });
-    final root = p.join(tempDir.path, 'my-root');
-    final configPath = p.join(root, '.cursor', 'permissions.json');
-    File(configPath)
-      ..createSync(recursive: true)
-      ..writeAsStringSync('{}');
+    final alphaRoot = p.join(tempDir.path, 'alpha-root');
+    final betaRoot = p.join(tempDir.path, 'beta-root');
+    final alphaPath = p.join(alphaRoot, '.cursor', 'permissions.json');
+    final betaPath = p.join(betaRoot, '.cursor', 'permissions.json');
+    for (final path in [alphaPath, betaPath]) {
+      File(path)
+        ..createSync(recursive: true)
+        ..writeAsStringSync('{}');
+    }
 
     await _pumpShell(
       tester,
-      discovery: _SingleProjectDiscoveryService(
-        filePath: configPath,
-        id: 'alias-selection-id',
+      discovery: _TwoProjectDiscoveryService(
+        alphaPath: alphaPath,
+        betaPath: betaPath,
       ),
-      store: _StaticRootsStore([root], aliases: {root: 'acme'}),
+      store: _StaticRootsStore(
+        [alphaRoot, betaRoot],
+        aliases: {alphaRoot: 'acme'},
+      ),
     );
 
     expect(find.text('acme'), findsOneWidget);
@@ -389,16 +425,18 @@ void main() {
     });
     await tester.pump();
 
-    expect(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is SidebarItem &&
-            widget.isActive &&
-            widget.titlePrefix == 'acme' &&
-            widget.subtitle == configPath &&
-            widget.title == 'Cursor Agent',
-      ),
-      findsOneWidget,
-    );
+    // Exactly one row is active, and it is the one that was tapped: with two
+    // rows, activation by label rather than identity would show up here.
+    final active = tester
+        .widgetList<SidebarItem>(
+          find.byWidgetPredicate(
+            (widget) => widget is SidebarItem && widget.isActive,
+          ),
+        )
+        .toList();
+    expect(active, hasLength(1));
+    expect(active.single.titlePrefix, 'acme');
+    expect(active.single.subtitle, alphaPath);
+    expect(active.single.title, 'Cursor Agent');
   });
 }

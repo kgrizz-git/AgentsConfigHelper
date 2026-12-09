@@ -81,8 +81,6 @@ its full entry, which remains the source of scope and completion detail.
 The durable sequence and architecture decisions are in the
 [Structured Configuration Roadmap](plans/active/structured-configuration-roadmap.md).
 
-### Project workspace aliases
-
 ### Safe exploratory testing
 
 - [ ] Token-free fixtures and the macOS-only `--test-root` staging smoke exercise automatic

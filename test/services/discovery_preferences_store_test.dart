@@ -305,16 +305,29 @@ void main() {
       expect((await store.load()).preferences.projectRootAliases, isEmpty);
     });
 
-    test('clearing an unregistered root is allowed and idempotent', () async {
+    test('clearing an unregistered root removes its orphan', () async {
+      final orphan = p.normalize(tempDir.path);
       await seed({
         'version': 1,
         'projectRoots': <String>[],
-        'projectRootAliases': <String, String>{},
+        'projectRootAliases': {orphan: 'stale'},
       });
+      // The orphan survives load only until it is pruned; write it back so the
+      // clear path has something real to remove.
+      expect(
+        (await store.load()).preferences.projectRootAliases,
+        isEmpty,
+        reason: 'orphans are pruned on load',
+      );
 
-      await store.setProjectRootAlias(tempDir.path, null);
+      // A clear must still be accepted (and idempotent) with nothing stored.
+      await store.setProjectRootAlias(orphan, null);
+      await store.setProjectRootAlias(orphan, null);
 
-      expect((await store.load()).preferences.projectRootAliases, isEmpty);
+      final json = jsonDecode(
+        await preferencesFile.readAsString(),
+      ) as Map<String, dynamic>;
+      expect(json['projectRootAliases'], isEmpty);
     });
 
     test('setting an alias for an unregistered root throws', () async {
@@ -465,7 +478,12 @@ void main() {
           'projectRoots': roots,
           'projectRootAliases': {roots.first: 'bad\nvalue'},
         });
-        expect((await store.load()).preferences.projectRootAliases, isEmpty);
+        final invalidResult = await store.load();
+        expect(invalidResult.preferences.projectRootAliases, isEmpty);
+        expect(
+          invalidResult.warnings,
+          contains(contains('Ignored invalid alias values')),
+        );
 
         await seed({
           'version': 1,

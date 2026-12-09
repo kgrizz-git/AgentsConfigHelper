@@ -108,10 +108,12 @@ class ManageProjectRootsDialog extends ConsumerWidget {
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Explicit label and explicit tap action: excluding the
-                        // button's own semantics keeps the announcement single,
-                        // but then this node must carry the action itself or
-                        // assistive tech sees a button it cannot activate.
+                        // The tooltip sets a tooltip property, not a label, so
+                        // an explicit node is required for the announced name.
+                        // It carries the tap action itself; excluding the inner
+                        // button keeps one announcement instead of two. Both
+                        // the keyboard path (onPressed) and the screen-reader
+                        // path (onTap) run the same closure.
                         Semantics(
                           container: true,
                           label: 'Rename project root',

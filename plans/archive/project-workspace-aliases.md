@@ -404,6 +404,21 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   review folded in: one shared `rename` closure for `onTap`/`onPressed`, and semantics
   disposal in a `finally`.
 
+- 2026-12-09 — FULL-BRANCH REVIEW: `opencode-go/subq-savant-1.4-free` returned CHANGES
+  REQUIRED on one blocking item: `CHANGELOG.md` still said user-editable aliases "remain
+  deferred", contradicting the new entry — fixed by pointing it at the shipped entry. Its
+  nits are applied: the developer-changelog plan bullet now targets the archive in past
+  tense; the empty `TO_DO.md` aliases section is gone and the archived labels plan's
+  tracking is `completed`; the weak clear test now seeds and inspects an orphan; the
+  persisted-invalid-value test asserts the "Ignored invalid alias values" warning; the
+  selection test now uses two rows and asserts exactly one is active, so label-based
+  activation cannot pass it. Savant's semantics/focus note is recorded as accepted
+  divergence: the tooltip sets a tooltip property rather than a label, so an explicit node
+  is required, and it carries the tap action itself — verified by a test that fails when
+  `onTap` is removed. Savant judged the branch clean enough to open a PR provided the
+  Windows job is green before merge, and did not require the Windows-only paths to be made
+  locally testable.
+
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API
