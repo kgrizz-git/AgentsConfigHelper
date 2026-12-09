@@ -83,6 +83,17 @@ class ManageProjectRootsDialog extends ConsumerWidget {
                 itemBuilder: (context, index) {
                   final root = projectRoots[index];
                   final currentAlias = aliases[root];
+                  // One closure shared by the visual tap and the semantics
+                  // action, so the two cannot drift apart.
+                  void rename() => _editAlias(
+                    context,
+                    ref,
+                    root,
+                    derivedLabel: derived[root] ?? root,
+                    currentAlias: currentAlias,
+                    projectRoots: projectRoots,
+                    projectRootAliases: aliases,
+                  );
                   return ListTile(
                     title: Text(
                       labels[root] ?? root,
@@ -105,29 +116,13 @@ class ManageProjectRootsDialog extends ConsumerWidget {
                           container: true,
                           label: 'Rename project root',
                           button: true,
-                          onTap: () => _editAlias(
-                            context,
-                            ref,
-                            root,
-                            derivedLabel: derived[root] ?? root,
-                            currentAlias: currentAlias,
-                            projectRoots: projectRoots,
-                            projectRootAliases: aliases,
-                          ),
+                          onTap: rename,
                           child: ExcludeSemantics(
                             child: IconButton(
                               icon: const Icon(Icons.edit, size: 16),
                               color: AppColors.textSecondaryDark,
                               tooltip: 'Rename project root',
-                              onPressed: () => _editAlias(
-                                context,
-                                ref,
-                                root,
-                                derivedLabel: derived[root] ?? root,
-                                currentAlias: currentAlias,
-                                projectRoots: projectRoots,
-                                projectRootAliases: aliases,
-                              ),
+                              onPressed: rename,
                             ),
                           ),
                         ),

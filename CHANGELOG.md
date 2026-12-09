@@ -10,6 +10,15 @@ uses [Semantic Versioning](https://semver.org/).
 ## Unreleased
 
 ### Added
+- **Project root names.** Project roots can now be given a short display name from
+  **Manage Project Roots**, so the sidebar shows `acme-api` instead of a derived
+  path segment. Renaming is display-only: the canonical root path stays the
+  identity used for discovery, matching, and reporting, and the full path remains
+  visible in the sidebar subtitle and in the manage dialog. Names are validated
+  locally (length and control characters), and a name that would collide with
+  another root's visible label is rejected; if a collision ever reaches the stored
+  file, the affected roots fall back to their derived labels rather than showing
+  duplicate text. Clearing a name restores the derived label.
 - **Project root sidebar labels.** Project-scope sidebar entries now show which
   registered project root they came from: the root label renders on its own line
   above the tool label and wraps at narrow sidebar widths so distinct roots do not

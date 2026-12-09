@@ -7,10 +7,9 @@ items from the body; do not add more than needed to restore the queue. Each item
 its full entry, which remains the source of scope and completion detail.
 
 1. [Structured configuration presentation](#structured-configuration-presentation)
-2. [Project workspace aliases](#project-workspace-aliases)
-3. [macOS local execution follow-through](#macos-local-execution-follow-through)
-4. [Tool catalog integrity acceptance](#tool-catalog-integrity-acceptance-follow-through)
-5. [Safe exploratory testing](#safe-exploratory-testing)
+2. [macOS local execution follow-through](#macos-local-execution-follow-through)
+3. [Tool catalog integrity acceptance](#tool-catalog-integrity-acceptance-follow-through)
+4. [Safe exploratory testing](#safe-exploratory-testing)
 
 ## Backlog maintenance
 
@@ -83,16 +82,6 @@ The durable sequence and architecture decisions are in the
 [Structured Configuration Roadmap](plans/active/structured-configuration-roadmap.md).
 
 ### Project workspace aliases
-
-- [ ] **Project workspace root aliases:** let a user name each registered project root so
-      the sidebar shows a short alias instead of the derived segment label. Aliases are
-      display-only: the canonical normalized path stays the matching key for discovery,
-      identity, and reporting. Stored additively in `DiscoveryPreferences`, validated at
-      the store boundary, renamed through the project-roots dialog, and collapsed to the
-      derived label if a duplicate ever slips in. See
-      [plans/active/project-workspace-aliases.md](plans/active/project-workspace-aliases.md).
-      Builds on the archived
-      [project workspace labels plan](plans/archive/project-workspace-labels.md).
 
 ### Safe exploratory testing
 

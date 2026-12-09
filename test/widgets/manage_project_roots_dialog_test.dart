@@ -262,24 +262,26 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
+    try {
+      await _openDialog(
+        tester,
+        store: _MutableStore(rootPaths: [rootA]),
+        roots: [rootA],
+      );
 
-    await _openDialog(
-      tester,
-      store: _MutableStore(rootPaths: [rootA]),
-      roots: [rootA],
-    );
+      final node = tester.getSemantics(
+        find.bySemanticsLabel('Rename project root'),
+      );
 
-    final node = tester.getSemantics(
-      find.bySemanticsLabel('Rename project root'),
-    );
-
-    // Excluding the IconButton's own semantics keeps the announcement single,
-    // so this node must carry the tap action itself or the labelled button is
-    // inert to assistive technology.
-    expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
-    expect(node.getSemanticsData().flagsCollection.isButton, isTrue);
-
-    handle.dispose();
+      // Excluding the IconButton's own semantics keeps the announcement
+      // single, so this node must carry the tap action itself or the labelled
+      // button is inert to assistive technology.
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      expect(node.getSemanticsData().flagsCollection.isButton, isTrue);
+    } finally {
+      // Guarantees disposal even when an assertion fails.
+      handle.dispose();
+    }
   });
 
   testWidgets('a failed write surfaces a message', (tester) async {

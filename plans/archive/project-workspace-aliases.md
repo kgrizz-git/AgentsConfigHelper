@@ -3,12 +3,12 @@
 Last reviewed: 2026-12-09
 Date: 2026-12-08
 Author: maintainers
-Status: draft
+Status: complete
 Linked issue/PR: n/a
 Related: [Project workspace labels (archived)](../archive/project-workspace-labels.md),
 [Discovery preferences store](../../lib/services/discovery_preferences_store.dart),
 [Sidebar label helper](../../lib/services/project_root_labels.dart)
-Tracking: [TO_DO.md — Project workspace aliases](../../TO_DO.md#project-workspace-aliases)
+Tracking: completed
 
 ## Goal
 
@@ -386,6 +386,23 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   `SemanticsAction.tap` and the button flag — verified by sabotage that dropping `onTap`
   fails it. Also referenced `maxProjectRootAliasLength` in the doc comments so prose cannot
   drift either.
+
+- 2026-12-09 — IMPLEMENTATION CHUNK 4 CLEARED (final): both reviewers verified the restored
+  semantic tap action, the single contained node, and that the test discriminates. Nits
+  applied: one `rename` closure shared by `onTap` and `onPressed` so the two cannot drift,
+  and the semantics handle is disposed in a `finally` so a failing assertion still cleans
+  up.
+- 2026-12-09 — PHASE 5 COMPLETE: public changelog entry describing names as display-only
+  with collision handling and fallback; developer entry recording the storage shape, the
+  one-method API, the validation order, load hygiene, and the iterative resolver;
+  `VERSION` 0.3.0 and `pubspec.yaml` 0.3.0+5 (MINOR, per policy, correcting the earlier
+  slice's patch-digit bump); `docs/supported-tools.md` unchanged, since it does not
+  document sidebar labelling. Plan archived as the last commit on the branch.
+
+- 2026-12-09 — FINAL STATE: 821 tests pass; analyze, format, and docs-link clean;
+  coverage 87.11% (4305/4942, vendor excluded); file-length hook passes. Nits from the last
+  review folded in: one shared `rename` closure for `onTap`/`onPressed`, and semantics
+  disposal in a `finally`.
 
 ## Phases & checklist
 
