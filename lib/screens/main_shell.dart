@@ -5,11 +5,10 @@ import 'package:agents_config_helper/models/discovered_config.dart';
 import 'package:agents_config_helper/models/tool_config.dart';
 import 'package:agents_config_helper/parsers/config_parser.dart';
 import 'package:agents_config_helper/screens/config_overview_screen.dart';
+import 'package:agents_config_helper/screens/manage_project_roots_dialog.dart';
 import 'package:agents_config_helper/screens/recovery_handler.dart';
-import 'package:agents_config_helper/screens/shell_sidebar_header.dart';
+import 'package:agents_config_helper/screens/shell_sidebar.dart';
 import 'package:agents_config_helper/screens/toml_opt_in_controller.dart';
-import 'package:agents_config_helper/screens/tool_id_icons.dart';
-import 'package:agents_config_helper/services/project_root_labels.dart';
 import 'package:agents_config_helper/state/providers.dart';
 import 'package:agents_config_helper/theme/app_colors.dart';
 import 'package:agents_config_helper/theme/app_text_styles.dart';
@@ -17,7 +16,6 @@ import 'package:agents_config_helper/utils/open_directory.dart';
 import 'package:agents_config_helper/widgets/add_path_dialog.dart';
 import 'package:agents_config_helper/widgets/config_editor.dart';
 import 'package:agents_config_helper/widgets/history_modal.dart';
-import 'package:agents_config_helper/widgets/sidebar_item.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:multi_split_view/multi_split_view.dart';
@@ -336,7 +334,7 @@ class _MainShellState extends ConsumerState<MainShell>
   void _showManageProjectRootsDialog() {
     showDialog<void>(
       context: context,
-      builder: (context) => _ManageProjectRootsDialog(
+      builder: (context) => ManageProjectRootsDialog(
         onRemove: (path) {
           unawaited(
             ref
@@ -374,126 +372,17 @@ class _MainShellState extends ConsumerState<MainShell>
         size: 250,
         min: 200,
         builder: (context, area) {
-          final discoveryState = ref.watch(discoveryControllerProvider);
-          final testRoot = ref.watch(testRootPathProvider);
-
-          return Material(
-            color: AppColors.sidebarDark,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (testRoot case final activeTestRoot?)
-                  Container(
-                    width: double.infinity,
-                    color: AppColors.warning,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    child: Text(
-                      'TEST ROOT MODE — $activeTestRoot',
-                      style: AppTextStyles.uiSecondary.copyWith(
-                        color: Colors.black,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ShellSidebarHeader(
-                  onShowOverview: _toggleOverview,
-                  onAddManualPath: () => unawaited(_showAddManualPathDialog()),
-                  onAddProjectRoot: () =>
-                      unawaited(_showAddProjectRootDialog()),
-                  onManageProjectRoots: _showManageProjectRootsDialog,
-                  onOpenBackups: () => unawaited(_openBackupsFolder()),
-                  onRefresh: () => unawaited(
-                    ref.read(discoveryControllerProvider.notifier).refresh(),
-                  ),
-                ),
-                Expanded(
-                  child: discoveryState.when(
-                    data: (result) {
-                      final warningBanner = result.warnings.isEmpty
-                          ? null
-                          : ConstrainedBox(
-                              // Cap height and scroll internally so a burst
-                              // of warnings can't overflow or crowd out the
-                              // config list.
-                              constraints: const BoxConstraints(maxHeight: 160),
-                              child: SingleChildScrollView(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(20),
-                                  child: Text(
-                                    result.warnings
-                                        .map((w) => w.message)
-                                        .join('\n'),
-                                    style: const TextStyle(
-                                      color: AppColors.error,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-
-                      if (result.items.isEmpty) {
-                        return warningBanner ??
-                            const Padding(
-                              padding: EdgeInsets.all(20),
-                              child: Text(
-                                'No configurations found.',
-                                style: AppTextStyles.uiSecondary,
-                              ),
-                            );
-                      }
-                      final list = ListView.builder(
-                        itemCount: result.items.length,
-                        itemBuilder: (context, index) {
-                          final configItem = result.items[index];
-                          final label = sidebarLabelFor(
-                            item: configItem,
-                            projectRoots: result.projectRoots,
-                          );
-                          return SidebarItem(
-                            titlePrefix: label.rootLabel,
-                            title: label.title,
-                            subtitle: configItem.filePath,
-                            icon: configItem.descriptor != null
-                                ? iconForToolId(configItem.descriptor!.id)
-                                : Icons.insert_drive_file,
-                            isActive: _activeConfigId == configItem.id,
-                            onTap: () async {
-                              await _loadConfig(configItem);
-                            },
-                            onRemove: configItem.isManual
-                                ? () => _removeManualConfig(configItem)
-                                : null,
-                          );
-                        },
-                      );
-
-                      if (warningBanner == null) return list;
-                      // Surface warnings even when configs were found, so a bad
-                      // manual path or unresolved home dir isn't silently
-                      // hidden behind a non-empty list.
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          warningBanner,
-                          Expanded(child: list),
-                        ],
-                      );
-                    },
-                    loading: () =>
-                        const Center(child: CircularProgressIndicator()),
-                    error: (e, st) => Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Text(
-                        'Error: $e',
-                        style: const TextStyle(color: AppColors.error),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+          return ShellSidebar(
+            activeConfigId: _activeConfigId,
+            onSelect: _loadConfig,
+            onRemoveManualConfig: _removeManualConfig,
+            onShowOverview: _toggleOverview,
+            onAddManualPath: () => unawaited(_showAddManualPathDialog()),
+            onAddProjectRoot: () => unawaited(_showAddProjectRootDialog()),
+            onManageProjectRoots: _showManageProjectRootsDialog,
+            onOpenBackups: () => unawaited(_openBackupsFolder()),
+            onRefresh: () => unawaited(
+              ref.read(discoveryControllerProvider.notifier).refresh(),
             ),
           );
         },
@@ -627,61 +516,6 @@ class _MainShellState extends ConsumerState<MainShell>
         ),
         child: MultiSplitView(controller: _controller),
       ),
-    );
-  }
-}
-
-class _ManageProjectRootsDialog extends ConsumerWidget {
-  const new({required this.onRemove});
-
-  final void Function(String path) onRemove;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final projectRoots =
-        ref.watch(discoveryControllerProvider).value?.projectRoots ?? [];
-    return AlertDialog(
-      backgroundColor: AppColors.backgroundDark,
-      title: const Text('Manage Project Roots', style: AppTextStyles.uiHeader),
-      content: SizedBox(
-        width: 500,
-        child: projectRoots.isEmpty
-            ? const Center(
-                child: Text(
-                  'No project roots configured.',
-                  style: AppTextStyles.uiSecondary,
-                ),
-              )
-            : ListView.builder(
-                shrinkWrap: true,
-                itemCount: projectRoots.length,
-                itemBuilder: (context, index) {
-                  final root = projectRoots[index];
-                  return ListTile(
-                    title: Text(
-                      root,
-                      style: AppTextStyles.codeBase,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.close, size: 16),
-                      color: AppColors.textSecondaryDark,
-                      tooltip: 'Remove project root',
-                      onPressed: () => onRemove(root),
-                    ),
-                  );
-                },
-              ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          style: TextButton.styleFrom(
-            foregroundColor: AppColors.textPrimaryDark,
-          ),
-          child: const Text('Close'),
-        ),
-      ],
     );
   }
 }

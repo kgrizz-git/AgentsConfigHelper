@@ -6,6 +6,11 @@ Internal / developer-facing changes that do not belong in the public
 ## Unreleased
 
 ### Added
+- **Main shell sidebar extraction plan:** added the now-archived
+  `plans/archive/main-shell-sidebar-extraction.md` and its focused `TO_DO.md` entry for
+  the shell file that had reached 687 lines against the 700-line pre-commit cap. The plan
+  extracts the sidebar pane and the project-roots dialog into focused widgets with no
+  behaviour change. Plan-only at the time; the implementation is recorded below.
 - **Project workspace labels plan:** added the now-archived
   `plans/archive/project-workspace-labels.md` and a focused `TO_DO.md` entry for
   distinguishing project-scope sidebar entries by their project root. The plan is
@@ -128,6 +133,17 @@ Internal / developer-facing changes that do not belong in the public
   shell's post-save active-config, recovery-mode, and backup-list bookkeeping.
 
 ### Changed
+- **Main shell sidebar extraction:** `lib/screens/main_shell.dart` went from 687 to
+  **521** lines, restoring real headroom under the 700-line pre-commit cap that the
+  sidebar-label work had left at 13 lines. The sidebar pane moved to
+  `lib/screens/shell_sidebar.dart` (`ShellSidebar`) and the project-roots dialog to
+  `lib/screens/manage_project_roots_dialog.dart` (`ManageProjectRootsDialog`). The
+  widget tree, styles, labels, and callbacks are output-equivalent apart from
+  `dart format` reflows. Two structural changes are deliberate: `ShellSidebar` watches
+  discovery and test-root state itself, narrowing rebuilds to the sidebar subtree, and
+  the now-public dialog needed `super.key`.
+  No test edits; the full suite, analyze, format, docs-link, and coverage (86.52%,
+  4096/4734, vendor excluded) all pass. No product-behaviour change.
 - **Case-insensitivity override hardened against review findings.** The first cut had
   three real defects, all found in review and all fixed:
   - **The strict override was ignored on Windows.** Exact matching delegated to
