@@ -122,14 +122,18 @@ so a concurrent write cannot invalidate it.
 
 - The root is validated with `_validatePath(rootPath, allowRootPath: true)`, matching
   `addProjectRoot`, so aliasing the test root itself is allowed when registering it is.
-- It must be **currently registered** in `projectRoots`; otherwise the write is rejected —
-  an alias for an unregistered root is an orphan by construction.
-- Alias text is trimmed, then measured in **Unicode code points** (`String.runes.length`),
-  not UTF-16 units or graphemes, and must be 1–60 code points.
-- **Control characters are rejected** explicitly: C0 (`U+0000`–`U+001F`, which includes
-  newline and tab) and C1 (`U+007F`–`U+009F`). Rejection is by code point, not by
-  `trim()` side effects.
-- Blank after trimming clears the alias, exactly like `null`.
+- It must be **currently registered** in `projectRoots`; otherwise a *set* is rejected — an
+  alias for an unregistered root is an orphan by construction. A **clear** (`null` or blank)
+  bypasses this check so an orphan alias that survived on disk can always be removed; it is
+  idempotent when there is nothing to remove.
+- Validation order is fixed, because trim and the control-character rule would otherwise
+  disagree: (a) trim to decide whether the input is blank — blank clears, exactly like
+  `null`; (b) reject C0/C1 control characters **anywhere in the original non-blank input**,
+  so a leading or trailing tab cannot disappear into `trim()` and pass; (c) measure the
+  trimmed value in **Unicode code points** (`String.runes.length`), not UTF-16 units or
+  graphemes, and require 1–60.
+- **Control characters** means C0 (`U+0000`–`U+001F`, which includes newline and tab) and C1
+  (`U+007F`–`U+009F`), rejected by code point.
 
 **D4 — Collision-safe resolution, computed set-wide.** Duplicates cannot be prevented
 forever: validation runs against the roots present at edit time, and later adding a root can
@@ -230,9 +234,11 @@ lib/screens/shell_sidebar.dart                    — pass result.projectRootAli
 lib/screens/manage_project_roots_dialog.dart      — show canonical path, alias + edit/reset actions,
                                                     validate through effectiveRootLabels
 lib/widgets/project_alias_dialog.dart             — new: editor dialog (labelled field, hint, inline
-                                                    errors, Reset/Clear)
+                                                    errors, Reset/Clear); keep well under the
+                                                    700-line cap
 VERSION, pubspec.yaml                             — 0.3.0, 0.3.0+5
 CHANGELOG.md, CHANGELOG.dev.md                    — user-facing entry + developer decisions
+TO_DO.md                                          — linked entry stays until completion, then removed
 .github/workflows/ci.yml                          — add the alias Windows test to the Windows selection
 test/services/discovery_preferences_store_test.dart      — set/clear/validate/prune/remove-root cases
 test/services/discovery_preferences_alias_windows_test.dart — new: case-variant rekey (Windows only)
@@ -264,12 +270,31 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   write-failure handling, accessibility requirements for the new control, and the two
   missing CI gates (dart_code_linter metrics, doc-link checker unit tests).
 
+- 2026-12-09 — PLAN REVIEW CLEARED: `opencode/nvidia/moonshotai/kimi-k3.1-pro` cleared the
+  rewritten plan, verifying the D4 termination argument case by case (any duplicate set must
+  contain an aliased root, so each non-final pass demotes at least one), `_rootLabelFor`'s
+  extractability without changing no-alias output, and the D7 rekey tie-break under
+  case-variant, differently-normalized, and orphan keys. Four non-blocking nits applied:
+  split "reject 0" from clear-on-blank, define the `effectiveRootLabels` key/input contract
+  and how the dialog detects rejection without a tautology, fix the trim-vs-control-character
+  order, and restore `TO_DO.md` to the file-changes block.
+- 2026-12-09 — PLAN REVIEW CLEARED: `cline/particle-ai/particle-1:free` (substitute; Kilo's
+  ERNIE free route is credit-blocked and Kilo has no free particle-1) also cleared it.
+  Applied nits: `knownKeys` is a local `const` inside `fromJson`, a clear bypasses the
+  registered-root check so orphans stay removable, and the new dialog's length cap is named.
+  Its claim of a ninth fake store was checked and is a false positive — there are **eight**
+  implementers; `_LabelPreferencesStore` (`test/widgets/main_shell_project_labels_test.dart:151`)
+  extends `_StaticRootsStore` and inherits that stub.
+
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API
 
 - [ ] Add `projectRootAliases` to `DiscoveryPreferences`: field, default, `fromJson`
-      (string→string only, `Map.unmodifiable`), `toJson`, `copyWith`, `props`, `knownKeys`.
+      (string→string only, `Map.unmodifiable`), `toJson`, `copyWith`, `props`, and the
+      `knownKeys` set — that set is a **local `const` inside `fromJson`**
+      (`lib/models/discovery_preferences.dart:19-24`), not a class member, so it must be
+      edited in place or promoted; forgetting it files aliases into `extraFields`.
 - [ ] Add `setProjectRootAlias(String rootPath, String? alias)` to
       `IDiscoveryPreferencesStore` and `DiscoveryPreferencesStore`; validate per D3 inside
       the serialized action, after `load`.
@@ -279,12 +304,14 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
       categories.
 - [ ] Update all eight fakes with a stub that throws `UnsupportedError` so an accidental call
       fails loudly rather than silently no-oping.
-- [ ] Tests: set and read back; clear with null and blank; reject non-absolute,
-      outside-test-root, and unregistered roots; trim; reject 0, 61 code points, and
-      C0/C1 control characters; removing a root removes its alias; legacy file without the
-      key loads `{}` with no warnings; malformed values dropped with the right warning;
-      orphan alias dropped; duplicate keys merged; unknown top-level keys still survive a
-      save.
+- [ ] Tests: set and read back; **null and blank input clear** (not reject); reject
+      non-absolute, outside-test-root, and unregistered roots for a set; clearing an orphan
+      succeeds; trim leading/trailing whitespace; reject 61 code points and C0/C1 control
+      characters including leading/trailing tabs and newlines; a **persisted** blank value is
+      dropped on load while a blank setter clears; removing a root removes its alias; legacy
+      file without the key loads `{}` with no warnings; malformed values dropped with the
+      right warning; orphan alias dropped; duplicate keys merged; unknown top-level keys still
+      survive a save.
 - [ ] New Windows-only test for case-variant alias keys, added to the Windows CI test list.
 
 ### Phase 2: Collision-safe label resolution
