@@ -210,8 +210,51 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('60 characters or fewer'), findsOneWidget);
+    expect(find.textContaining('60 code points or fewer'), findsOneWidget);
     expect(store.writes, isEmpty);
+  });
+
+  testWidgets('rejects control characters including C1', (tester) async {
+    final store = _MutableStore(rootPaths: [rootA]);
+    await _openDialog(tester, store: store, roots: [rootA]);
+
+    await tester.tap(find.byTooltip('Rename project root'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'a\u0085b');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('control characters'), findsOneWidget);
+    expect(store.writes, isEmpty);
+  });
+
+  testWidgets('measures the limit in code points, not UTF-16 units', (
+    tester,
+  ) async {
+    final store = _MutableStore(rootPaths: [rootA]);
+    await _openDialog(tester, store: store, roots: [rootA]);
+
+    final emoji = String.fromCharCode(0x1f600);
+
+    // 60 supplementary-plane code points is 120 UTF-16 units; a unit-based
+    // limit would reject it and drift from the store.
+    await tester.tap(find.byTooltip('Rename project root'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), emoji * 60);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(store.writes, [(rootA, emoji * 60)]);
+
+    // 61 code points is over the limit.
+    await tester.tap(find.byTooltip('Rename project root'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), emoji * 61);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('code points or fewer'), findsOneWidget);
+    expect(store.writes, hasLength(1));
   });
 
   testWidgets('a failed write surfaces a message', (tester) async {

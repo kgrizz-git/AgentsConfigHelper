@@ -367,6 +367,17 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   write, over-length rejection, write failure, empty state, and removal. Sabotage: disabling
   the collision check fails the duplicate test.
 
+- 2026-12-09 — IMPLEMENTATION CHUNK 4 CLEARED: both reviewers traced the collision logic
+  (alias-equals-own-derived accepted, clearing bypasses validation, collision with an
+  aliased root or a derived label rejected, pre-existing collisions not blocking unrelated
+  edits), the pre-await messenger capture, and that duplicate rejection leaves `writes`
+  empty. Their shared nits are applied: the limit is now one public
+  `maxProjectRootAliasLength` constant shared by store and dialog (no duplicated 60, no
+  "characters" vs "code points" drift), the rename button carries an explicit `Semantics`
+  label with the tooltip preserved, and dialog tests now cover a C1 control character and
+  the 60/61 supplementary-plane boundary — verified by sabotage that a `.length`-based
+  dialog check fails the boundary test.
+
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API

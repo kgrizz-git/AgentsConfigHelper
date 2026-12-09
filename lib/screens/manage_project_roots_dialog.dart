@@ -97,18 +97,26 @@ class ManageProjectRootsDialog extends ConsumerWidget {
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconButton(
-                          icon: const Icon(Icons.edit, size: 16),
-                          color: AppColors.textSecondaryDark,
-                          tooltip: 'Rename project root',
-                          onPressed: () => _editAlias(
-                            context,
-                            ref,
-                            root,
-                            derivedLabel: derived[root] ?? root,
-                            currentAlias: currentAlias,
-                            projectRoots: projectRoots,
-                            projectRootAliases: aliases,
+                        // Explicit semantic label; the tooltip alone is not a
+                        // guaranteed announced name.
+                        Semantics(
+                          label: 'Rename project root',
+                          button: true,
+                          child: ExcludeSemantics(
+                            child: IconButton(
+                              icon: const Icon(Icons.edit, size: 16),
+                              color: AppColors.textSecondaryDark,
+                              tooltip: 'Rename project root',
+                              onPressed: () => _editAlias(
+                                context,
+                                ref,
+                                root,
+                                derivedLabel: derived[root] ?? root,
+                                currentAlias: currentAlias,
+                                projectRoots: projectRoots,
+                                projectRootAliases: aliases,
+                              ),
+                            ),
                           ),
                         ),
                         IconButton(

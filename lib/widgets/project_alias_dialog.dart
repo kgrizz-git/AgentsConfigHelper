@@ -1,3 +1,4 @@
+import 'package:agents_config_helper/services/discovery_preferences_store.dart';
 import 'package:agents_config_helper/services/project_root_labels.dart';
 import 'package:agents_config_helper/theme/app_colors.dart';
 import 'package:agents_config_helper/theme/app_text_styles.dart';
@@ -74,8 +75,8 @@ class _ProjectAliasDialogState extends ConsumerState<ProjectAliasDialog> {
     if (hasControl) {
       return 'Names cannot contain line breaks or control characters.';
     }
-    if (trimmed.runes.length > 60) {
-      return 'Names must be 60 characters or fewer.';
+    if (trimmed.runes.length > maxProjectRootAliasLength) {
+      return 'Names must be $maxProjectRootAliasLength code points or fewer.';
     }
 
     // Compare the whole set before and after the pending edit. A candidate is

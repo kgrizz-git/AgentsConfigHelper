@@ -6,8 +6,10 @@ import 'package:agents_config_helper/services/file_operations.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// Maximum alias length, measured in Unicode code points.
-const int _maxAliasLength = 60;
+/// Maximum project-root alias length, measured in Unicode code points.
+///
+/// Shared with the rename dialog so the two layers cannot drift.
+const int maxProjectRootAliasLength = 60;
 
 /// Persists and retrieves user-configured discovery preferences (manual
 /// file paths and project roots).
@@ -376,7 +378,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
       final hasControl = entry.value.runes.any(
         (rune) => rune <= 0x1f || (rune >= 0x7f && rune <= 0x9f),
       );
-      if (hasControl || trimmedValue.runes.length > _maxAliasLength) {
+      if (hasControl || trimmedValue.runes.length > maxProjectRootAliasLength) {
         droppedInvalid = true;
         continue;
       }
@@ -542,9 +544,9 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
         'Alias must not contain control characters or line breaks.',
       );
     }
-    if (trimmed.runes.length > _maxAliasLength) {
+    if (trimmed.runes.length > maxProjectRootAliasLength) {
       throw const InvalidAliasException(
-        'Alias must be $_maxAliasLength code points or fewer.',
+        'Alias must be $maxProjectRootAliasLength code points or fewer.',
       );
     }
     return trimmed;
