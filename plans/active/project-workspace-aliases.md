@@ -320,6 +320,18 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   case-differing aliases, unnormalized alias keys, nested roots, and scope fallbacks.
   Sabotage check: returning after a single demotion pass fails both collision tests.
 
+- 2026-12-09 — CHUNK 2 REVIEW FIX: `opencode/nvidia/moonshotai/kimi-k3.1-pro` found a
+  real defect the POSIX suite could not see: the `derivedRootLabels` fallback used the
+  deepest segment label instead of the full normalized root, so two roots whose relative
+  segments are identical (a Windows drive and a UNC share, both ending `project-a`) would
+  render the same text. That also broke the uniqueness invariant `effectiveRootLabels`
+  relies on. The fallback now returns the full normalized root. Verified that the buggy
+  version still passes the entire POSIX label suite — identical segments imply identical
+  paths on POSIX — so the guard is the Windows-only test, extended to assert
+  `derivedRootLabels` directly. Nits applied: exact expected-label assertions instead of
+  "non-empty and unique", and a case proving a collision does not demote unrelated
+  aliases (guarding against "demote everything").
+
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API

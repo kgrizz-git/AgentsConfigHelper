@@ -229,6 +229,25 @@ void main() {
         expect(labels.values.toList(), ['x', 'y', 'z']);
       });
 
+      test('a collision does not demote unrelated aliases', () {
+        // Only the two colliding aliases may be demoted; an alias for an
+        // unrelated root must survive, which rules out "demote everything".
+        final roots = ['/a/x', '/b/y', '/c/z', '/d/other'];
+        final labels = effectiveRootLabels(
+          projectRoots: roots,
+          projectRootAliases: {
+            p.normalize('/a/x'): 'q',
+            p.normalize('/b/y'): 'q',
+            p.normalize('/d/other'): 'kept',
+          },
+        );
+
+        expect(labels[p.normalize('/d/other')], 'kept');
+        expect(labels[p.normalize('/a/x')], 'x');
+        expect(labels[p.normalize('/b/y')], 'y');
+        expect(labels.values.toSet().length, labels.length);
+      });
+
       test(
         'an alias colliding with a demoted derived label is dropped too',
         () {
@@ -323,18 +342,23 @@ void main() {
         );
       });
 
-      test('derivedRootLabels matches the previous single-root output', () {
+      test('derivedRootLabels reproduces the previous single-root output', () {
         final roots = ['/tmp/root', '/tmp/root/inner', '/other'];
-        final derived = derivedRootLabels(roots);
-        final normalized = roots.map(p.normalize).toList();
 
-        for (final root in normalized) {
-          final label = derived[root]!;
-          // Escalation only widens, never narrows below the root's own
-          // segments.
-          expect(label.isNotEmpty, isTrue);
-        }
-        expect(derived.values.toSet().length, normalized.length);
+        expect(derivedRootLabels(roots), {
+          p.normalize('/tmp/root'): 'root',
+          p.normalize('/tmp/root/inner'): 'inner',
+          p.normalize('/other'): 'other',
+        });
+
+        // Roots that share their only segment escalate to the parent segment.
+        expect(derivedRootLabels(['/a/shared', '/b/shared']), {
+          p.normalize('/a/shared'): 'a/shared',
+          p.normalize('/b/shared'): 'b/shared',
+        });
+
+        // A bare root has no segments and keeps its normalized form.
+        expect(derivedRootLabels(['/']), {p.normalize('/'): p.normalize('/')});
       });
     });
 

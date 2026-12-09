@@ -105,16 +105,12 @@ Map<String, String> derivedRootLabels(List<String> projectRoots) {
     }
   }
 
-  // No depth separated them, so fall back to the full normalized root, which is
-  // unique because the input is deduplicated.
-  return {
-    for (final root in normalizedRoots)
-      root: _labelFromSegments(
-        normalizedRoot: root,
-        segments: segmentsByRoot[root]!,
-        depth: maxDepth,
-      ),
-  };
+  // No depth separated them — for example two roots on different Windows
+  // drives or shares whose relative segments are identical. Fall back to the
+  // full normalized root, which is unique because the input is deduplicated.
+  // Using the deepest segment label here would return the same text for both
+  // and break the uniqueness that `effectiveRootLabels` depends on.
+  return {for (final root in normalizedRoots) root: root};
 }
 
 /// Returns the display label for each root: its alias when unambiguous,
