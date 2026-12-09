@@ -294,8 +294,20 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   exact-spelling tie-break, value validation, orphan pruning, five warning categories).
   All eight fakes stubbed with `UnsupportedError`. New tests: model round-trip/`extraFields`
   isolation/immutability, 16 store cases including rekey and exact-wins on POSIX, and a
-  Windows-only case-folding file added to the Windows CI list. 783 tests, analyze/format/
-  docs-link clean.
+  Windows-only case-folding file added to the Windows CI list.
+
+- 2026-12-09 — IMPLEMENTATION CHUNK 1 CLEARED: both reviewers forced real fixes, then cleared
+  it. `cline/particle-ai/particle-1:free` found the merged-keys warning was order-dependent
+  (a case variant written first dropped it) — fixed structurally by deriving the flag from a
+  per-root candidate count. Fixing that exposed a second order dependency: exactness was
+  tested against the *normalized* key, so `<root>/.` landed in the exact bucket and the last
+  write won; exactness is now compared on the trimmed written spelling, with a POSIX test
+  asserting both insertion orders. `opencode/nvidia/moonshotai/kimi-k3.1-pro` (reviewing the
+  pre-fix snapshot) found the same two defects plus an analyzer line-length failure, and its
+  nits were applied: supplementary-plane tests proving the cap is measured in code points
+  rather than UTF-16 units (verified by sabotage), a C1 control case, a persisted
+  non-absolute-key prune case, and "code points" in the message. Final state: 788 tests,
+  analyze/format/docs-link clean, file-length passing.
 
 ## Phases & checklist
 

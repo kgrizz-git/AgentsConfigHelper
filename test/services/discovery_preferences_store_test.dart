@@ -361,6 +361,58 @@ void main() {
       );
     });
 
+    test('length is measured in code points, not UTF-16 units', () async {
+      await store.addProjectRoot(tempDir.path);
+      final root = p.normalize(tempDir.path);
+
+      // A supplementary-plane character is two UTF-16 units but one code point,
+      // so 60 of them are 120 units. A `.length`-based cap would reject this.
+      final emoji = String.fromCharCode(0x1f600);
+      final sixtyEmoji = emoji * 60;
+      await store.setProjectRootAlias(tempDir.path, sixtyEmoji);
+      expect(
+        (await store.load()).preferences.projectRootAliases[root],
+        sixtyEmoji,
+      );
+
+      // 61 code points is over the cap even though it is only 61 BMP code
+      // units' worth of intent.
+      expect(
+        () => store.setProjectRootAlias(tempDir.path, emoji * 61),
+        throwsA(isA<InvalidAliasException>()),
+      );
+
+      // Mixed BMP and supplementary characters totalling 60 code points.
+      final mixed = '${emoji * 30}${'a' * 30}';
+      await store.setProjectRootAlias(tempDir.path, mixed);
+      expect((await store.load()).preferences.projectRootAliases[root], mixed);
+    });
+
+    test('rejects C1 control characters, not just C0', () async {
+      await store.addProjectRoot(tempDir.path);
+      expect(
+        () => store.setProjectRootAlias(tempDir.path, 'a\u0085b'),
+        throwsA(isA<InvalidAliasException>()),
+      );
+    });
+
+    test('drops a persisted alias whose key is not absolute', () async {
+      final registered = p.normalize(tempDir.path);
+      await seed({
+        'version': 1,
+        'projectRoots': [registered],
+        'projectRootAliases': {'relative/root': 'acme'},
+      });
+
+      final result = await store.load();
+
+      expect(result.preferences.projectRootAliases, isEmpty);
+      expect(
+        result.warnings,
+        contains(contains('unregistered or non-absolute')),
+      );
+    });
+
     test('removing a root removes its alias in the same write', () async {
       await store.addProjectRoot(tempDir.path);
       await store.setProjectRootAlias(tempDir.path, 'acme');

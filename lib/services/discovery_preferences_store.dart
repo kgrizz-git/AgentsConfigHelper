@@ -544,7 +544,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
     }
     if (trimmed.runes.length > _maxAliasLength) {
       throw const InvalidAliasException(
-        'Alias must be $_maxAliasLength characters or fewer.',
+        'Alias must be $_maxAliasLength code points or fewer.',
       );
     }
     return trimmed;
