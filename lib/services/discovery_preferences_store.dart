@@ -350,17 +350,18 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
 
     var droppedInvalid = false;
     var droppedOrphan = false;
-    var mergedKeys = false;
 
     final exact = <String, String>{};
     final fallback = <String, String>{};
+    final candidateCounts = <String, int>{};
     for (final entry in aliases.entries) {
       final rawKey = entry.key;
       if (rawKey.trim().isEmpty || !p.isAbsolute(rawKey.trim())) {
         droppedOrphan = true;
         continue;
       }
-      final normalizedKey = p.normalize(rawKey.trim());
+      final trimmedKey = rawKey.trim();
+      final normalizedKey = p.normalize(trimmedKey);
       final rootSpelling = spellingByKey[_pathDedupKey(normalizedKey)];
       if (rootSpelling == null) {
         droppedOrphan = true;
@@ -380,21 +381,24 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
         continue;
       }
 
-      if (normalizedKey == rootSpelling) {
-        if (exact.containsKey(rootSpelling) && !mergedKeys) {
-          mergedKeys = true;
-        }
+      candidateCounts.update(
+        rootSpelling,
+        (count) => count + 1,
+        ifAbsent: () => 1,
+      );
+      if (trimmedKey == rootSpelling) {
         exact[rootSpelling] = trimmedValue;
       } else {
-        if (fallback.containsKey(rootSpelling) ||
-            exact.containsKey(rootSpelling)) {
-          mergedKeys = true;
-        }
         fallback.putIfAbsent(rootSpelling, () => trimmedValue);
       }
     }
 
+    // Merge detection is derived from the counts rather than from hit order, so
+    // a case-variant key stored before or after the exact spelling reports the
+    // same merge.
+
     final result = <String, String>{...fallback, ...exact};
+    final mergedKeys = candidateCounts.values.any((count) => count > 1);
     if (collectWarnings) {
       if (droppedInvalid) {
         warnings!.add('Ignored invalid alias values in projectRootAliases.');
@@ -540,7 +544,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
     }
     if (trimmed.runes.length > _maxAliasLength) {
       throw const InvalidAliasException(
-        'Alias must be 60 characters or fewer.',
+        'Alias must be $_maxAliasLength characters or fewer.',
       );
     }
     return trimmed;

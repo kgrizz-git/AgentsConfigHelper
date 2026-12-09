@@ -490,6 +490,31 @@ void main() {
       );
     });
 
+    test('merge detection does not depend on key order', () async {
+      final registered = p.normalize(tempDir.path);
+      final variant = p.join(registered, '.', '');
+
+      for (final aliases in [
+        {variant: 'variant', registered: 'exact'},
+        {registered: 'exact', variant: 'variant'},
+      ]) {
+        await seed({
+          'version': 1,
+          'projectRoots': [registered],
+          'projectRootAliases': aliases,
+        });
+
+        final result = await store.load();
+
+        expect(result.preferences.projectRootAliases, {registered: 'exact'});
+        expect(
+          result.warnings,
+          contains(contains('Merged duplicate projectRootAliases keys')),
+          reason: 'order: ${aliases.keys.toList()}',
+        );
+      }
+    });
+
     test('unknown top-level keys still survive a save', () async {
       await seed({
         'version': 1,

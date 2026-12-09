@@ -52,18 +52,44 @@ void main() {
       expect(result.warnings, isNot(contains(contains('unregistered'))));
     });
 
-    test('an exact-match key wins over a case variant', () async {
+    test('exact key wins over a case variant (variant first)', () async {
       if (!Platform.isWindows) return;
 
       final registered = p.normalize(tempDir.path);
-      // Build a case variant that only differs by case, then add exact last.
       final variant = registered.toUpperCase();
 
+      // Variant first, exact second: the exact entry must still be detected as
+      // a merge with the fallback bucket, or the warning is silently dropped.
       await preferencesFile.writeAsString(
         jsonEncode({
           'version': 1,
           'projectRoots': [registered],
           'projectRootAliases': {variant: 'variant', registered: 'exact'},
+        }),
+      );
+
+      final result = await store.load();
+
+      expect(result.preferences.projectRootAliases, {registered: 'exact'});
+      expect(
+        result.warnings,
+        contains(contains('Merged duplicate projectRootAliases keys')),
+      );
+    });
+
+    test('exact key wins over a case variant (exact first)', () async {
+      if (!Platform.isWindows) return;
+
+      final registered = p.normalize(tempDir.path);
+      final variant = registered.toUpperCase();
+
+      // Exact first, variant second: the variant must not overwrite the exact
+      // entry, and the merge must still be reported.
+      await preferencesFile.writeAsString(
+        jsonEncode({
+          'version': 1,
+          'projectRoots': [registered],
+          'projectRootAliases': {registered: 'exact', variant: 'variant'},
         }),
       );
 
