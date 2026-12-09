@@ -1,0 +1,254 @@
+import 'package:agents_config_helper/models/discovered_config.dart';
+import 'package:agents_config_helper/models/discovery_preferences.dart';
+import 'package:agents_config_helper/models/discovery_request.dart';
+import 'package:agents_config_helper/models/discovery_result.dart';
+import 'package:agents_config_helper/models/tool_config.dart';
+import 'package:agents_config_helper/models/tool_descriptor.dart';
+import 'package:agents_config_helper/screens/manage_project_roots_dialog.dart';
+import 'package:agents_config_helper/services/discovery_preferences_store.dart';
+import 'package:agents_config_helper/services/discovery_service.dart';
+import 'package:agents_config_helper/state/providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// A store that really applies alias writes, so the dialog's write-through path
+/// is exercised rather than stubbed.
+class _MutableStore implements IDiscoveryPreferencesStore {
+  new({
+    required this.rootPaths,
+    Map<String, String> aliases = const {},
+    this.failWrites = false,
+  }) : aliases = {...aliases};
+
+  final List<String> rootPaths;
+  final Map<String, String> aliases;
+  final bool failWrites;
+  final List<(String, String?)> writes = [];
+
+  @override
+  Future<DiscoveryPreferencesResult> load() async {
+    return DiscoveryPreferencesResult(
+      preferences: DiscoveryPreferences(
+        projectRoots: rootPaths,
+        projectRootAliases: Map.unmodifiable(aliases),
+      ),
+    );
+  }
+
+  @override
+  Future<void> setProjectRootAlias(String rootPath, String? alias) async {
+    writes.add((rootPath, alias));
+    if (failWrites) {
+      throw StateError('disk full');
+    }
+    if (alias == null) {
+      aliases.remove(rootPath);
+    } else {
+      aliases[rootPath] = alias;
+    }
+  }
+
+  @override
+  Future<void> addManualPath(String path) async {}
+  @override
+  Future<void> removeManualPath(String path) async {}
+  @override
+  Future<void> addProjectRoot(String path) async {}
+  @override
+  Future<void> removeProjectRoot(String path) async {}
+  @override
+  Future<void> enableTomlStructuredSave() async {}
+  @override
+  Future<void> disableTomlStructuredSave() async {}
+}
+
+/// Emits one project-scope config per root so discovery state is populated.
+class _RootsDiscoveryService extends DiscoveryService {
+  new(this.roots);
+
+  final List<String> roots;
+
+  @override
+  Future<DiscoveryResult> discoverConfigs(DiscoveryRequest request) async {
+    const descriptor = ToolDescriptor(
+      id: ToolId.cursor,
+      displayName: 'Cursor Agent',
+      targets: [],
+    );
+    return DiscoveryResult(
+      items: [
+        for (final root in roots)
+          DiscoveredConfig.fromPath(
+            filePath: '$root/config.json',
+            descriptor: descriptor,
+            scope: ConfigLocationScope.project,
+            kind: ConfigSourceKind.structuredConfig,
+            format: ConfigFormat.jsonc,
+            sourceLabel: descriptor.displayName,
+            fromCatalog: true,
+          ),
+      ],
+      projectRoots: roots,
+    );
+  }
+}
+
+Future<void> _openDialog(
+  WidgetTester tester, {
+  required IDiscoveryPreferencesStore store,
+  required List<String> roots,
+  List<String>? removed,
+}) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        discoveryPreferencesStoreProvider.overrideWithValue(store),
+        discoveryServiceProvider.overrideWithValue(
+          _RootsDiscoveryService(roots),
+        ),
+      ],
+      child: MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (context) => ManageProjectRootsDialog(
+                  onRemove: (path) => removed?.add(path),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  const rootA = '/workspace/alpha';
+  const rootB = '/workspace/beta';
+
+  testWidgets('lists the alias, the derived label, and the canonical path', (
+    tester,
+  ) async {
+    await _openDialog(
+      tester,
+      store: _MutableStore(rootPaths: [rootA, rootB], aliases: {rootA: 'acme'}),
+      roots: [rootA, rootB],
+    );
+
+    expect(find.text('acme'), findsOneWidget);
+    expect(find.text('beta'), findsOneWidget);
+    expect(find.text(rootA), findsOneWidget);
+    expect(find.text(rootB), findsOneWidget);
+  });
+
+  testWidgets('renaming writes the alias and refreshes the row', (
+    tester,
+  ) async {
+    final store = _MutableStore(rootPaths: [rootA, rootB]);
+    await _openDialog(tester, store: store, roots: [rootA, rootB]);
+
+    await tester.tap(find.byTooltip('Rename project root').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Project Root Name'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'acme');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(store.writes, [(rootA, 'acme')]);
+    expect(find.text('acme'), findsOneWidget);
+  });
+
+  testWidgets('Reset clears the alias', (tester) async {
+    final store = _MutableStore(
+      rootPaths: [rootA, rootB],
+      aliases: {rootA: 'acme'},
+    );
+    await _openDialog(tester, store: store, roots: [rootA, rootB]);
+
+    await tester.tap(find.byTooltip('Rename project root').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+
+    expect(store.writes, [(rootA, null)]);
+    expect(find.text('acme'), findsNothing);
+    expect(find.text('alpha'), findsOneWidget);
+  });
+
+  testWidgets('a duplicate name is rejected without writing', (tester) async {
+    final store = _MutableStore(
+      rootPaths: [rootA, rootB],
+      aliases: {rootB: 'beta-name'},
+    );
+    await _openDialog(tester, store: store, roots: [rootA, rootB]);
+
+    await tester.tap(find.byTooltip('Rename project root').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'beta-name');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('already uses that name'), findsOneWidget);
+    expect(store.writes, isEmpty);
+  });
+
+  testWidgets('an over-long name is rejected without writing', (tester) async {
+    final store = _MutableStore(rootPaths: [rootA], aliases: {});
+    await _openDialog(tester, store: store, roots: [rootA]);
+
+    await tester.tap(find.byTooltip('Rename project root'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'a' * 61);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('60 characters or fewer'), findsOneWidget);
+    expect(store.writes, isEmpty);
+  });
+
+  testWidgets('a failed write surfaces a message', (tester) async {
+    final store = _MutableStore(rootPaths: [rootA], failWrites: true);
+    await _openDialog(tester, store: store, roots: [rootA]);
+
+    await tester.tap(find.byTooltip('Rename project root'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'acme');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Could not save the name'), findsOneWidget);
+  });
+
+  testWidgets('the empty state still renders', (tester) async {
+    await _openDialog(
+      tester,
+      store: _MutableStore(rootPaths: const []),
+      roots: const [],
+    );
+
+    expect(find.text('No project roots configured.'), findsOneWidget);
+  });
+
+  testWidgets('removal still reports through the callback', (tester) async {
+    final removed = <String>[];
+    await _openDialog(
+      tester,
+      store: _MutableStore(rootPaths: [rootA]),
+      roots: [rootA],
+      removed: removed,
+    );
+
+    await tester.tap(find.byTooltip('Remove project root'));
+    await tester.pumpAndSettle();
+
+    expect(removed, [rootA]);
+  });
+}

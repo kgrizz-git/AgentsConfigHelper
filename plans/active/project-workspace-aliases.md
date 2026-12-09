@@ -342,6 +342,31 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   config id, and other roots keep their derived labels. Controller tests prove the map
   reaches the result and that the mutation writes then refreshes.
 
+- 2026-12-09 — IMPLEMENTATION CHUNK 3 CLEARED: both reviewers verified the single-`prefs`
+  plumbing, `props` equality, the display-only boundary (a repo-wide grep shows the alias
+  map only in the preferences model/store, result model, controller, label helper, and
+  sidebar — not in `DiscoveryRequest`, `DiscoveredConfig`, matching, dedupe, or the
+  report), and that no pre-existing test relied on the throwing stub. Kimi noted a
+  non-blocking test limitation: the aliased-selection test asserts an active row but not
+  the specific id, so with one row activation-by-label would also satisfy it; the same
+  limitation exists in the pre-existing selection test, and production compares by id in
+  `ShellSidebar`. Kimi also asked that chunk 4 add a genuinely mutable store fake for
+  dialog write-through tests rather than weakening the render-only ones.
+
+- 2026-12-09 — IMPLEMENTATION CHUNK 4 PENDING REVIEW: added
+  `lib/widgets/project_alias_dialog.dart` (labelled field, derived label as hint, Reset,
+  inline errors for length and collisions, autofocus, canonical path shown, explanatory
+  copy that the path stays the identity) and extended `ManageProjectRootsDialog` to show
+  the effective label plus the canonical path with an edit action. Writes go through
+  `DiscoveryController.setProjectRootAlias` with the messenger captured before the await
+  and failures surfaced as a snackbar; derived labels are computed once per build rather
+  than per row. Collision validation compares effective labels before and after the
+  pending edit, so it rejects exactly what rendering would demote. New
+  `test/widgets/manage_project_roots_dialog_test.dart` uses a genuinely mutable store fake
+  (per Kimi's request) and covers listing, rename, reset, duplicate rejection without a
+  write, over-length rejection, write failure, empty state, and removal. Sabotage: disabling
+  the collision check fails the duplicate test.
+
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API
