@@ -49,6 +49,7 @@ String? mostSpecificProjectRootFor({
 SidebarLabel sidebarLabelFor({
   required DiscoveredConfig item,
   required List<String> projectRoots,
+  Map<String, String> projectRootAliases = const {},
 }) {
   if (item.scope != ConfigLocationScope.project) {
     return SidebarLabel(title: item.sourceLabel);
@@ -62,14 +63,26 @@ SidebarLabel sidebarLabelFor({
     return SidebarLabel(title: item.sourceLabel);
   }
 
-  return SidebarLabel(
-    rootLabel: _rootLabelFor(root, projectRoots),
-    title: item.sourceLabel,
+  // The map is recomputed per row, which is fine for the handful of roots a
+  // sidebar holds; it keeps the call site a single expression and guarantees
+  // every row sees the same collision-safe labelling.
+  final labels = effectiveRootLabels(
+    projectRoots: projectRoots,
+    projectRootAliases: projectRootAliases,
   );
+
+  return SidebarLabel(rootLabel: labels[root], title: item.sourceLabel);
 }
 
-String _rootLabelFor(String normalizedRoot, List<String> projectRoots) {
+/// Returns the derived (alias-free) label for each of [projectRoots].
+///
+/// Labels escalate parent segments until every root is distinct, so the result
+/// is unique by construction. Keys and iteration order follow the normalized,
+/// deduplicated input.
+Map<String, String> derivedRootLabels(List<String> projectRoots) {
   final normalizedRoots = projectRoots.map(p.normalize).toSet().toList();
+  if (normalizedRoots.isEmpty) return const {};
+
   final segmentsByRoot = {
     for (final root in normalizedRoots) root: _displaySegments(root),
   };
@@ -79,25 +92,82 @@ String _rootLabelFor(String normalizedRoot, List<String> projectRoots) {
   );
 
   for (var depth = 1; depth <= maxDepth; depth++) {
-    final candidate = _labelFromSegments(
-      normalizedRoot: normalizedRoot,
-      segments: segmentsByRoot[normalizedRoot]!,
-      depth: depth,
-    );
     final candidates = {
       for (final root in normalizedRoots)
-        _labelFromSegments(
+        root: _labelFromSegments(
           normalizedRoot: root,
           segments: segmentsByRoot[root]!,
           depth: depth,
         ),
     };
-    if (candidates.length == normalizedRoots.length) {
-      return candidate;
+    if (candidates.values.toSet().length == normalizedRoots.length) {
+      return candidates;
     }
   }
 
-  return normalizedRoot;
+  // No depth separated them, so fall back to the full normalized root, which is
+  // unique because the input is deduplicated.
+  return {
+    for (final root in normalizedRoots)
+      root: _labelFromSegments(
+        normalizedRoot: root,
+        segments: segmentsByRoot[root]!,
+        depth: maxDepth,
+      ),
+  };
+}
+
+/// Returns the display label for each root: its alias when unambiguous,
+/// otherwise its derived label.
+///
+/// Aliases are compared case-sensitively, as displayed. When an alias collides
+/// with another root's effective label, every aliased root involved is demoted
+/// to its derived label and the set is re-checked, because demotion can itself
+/// create a fresh collision. Each pass strictly shrinks the set of roots still
+/// using an alias, and the all-derived state is unique, so the loop terminates
+/// with a unique label per root.
+Map<String, String> effectiveRootLabels({
+  required List<String> projectRoots,
+  Map<String, String> projectRootAliases = const {},
+}) {
+  final derived = derivedRootLabels(projectRoots);
+  if (derived.isEmpty) return const {};
+
+  final aliasByRoot = <String, String>{};
+  for (final root in derived.keys) {
+    final alias = projectRootAliases[root]?.trim();
+    if (alias != null && alias.isNotEmpty) {
+      aliasByRoot[root] = alias;
+    }
+  }
+  if (aliasByRoot.isEmpty) return derived;
+
+  final usingAlias = aliasByRoot.keys.toSet();
+  while (usingAlias.isNotEmpty) {
+    final labels = {
+      for (final root in derived.keys)
+        root: usingAlias.contains(root) ? aliasByRoot[root]! : derived[root]!,
+    };
+    final duplicates = _duplicateLabels(labels);
+    if (duplicates.isEmpty) return labels;
+
+    final demoted = usingAlias
+        .where((root) => duplicates.contains(labels[root]))
+        .toSet();
+    if (demoted.isEmpty) break;
+    usingAlias.removeAll(demoted);
+  }
+
+  return derived;
+}
+
+Set<String> _duplicateLabels(Map<String, String> labels) {
+  final seen = <String>{};
+  final duplicates = <String>{};
+  for (final label in labels.values) {
+    if (!seen.add(label)) duplicates.add(label);
+  }
+  return duplicates;
 }
 
 List<String> _displaySegments(String normalizedRoot) {

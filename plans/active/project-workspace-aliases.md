@@ -293,7 +293,7 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   `removeProjectRoot`, and applies D7 load/save hygiene (rekey by `_pathDedupKey` with
   exact-spelling tie-break, value validation, orphan pruning, five warning categories).
   All eight fakes stubbed with `UnsupportedError`. New tests: model round-trip/`extraFields`
-  isolation/immutability, 16 store cases including rekey and exact-wins on POSIX, and a
+  isolation/immutability, store cases including rekey and exact-wins on POSIX, and a
   Windows-only case-folding file added to the Windows CI list.
 
 - 2026-12-09 — IMPLEMENTATION CHUNK 1 CLEARED: both reviewers forced real fixes, then cleared
@@ -306,8 +306,19 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   pre-fix snapshot) found the same two defects plus an analyzer line-length failure, and its
   nits were applied: supplementary-plane tests proving the cap is measured in code points
   rather than UTF-16 units (verified by sabotage), a C1 control case, a persisted
-  non-absolute-key prune case, and "code points" in the message. Final state: 788 tests,
-  analyze/format/docs-link clean, file-length passing.
+  non-absolute-key prune case, and "code points" in the message. Final state: analyze/format/docs-link
+  clean, file-length passing.
+
+- 2026-12-09 — IMPLEMENTATION CHUNK 2 PENDING REVIEW: `project_root_labels.dart` gains
+  `derivedRootLabels` (the escalation logic extracted so labels can be computed set-wide)
+  and `effectiveRootLabels` (seed alias-or-derived, demote every aliased root in a
+  duplicate, repeat), with `sidebarLabelFor` taking `projectRootAliases` and resolving
+  through the helper. The old private single-root helper is gone; its output is preserved,
+  evidenced by the pre-existing label tests passing unchanged. Tests cover the three-way
+  collision, the demotion cascade (an alias colliding with a demoted root's derived label
+  is itself dropped), alias-equals-own-derived, collision introduced by adding a root,
+  case-differing aliases, unnormalized alias keys, nested roots, and scope fallbacks.
+  Sabotage check: returning after a single demotion pass fails both collision tests.
 
 ## Phases & checklist
 
