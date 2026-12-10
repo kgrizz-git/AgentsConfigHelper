@@ -64,6 +64,14 @@ class _MutableStore implements IDiscoveryPreferencesStore {
   Future<void> disableTomlStructuredSave() async {}
 }
 
+/// Always fails, to exercise the dialog's error state.
+class _ThrowingDiscoveryService extends DiscoveryService {
+  @override
+  Future<DiscoveryResult> discoverConfigs(DiscoveryRequest request) async {
+    throw StateError('scan failed');
+  }
+}
+
 /// Emits one project-scope config per root so discovery state is populated.
 class _RootsDiscoveryService extends DiscoveryService {
   new(this.roots);
@@ -201,6 +209,34 @@ void main() {
     expect(store.writes, isEmpty);
   });
 
+  testWidgets("a rename that un-hides another root's name is allowed", (
+    tester,
+  ) async {
+    // /work/alpha holds the alias 'beta', which collides with /work/beta's
+    // derived label, so alpha is currently demoted. Renaming beta to 'gamma'
+    // makes every label unique and restores alpha's chosen name; that is a
+    // repair, not a collision.
+    const alpha = '/work/alpha';
+    const beta = '/work/beta';
+    final store = _MutableStore(
+      rootPaths: [alpha, beta],
+      aliases: {alpha: 'beta'},
+    );
+    await _openDialog(tester, store: store, roots: [alpha, beta]);
+
+    await tester.tap(find.byTooltip('Rename project root').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'gamma');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('already uses that name'), findsNothing);
+    expect(store.writes, [(beta, 'gamma')]);
+    // alpha's alias is visible again, beta shows its new name.
+    expect(find.text('beta'), findsOneWidget);
+    expect(find.text('gamma'), findsOneWidget);
+  });
+
   testWidgets('an over-long name is rejected without writing', (tester) async {
     final store = _MutableStore(rootPaths: [rootA], aliases: {});
     await _openDialog(tester, store: store, roots: [rootA]);
@@ -305,6 +341,42 @@ void main() {
     );
 
     expect(find.text('No project roots configured.'), findsOneWidget);
+  });
+
+  testWidgets('a failing scan reports a load error, not an empty list', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          discoveryPreferencesStoreProvider.overrideWithValue(
+            _MutableStore(rootPaths: [rootA]),
+          ),
+          discoveryServiceProvider.overrideWithValue(
+            _ThrowingDiscoveryService(),
+          ),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (context) =>
+                      ManageProjectRootsDialog(onRemove: (_) {}),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load project roots.'), findsOneWidget);
+    expect(find.text('No project roots configured.'), findsNothing);
   });
 
   testWidgets('removal still reports through the callback', (tester) async {

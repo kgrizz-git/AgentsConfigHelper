@@ -81,8 +81,9 @@ class _ProjectAliasDialogState extends ConsumerState<ProjectAliasDialog> {
     }
 
     // Compare the whole set before and after the pending edit. A candidate is
-    // rejected when it would be demoted back to the derived label, or when it
-    // would change another root's visible label.
+    // rejected when it would be demoted back to its derived label, or when it
+    // would *hide* another root's chosen name. A change that merely restores a
+    // previously hidden alias is a repair, so it is allowed.
     final baseline = effectiveRootLabels(
       projectRoots: widget.projectRoots,
       projectRootAliases: widget.projectRootAliases,
@@ -98,9 +99,17 @@ class _ProjectAliasDialogState extends ConsumerState<ProjectAliasDialog> {
     if (candidateLabels[widget.rootPath] != trimmed) {
       return 'Another project root already uses that name.';
     }
-    for (final entry in baseline.entries) {
-      if (entry.key == widget.rootPath) continue;
-      if (candidateLabels[entry.key] != entry.value) {
+    bool usesAlias(Map<String, String> labels, String root) {
+      final alias = candidateAliases[root] ?? widget.projectRootAliases[root];
+      return alias != null && labels[root] == alias;
+    }
+
+    for (final root in baseline.keys) {
+      if (root == widget.rootPath) continue;
+      final wasUsingAlias =
+          widget.projectRootAliases[root] != null &&
+          baseline[root] == widget.projectRootAliases[root];
+      if (wasUsingAlias && !usesAlias(candidateLabels, root)) {
         return 'Another project root already uses that name.';
       }
     }

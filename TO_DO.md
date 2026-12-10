@@ -191,6 +191,21 @@ The durable sequence and architecture decisions are in the
       after the structured-configuration fidelity decisions; no cloud sync. Keep off
       `Next Up` until Phase 0.5 fidelity and test-root slices land.
 
+## Deferred from the project root aliases review
+
+- [ ] **Cross-instance preferences writes lose updates:** `DiscoveryPreferencesStore._serialize`
+      orders mutations within one store instance only. Two app instances, or independent
+      provider containers, can each load `discovery_preferences.json` and save; the later
+      atomic write replaces the earlier one, dropping that change. Applies equally to manual
+      paths and project roots, so it predates the aliases slice. Needs an interprocess/file
+      lock or a merge-on-write step before any multi-instance support is claimed.
+- [ ] **Alias collisions across Unicode normalization forms:** `_duplicateLabels` compares
+      raw strings, so canonically equivalent aliases (precomposed `é` vs `e` + U+0301) can
+      both stay active and render identically. Fixing needs a Unicode normalization pass
+      (NFC) at write and comparison time; the project has no normalization dependency today.
+      Deliberately not hacked with combining-mark stripping, which would also merge genuinely
+      different names such as `resume` and `résumé`.
+
 ## Deferred from PR #5 review (Qodo / SonarCloud)
 
 - [ ] Triage the SonarCloud backlog on a cadence (e.g. monthly, alongside the

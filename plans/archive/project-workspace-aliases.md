@@ -432,6 +432,23 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   Savant judged the branch clean enough to open a PR provided the Windows CI job is green
   before merge.
 
+- 2026-12-10 — POST-PR REVIEW (Greptile + Sourcery), four of six findings fixed:
+  - Greptile: the dialog rejected a rename that would *restore* another root's hidden
+    alias, because it rejected any change to another root's label. The rule now rejects
+    only when another root would stop using its alias (a real hiding), so repairs are
+    allowed. Test added for the repair path.
+  - Sourcery: two stale dialogs could each save a colliding name and both vanish. The
+    store now re-checks set-wide uniqueness inside the serialized write against freshly
+    loaded preferences and rejects a demoted name. Test added.
+  - Sourcery: a failing or in-flight scan made the dialog claim "No project roots
+    configured". It now distinguishes loading/error from an actually empty list. Test
+    added with a throwing discovery service.
+  - Analyzer nits in the touched files fixed.
+  Recorded as `TO_DO.md` follow-ups rather than fixed here: cross-instance preferences
+  writes (needs an interprocess lock; affects manual paths and roots equally and predates
+  this slice) and Unicode-normalization alias collisions (needs an NFC dependency; a
+  combining-mark hack would merge genuinely different names).
+
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API

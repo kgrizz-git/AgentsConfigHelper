@@ -356,6 +356,25 @@ void main() {
       expect((await store.load()).preferences.projectRootAliases, isEmpty);
     });
 
+    test('rejects a name taken by a concurrent rename', () async {
+      final first = p.join(tempDir.path, 'first');
+      final second = p.join(tempDir.path, 'second');
+      await store.addProjectRoot(first);
+      await store.addProjectRoot(second);
+      await store.setProjectRootAlias(first, 'acme');
+
+      // A dialog that loaded before the first rename would still think 'acme'
+      // is free; the store must reject against the latest state rather than
+      // let the resolver silently demote both.
+      await expectLater(
+        store.setProjectRootAlias(second, 'acme'),
+        throwsA(isA<InvalidAliasException>()),
+      );
+
+      final result = await store.load();
+      expect(result.preferences.projectRootAliases, {first: 'acme'});
+    });
+
     test('rejects an alias longer than 60 code points', () async {
       await store.addProjectRoot(tempDir.path);
       final tooLong = 'a' * 61;

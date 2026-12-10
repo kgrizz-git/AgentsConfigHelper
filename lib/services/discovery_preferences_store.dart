@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:agents_config_helper/models/discovery_preferences.dart';
 import 'package:agents_config_helper/services/file_operations.dart';
+import 'package:agents_config_helper/services/project_root_labels.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -588,6 +589,18 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
         ...prefs.projectRootAliases,
         registered.first: validatedAlias,
       };
+      // Re-check uniqueness against the state just loaded, not the caller's
+      // possibly stale snapshot: a concurrent rename may have taken this name,
+      // and accepting it would let the resolver demote both silently.
+      final resolved = effectiveRootLabels(
+        projectRoots: prefs.projectRoots,
+        projectRootAliases: updated,
+      );
+      if (resolved[registered.first] != validatedAlias) {
+        throw const InvalidAliasException(
+          'Another project root already uses that name.',
+        );
+      }
       await _save(prefs.copyWith(projectRootAliases: updated));
     });
   }

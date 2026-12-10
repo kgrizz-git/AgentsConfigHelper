@@ -56,7 +56,8 @@ class ManageProjectRootsDialog extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final result = ref.watch(discoveryControllerProvider).value;
+    final discovery = ref.watch(discoveryControllerProvider);
+    final result = discovery.value;
     final projectRoots = result?.projectRoots ?? const <String>[];
     final aliases = result?.projectRootAliases ?? const <String, String>{};
     final labels = effectiveRootLabels(
@@ -70,7 +71,18 @@ class ManageProjectRootsDialog extends ConsumerWidget {
       title: const Text('Manage Project Roots', style: AppTextStyles.uiHeader),
       content: SizedBox(
         width: 500,
-        child: projectRoots.isEmpty
+        child: result == null
+            ? Center(
+                // A scan in flight or failing is not "nothing configured";
+                // saying so would be wrong while roots are still registered.
+                child: Text(
+                  discovery.hasError
+                      ? 'Could not load project roots.'
+                      : 'Loading project roots…',
+                  style: AppTextStyles.uiSecondary,
+                ),
+              )
+            : projectRoots.isEmpty
             ? const Center(
                 child: Text(
                   'No project roots configured.',
