@@ -71,14 +71,20 @@ class ManageProjectRootsDialog extends ConsumerWidget {
       title: const Text('Manage Project Roots', style: AppTextStyles.uiHeader),
       content: SizedBox(
         width: 500,
-        child: result == null
-            ? Center(
-                // A scan in flight or failing is not "nothing configured";
-                // saying so would be wrong while roots are still registered.
+        // Error is checked before the value, because an error can carry a
+        // previous successful value and would otherwise render stale roots as
+        // if the scan had succeeded.
+        child: discovery.hasError
+            ? const Center(
                 child: Text(
-                  discovery.hasError
-                      ? 'Could not load project roots.'
-                      : 'Loading project roots…',
+                  'Could not load project roots.',
+                  style: AppTextStyles.uiSecondary,
+                ),
+              )
+            : result == null
+            ? const Center(
+                child: Text(
+                  'Loading project roots…',
                   style: AppTextStyles.uiSecondary,
                 ),
               )

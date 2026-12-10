@@ -72,6 +72,41 @@ class _ThrowingDiscoveryService extends DiscoveryService {
   }
 }
 
+/// Succeeds on the first scan and fails afterwards, so a rebuild keeps the
+/// previous value while reporting an error.
+class _FlakyDiscoveryService extends DiscoveryService {
+  new(this.roots);
+
+  final List<String> roots;
+  var _calls = 0;
+
+  @override
+  Future<DiscoveryResult> discoverConfigs(DiscoveryRequest request) async {
+    _calls++;
+    if (_calls > 1) throw StateError('scan failed');
+    const descriptor = ToolDescriptor(
+      id: ToolId.cursor,
+      displayName: 'Cursor Agent',
+      targets: [],
+    );
+    return DiscoveryResult(
+      items: [
+        for (final root in roots)
+          DiscoveredConfig.fromPath(
+            filePath: '$root/config.json',
+            descriptor: descriptor,
+            scope: ConfigLocationScope.project,
+            kind: ConfigSourceKind.structuredConfig,
+            format: ConfigFormat.jsonc,
+            sourceLabel: descriptor.displayName,
+            fromCatalog: true,
+          ),
+      ],
+      projectRoots: roots,
+    );
+  }
+}
+
 /// Emits one project-scope config per root so discovery state is populated.
 class _RootsDiscoveryService extends DiscoveryService {
   new(this.roots);
@@ -108,13 +143,14 @@ Future<void> _openDialog(
   required IDiscoveryPreferencesStore store,
   required List<String> roots,
   List<String>? removed,
+  DiscoveryService? discovery,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         discoveryPreferencesStoreProvider.overrideWithValue(store),
         discoveryServiceProvider.overrideWithValue(
-          _RootsDiscoveryService(roots),
+          discovery ?? _RootsDiscoveryService(roots),
         ),
       ],
       child: MaterialApp(
@@ -377,6 +413,38 @@ void main() {
 
     expect(find.text('Could not load project roots.'), findsOneWidget);
     expect(find.text('No project roots configured.'), findsNothing);
+  });
+
+  testWidgets('a failed rebuild after a success still reports the error', (
+    tester,
+  ) async {
+    // Riverpod keeps the previous value across a failed provider rebuild, so
+    // hasError and a non-null value coexist. The dialog must show the error,
+    // not the stale list.
+    final flaky = _FlakyDiscoveryService([rootA]);
+    await _openDialog(
+      tester,
+      store: _MutableStore(rootPaths: [rootA]),
+      roots: [rootA],
+      discovery: flaky,
+    );
+    expect(find.text(rootA), findsOneWidget);
+
+    ProviderScope.containerOf(
+      tester.element(find.byType(ManageProjectRootsDialog)),
+    ).invalidate(discoveryControllerProvider);
+    await tester.pumpAndSettle();
+
+    // Assert the premise explicitly: the rebuild failed *and* Riverpod kept the
+    // previous value, which is the state the old ordering mishandled.
+    final state = ProviderScope.containerOf(
+      tester.element(find.byType(ManageProjectRootsDialog)),
+    ).read(discoveryControllerProvider);
+    expect(state.hasError, isTrue);
+    expect(state.value, isNotNull);
+
+    expect(find.text('Could not load project roots.'), findsOneWidget);
+    expect(find.text(rootA), findsNothing);
   });
 
   testWidgets('removal still reports through the callback', (tester) async {

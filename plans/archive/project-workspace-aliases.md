@@ -449,6 +449,13 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   this slice) and Unicode-normalization alias collisions (needs an NFC dependency; a
   combining-mark hack would merge genuinely different names).
 
+- 2026-12-10 — POST-PR REVIEW FOLLOW-UP: Kimi found the error-state fix still ordered
+  `result == null` before `hasError`, so a failed rebuild that retained the previous
+  success would render stale roots as if the scan had succeeded. The check is now
+  `hasError` first. The test drives that real path — a service that succeeds once then
+  fails, with `invalidate` forcing a rebuild — rather than constructing an error by hand
+  (`copyWithPrevious` is internal API). Verified the test fails against the old ordering.
+
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API
