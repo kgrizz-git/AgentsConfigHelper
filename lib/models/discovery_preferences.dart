@@ -129,7 +129,11 @@ class DiscoveryPreferences extends Equatable {
 /// produced while parsing.
 class DiscoveryPreferencesResult extends Equatable {
   /// Creates a discovery preferences load result.
-  const new({required this.preferences, this.warnings = const []});
+  const new({
+    required this.preferences,
+    this.warnings = const [],
+    this.loadFailed = false,
+  });
 
   /// The loaded (or defaulted) preferences.
   final DiscoveryPreferences preferences;
@@ -137,6 +141,14 @@ class DiscoveryPreferencesResult extends Equatable {
   /// Human-readable warnings encountered while loading preferences.
   final List<String> warnings;
 
+  /// Whether the file could not be read or parsed at all, so [preferences] are
+  /// defaults rather than the user's stored values.
+  ///
+  /// Mutations must not save over a failed read: that would replace whatever
+  /// is on disk with defaults. Recoverable problems (individual malformed
+  /// entries) leave this false and are reported through [warnings] instead.
+  final bool loadFailed;
+
   @override
-  List<Object?> get props => [preferences, warnings];
+  List<Object?> get props => [preferences, warnings, loadFailed];
 }

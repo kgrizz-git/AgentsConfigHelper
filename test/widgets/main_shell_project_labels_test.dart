@@ -345,7 +345,7 @@ void main() {
           '/alpha/very-long-workspace/app',
           '/beta/another-long-workspace/app',
         ],
-        aliases: const {'/alpha/very-long-workspace/app': 'acme'},
+        aliases: {p.normalize('/alpha/very-long-workspace/app'): 'acme'},
       ),
     );
     await tester.pumpAndSettle();
@@ -367,7 +367,7 @@ void main() {
       discovery: _LabelDiscoveryService(),
       store: _StaticRootsStore(
         const ['/alpha/very-long-workspace/app'],
-        aliases: const {'/alpha/very-long-workspace/app': 'acme'},
+        aliases: {p.normalize('/alpha/very-long-workspace/app'): 'acme'},
       ),
     );
     await tester.pumpAndSettle();

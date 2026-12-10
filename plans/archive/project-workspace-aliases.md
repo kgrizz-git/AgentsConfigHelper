@@ -456,25 +456,41 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   fails, with `invalidate` forcing a rebuild — rather than constructing an error by hand
   (`copyWithPrevious` is internal API). Verified the test fails against the old ordering.
 
+- 2026-12-10 — POST-PR REVIEW (CodeRabbit), all six findings applied:
+  - Alias keys are classified exact by the **raw** key, so a padded key is recognized but
+    never outranks the unpadded spelling; order no longer matters.
+  - The alias mutations refuse to save over a preferences file that could not be read
+    (`loadFailed` on the load result, `PreferencesUnreadableException`), while recoverable
+    malformed entries are still cleaned up by the save.
+  - The store now applies the dialog's preservation rule: reject an edit that would hide
+    another root's visible name, allow one that restores a hidden name.
+  - Both widget fixtures normalize alias keys with `p.normalize`, so they hold on Windows
+    where roots normalize to backslashes.
+  - The archived plan's checkboxes are ticked; all phase work was completed and reviewed.
+  Sabotage checks: classifying on the trimmed key fails the padded-key test, and removing
+  the fatal guard fails the unreadable-file test. The alias tests moved to
+  `test/services/discovery_preferences_alias_test.dart` because the store suite crossed
+  the 700-line cap.
+
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API
 
-- [ ] Add `projectRootAliases` to `DiscoveryPreferences`: field, default, `fromJson`
+- [x] Add `projectRootAliases` to `DiscoveryPreferences`: field, default, `fromJson`
       (string→string only, `Map.unmodifiable`), `toJson`, `copyWith`, `props`, and the
       `knownKeys` set — that set is a **local `const` inside `fromJson`**
       (`lib/models/discovery_preferences.dart:19-24`), not a class member, so it must be
       edited in place or promoted; forgetting it files aliases into `extraFields`.
-- [ ] Add `setProjectRootAlias(String rootPath, String? alias)` to
+- [x] Add `setProjectRootAlias(String rootPath, String? alias)` to
       `IDiscoveryPreferencesStore` and `DiscoveryPreferencesStore`; validate per D3 inside
       the serialized action, after `load`.
-- [ ] Make `removeProjectRoot` drop the alias in the same save.
-- [ ] Implement load-time hygiene per D7: non-object fallback, rekeying by `_pathDedupKey`
+- [x] Make `removeProjectRoot` drop the alias in the same save.
+- [x] Implement load-time hygiene per D7: non-object fallback, rekeying by `_pathDedupKey`
       with the documented tie-break, value validation, orphan pruning, and the five warning
       categories.
-- [ ] Update all eight fakes with a stub that throws `UnsupportedError` so an accidental call
+- [x] Update all eight fakes with a stub that throws `UnsupportedError` so an accidental call
       fails loudly rather than silently no-oping.
-- [ ] Tests: set and read back; **null and blank input clear** (not reject); reject
+- [x] Tests: set and read back; **null and blank input clear** (not reject); reject
       non-absolute, outside-test-root, and unregistered roots for a set; clearing an orphan
       succeeds; trim leading/trailing whitespace; reject 61 code points and C0/C1 control
       characters including leading/trailing tabs and newlines; a **persisted** blank value is
@@ -482,15 +498,15 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
       file without the key loads `{}` with no warnings; malformed values dropped with the
       right warning; orphan alias dropped; duplicate keys merged; unknown top-level keys still
       survive a save.
-- [ ] New Windows-only test for case-variant alias keys, added to the Windows CI test list.
+- [x] New Windows-only test for case-variant alias keys, added to the Windows CI test list.
 
 ### Phase 2: Collision-safe label resolution
 
-- [ ] Extract the existing derived-label escalation so it is callable, then add the public
+- [x] Extract the existing derived-label escalation so it is callable, then add the public
       `effectiveRootLabels` helper implementing D4's iterate-until-unique algorithm.
-- [ ] Extend `sidebarLabelFor` with `projectRootAliases` and resolve through the helper;
+- [x] Extend `sidebarLabelFor` with `projectRootAliases` and resolve through the helper;
       keep the derived-label output byte-identical when no aliases exist.
-- [ ] Tests: alias replaces the derived label; no alias keeps current output exactly; alias
+- [x] Tests: alias replaces the derived label; no alias keeps current output exactly; alias
       applies only to its root including nested roots; **three-way collision**; **demotion
       that creates a secondary collision**; alias equal to another root's derived label;
       collision introduced by adding a root; case-differing aliases both render; the returned
@@ -498,62 +514,62 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
 
 ### Phase 3: Plumbing and sidebar rendering
 
-- [ ] Add `projectRootAliases` to `DiscoveryResult` (default `const {}`, included in `props`).
-- [ ] Populate it in `DiscoveryController._runDiscovery`; add a `setProjectRootAlias`
+- [x] Add `projectRootAliases` to `DiscoveryResult` (default `const {}`, included in `props`).
+- [x] Populate it in `DiscoveryController._runDiscovery`; add a `setProjectRootAlias`
       mutation that writes then refreshes, matching the other preference edits.
-- [ ] Pass it through `ShellSidebar` into `sidebarLabelFor`.
-- [ ] Confirm `buildOverviewModel` and `ConfigOverviewScreen` are untouched and the report
+- [x] Pass it through `ShellSidebar` into `sidebarLabelFor`.
+- [x] Confirm `buildOverviewModel` and `ConfigOverviewScreen` are untouched and the report
       snapshot still passes.
-- [ ] Widget tests: a project-scope row renders the alias above the tool label; the subtitle
+- [x] Widget tests: a project-scope row renders the alias above the tool label; the subtitle
       stays the canonical path; selection still activates by `id`; narrow width wraps the
       alias rather than ellipsizing.
 
 ### Phase 4: Rename controls
 
-- [ ] Add `lib/widgets/project_alias_dialog.dart`: a **labelled** text field prefilled with
+- [x] Add `lib/widgets/project_alias_dialog.dart`: a **labelled** text field prefilled with
       the current alias, the derived label as hint text, Reset/Clear, and inline errors for
       length, control characters, and collisions (validated through `effectiveRootLabels`
       including the pending edit).
-- [ ] Extend `ManageProjectRootsDialog`: show the canonical path on each row (so a renamed
+- [x] Extend `ManageProjectRootsDialog`: show the canonical path on each row (so a renamed
       root stays identifiable), display the current alias, and add an edit action with a
       tooltip and semantic label.
-- [ ] Wire save/clear through `DiscoveryController.setProjectRootAlias` with **awaited**
+- [x] Wire save/clear through `DiscoveryController.setProjectRootAlias` with **awaited**
       callbacks and visible failure handling (error snackbar on write failure), rather than
       leaving store errors to an unawaited future.
-- [ ] Focus behaviour: opening the editor focuses the field; validation errors are announced
+- [x] Focus behaviour: opening the editor focuses the field; validation errors are announced
       via the field's error text, not colour alone.
-- [ ] Widget tests: edit applies; clear restores the derived label; duplicate and
+- [x] Widget tests: edit applies; clear restores the derived label; duplicate and
       over-length input are blocked with visible messages; write failure surfaces an error;
       the canonical path stays visible.
 
 ### Phase 5: Docs, version, and archival
 
-- [ ] `CHANGELOG.md` — user-facing entry: aliases, where they appear, and that the canonical
+- [x] `CHANGELOG.md` — user-facing entry: aliases, where they appear, and that the canonical
       path and discovery behaviour are unchanged.
-- [ ] `CHANGELOG.dev.md` — storage shape, one-method API, resolver algorithm, load hygiene,
+- [x] `CHANGELOG.dev.md` — storage shape, one-method API, resolver algorithm, load hygiene,
       and the eight-fake cost.
-- [ ] `VERSION` → `0.3.0`, `pubspec.yaml` → `0.3.0+5`.
-- [ ] Confirm `docs/supported-tools.md` needs no change (it does not document sidebar
+- [x] `VERSION` → `0.3.0`, `pubspec.yaml` → `0.3.0+5`.
+- [x] Confirm `docs/supported-tools.md` needs no change (it does not document sidebar
       labelling today).
-- [ ] Record chunk clearances, set status `complete`, remove the `TO_DO.md` entry, and
+- [x] Record chunk clearances, set status `complete`, remove the `TO_DO.md` entry, and
       archive this plan as the **last** commit on the feature branch.
 
 ## Verification
 
-- [ ] `flutter analyze --fatal-infos` — clean
-- [ ] `dart format --output=none --set-exit-if-changed .` — clean
-- [ ] `flutter pub run dart_code_linter:metrics analyze lib --set-exit-on-violation-level=warning`
-- [ ] `flutter test` — full suite, including the eight updated fakes
-- [ ] `flutter test --coverage` plus the `Tests` job's `Check coverage (min 80%, excluding
+- [x] `flutter analyze --fatal-infos` — clean
+- [x] `dart format --output=none --set-exit-if-changed .` — clean
+- [x] `flutter pub run dart_code_linter:metrics analyze lib --set-exit-on-violation-level=warning`
+- [x] `flutter test` — full suite, including the eight updated fakes
+- [x] `flutter test --coverage` plus the `Tests` job's `Check coverage (min 80%, excluding
       vendor)` step from `.github/workflows/ci.yml`
-- [ ] `python3 ci/scripts/check_doc_links.py --internal-only --catalog-strict` and
+- [x] `python3 ci/scripts/check_doc_links.py --internal-only --catalog-strict` and
       `python3 ci/tests/test_check_doc_links.py`
-- [ ] `bash hooks/scripts/check_file_length.sh` on every changed Dart file
-- [ ] Windows job runs the new alias case-variant test
-- [ ] Reasoning check: grep proves the alias map is referenced only by the store, the label
+- [x] `bash hooks/scripts/check_file_length.sh` on every changed Dart file
+- [x] Windows job runs the new alias case-variant test
+- [x] Reasoning check: grep proves the alias map is referenced only by the store, the label
       helper, the controller, `DiscoveryResult`, and the alias UI — not by
       `DiscoveryRequest`, `DiscoveredConfig`, dedupe, or the report
-- [ ] Legacy-file check: a preferences file written before this change loads with no aliases,
+- [x] Legacy-file check: a preferences file written before this change loads with no aliases,
       no warnings, and unchanged roots
 
 ## Open questions

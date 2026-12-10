@@ -12,6 +12,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
 /// A store that really applies alias writes, so the dialog's write-through path
 /// is exercised rather than stubbed.
@@ -175,8 +176,10 @@ Future<void> _openDialog(
 }
 
 void main() {
-  const rootA = '/workspace/alpha';
-  const rootB = '/workspace/beta';
+  // Normalized once so alias keys match the resolver's normalized lookups on
+  // every platform (Windows normalizes to backslashes).
+  final rootA = p.normalize('/workspace/alpha');
+  final rootB = p.normalize('/workspace/beta');
 
   testWidgets('lists the alias, the derived label, and the canonical path', (
     tester,
@@ -252,8 +255,8 @@ void main() {
     // derived label, so alpha is currently demoted. Renaming beta to 'gamma'
     // makes every label unique and restores alpha's chosen name; that is a
     // repair, not a collision.
-    const alpha = '/work/alpha';
-    const beta = '/work/beta';
+    final alpha = p.normalize('/work/alpha');
+    final beta = p.normalize('/work/beta');
     final store = _MutableStore(
       rootPaths: [alpha, beta],
       aliases: {alpha: 'beta'},

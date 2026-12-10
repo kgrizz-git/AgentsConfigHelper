@@ -70,6 +70,17 @@ class InvalidAliasException implements Exception {
   String toString() => message;
 }
 
+/// Thrown when a mutation would have to save over a preferences file that
+/// could not be read, which would replace the stored values with defaults.
+class PreferencesUnreadableException implements Exception {
+  const new(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 /// Thrown when an alias is set for a path that is not a registered project
 /// root.
 class UnregisteredProjectRootException implements Exception {
@@ -146,6 +157,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
       return DiscoveryPreferencesResult(
         preferences: const DiscoveryPreferences(),
         warnings: warnings,
+        loadFailed: true,
       );
     }
 
@@ -157,6 +169,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
       return DiscoveryPreferencesResult(
         preferences: const DiscoveryPreferences(),
         warnings: warnings,
+        loadFailed: true,
       );
     }
 
@@ -165,6 +178,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
       return DiscoveryPreferencesResult(
         preferences: const DiscoveryPreferences(),
         warnings: warnings,
+        loadFailed: true,
       );
     }
 
@@ -390,7 +404,10 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
         (count) => count + 1,
         ifAbsent: () => 1,
       );
-      if (trimmedKey == rootSpelling) {
+      // Exactness is a property of the written key, not of its trimmed form:
+      // a padded key is still *recognized* (via trimmedKey) but must not
+      // outrank the unpadded spelling as the canonical one.
+      if (rawKey == rootSpelling) {
         exact[rootSpelling] = trimmedValue;
       } else {
         fallback.putIfAbsent(rootSpelling, () => trimmedValue);
@@ -527,6 +544,22 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
     });
   }
 
+  /// Loads preferences for a mutation, refusing to proceed when the file could
+  /// not be read at all.
+  ///
+  /// A failed read yields defaults; saving them would overwrite whatever is on
+  /// disk. Recoverable malformed entries do not fail the load, so they are
+  /// still cleaned up by the save.
+  Future<DiscoveryPreferences> _loadForMutation() async {
+    final result = await load();
+    if (result.loadFailed) {
+      throw const PreferencesUnreadableException(
+        'Preferences could not be read, so they were left untouched.',
+      );
+    }
+    return result.preferences;
+  }
+
   /// Validates [alias] for storage, throwing [InvalidAliasException].
   ///
   /// Order matters: blankness is decided after trimming, but control characters
@@ -562,8 +595,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
       // disk can always be removed; it is a no-op when nothing matches.
       final keyToRemove = _pathDedupKey(p.normalize(rootPath.trim()));
       return _serialize(() async {
-        final result = await load();
-        final prefs = result.preferences;
+        final prefs = await _loadForMutation();
         final updated = {
           for (final entry in prefs.projectRootAliases.entries)
             if (_pathDedupKey(entry.key) != keyToRemove) entry.key: entry.value,
@@ -575,8 +607,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
     final validatedRoot = _validatePath(rootPath, allowRootPath: true);
     final validatedAlias = _validateAlias(alias!);
     return _serialize(() async {
-      final result = await load();
-      final prefs = result.preferences;
+      final prefs = await _loadForMutation();
       final rootKey = _pathDedupKey(validatedRoot);
       final registered = prefs.projectRoots
           .where((root) => _pathDedupKey(root) == rootKey)
@@ -589,9 +620,14 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
         ...prefs.projectRootAliases,
         registered.first: validatedAlias,
       };
-      // Re-check uniqueness against the state just loaded, not the caller's
-      // possibly stale snapshot: a concurrent rename may have taken this name,
-      // and accepting it would let the resolver demote both silently.
+      // Re-check against the state just loaded, not the caller's possibly
+      // stale snapshot, and apply the same rule the dialog does: reject an edit
+      // that would be demoted itself or would hide another root's visible name,
+      // while still allowing an edit that restores a previously hidden one.
+      final baseline = effectiveRootLabels(
+        projectRoots: prefs.projectRoots,
+        projectRootAliases: prefs.projectRootAliases,
+      );
       final resolved = effectiveRootLabels(
         projectRoots: prefs.projectRoots,
         projectRootAliases: updated,
@@ -600,6 +636,18 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
         throw const InvalidAliasException(
           'Another project root already uses that name.',
         );
+      }
+      for (final root in prefs.projectRoots) {
+        if (root == registered.first) continue;
+        final alias = prefs.projectRootAliases[root];
+        if (alias == null) continue;
+        final wasVisible = baseline[root] == alias;
+        final stillVisible = resolved[root] == alias;
+        if (wasVisible && !stillVisible) {
+          throw const InvalidAliasException(
+            'Another project root already uses that name.',
+          );
+        }
       }
       await _save(prefs.copyWith(projectRootAliases: updated));
     });
