@@ -5,196 +5,19 @@
 // gestures. You can also use WidgetTester to find child widgets in the widget
 // tree, read text, and verify that the values of widget properties are correct.
 
-import 'dart:async';
 import 'dart:io';
 
 import 'package:agents_config_helper/main.dart';
-import 'package:agents_config_helper/models/discovered_config.dart';
-import 'package:agents_config_helper/models/discovery_preferences.dart';
-import 'package:agents_config_helper/models/discovery_request.dart';
-import 'package:agents_config_helper/models/discovery_result.dart';
-import 'package:agents_config_helper/models/tool_config.dart';
-import 'package:agents_config_helper/models/tool_descriptor.dart';
 import 'package:agents_config_helper/screens/main_shell.dart';
 import 'package:agents_config_helper/services/backup_service.dart';
 import 'package:agents_config_helper/services/config_service.dart';
-import 'package:agents_config_helper/services/discovery_preferences_store.dart';
-import 'package:agents_config_helper/services/discovery_service.dart';
 import 'package:agents_config_helper/state/providers.dart';
+import 'package:agents_config_helper/widgets/sidebar_item.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
 
-class _FakeConfigService extends ConfigService {
-  new(BackupService backupService) : super(backupService: backupService);
-
-  @override
-  Future<ToolConfig> loadDiscoveredConfig(DiscoveredConfig config) async {
-    return ToolConfig(
-      toolName: config.filePath.contains('cursor') ? 'Cursor' : 'Claude',
-      filePath: config.filePath,
-      format: ConfigFormat.json,
-      rules: const ['original rule'],
-    );
-  }
-}
-
-class _EmptyConfigService extends ConfigService {
-  new(BackupService backupService) : super(backupService: backupService);
-
-  @override
-  Future<ToolConfig> loadDiscoveredConfig(DiscoveredConfig config) async {
-    return ToolConfig(
-      toolName: 'Claude',
-      filePath: config.filePath,
-      format: ConfigFormat.json,
-    );
-  }
-}
-
-class _FakeDiscoveryService extends DiscoveryService {
-  new({this.includeManualPaths = false});
-
-  final bool includeManualPaths;
-
-  @override
-  Future<DiscoveryResult> discoverConfigs(DiscoveryRequest request) async {
-    final items = <DiscoveredConfig>[
-      DiscoveredConfig.fromPath(
-        filePath: '~/.claude/settings.json',
-        scope: ConfigLocationScope.user,
-        kind: ConfigSourceKind.structuredConfig,
-        format: ConfigFormat.json,
-        sourceLabel: 'Claude Code',
-      ),
-      DiscoveredConfig.fromPath(
-        filePath: '~/.cursor/permissions.json',
-        scope: ConfigLocationScope.user,
-        kind: ConfigSourceKind.structuredConfig,
-        format: ConfigFormat.json,
-        sourceLabel: 'Cursor',
-      ),
-    ];
-    if (includeManualPaths) {
-      for (final manualPath in request.manualPaths) {
-        items.add(
-          DiscoveredConfig.fromPath(
-            filePath: p.normalize(manualPath),
-            scope: ConfigLocationScope.manual,
-            kind: ConfigSourceKind.structuredConfig,
-            format: ConfigFormat.json,
-            sourceLabel: 'Manual Config',
-            fromManual: true,
-          ),
-        );
-      }
-    }
-    return DiscoveryResult(items: items);
-  }
-}
-
-class _WarningDiscoveryService extends DiscoveryService {
-  @override
-  Future<DiscoveryResult> discoverConfigs(DiscoveryRequest request) async {
-    return DiscoveryResult(
-      items: [
-        DiscoveredConfig.fromPath(
-          filePath: '~/.claude/settings.json',
-          scope: ConfigLocationScope.user,
-          kind: ConfigSourceKind.structuredConfig,
-          format: ConfigFormat.json,
-          sourceLabel: 'Claude Code',
-        ),
-      ],
-      warnings: const [
-        DiscoveryWarning(path: '/nope', message: 'Manual path does not exist.'),
-      ],
-    );
-  }
-}
-
-class _FakePreferencesStore implements IDiscoveryPreferencesStore {
-  final addedManualPaths = <String>[];
-  final addedProjectRoots = <String>[];
-  final removedProjectRoots = <String>[];
-
-  @override
-  Future<DiscoveryPreferencesResult> load() async {
-    return DiscoveryPreferencesResult(
-      preferences: DiscoveryPreferences(
-        projectRoots: addedProjectRoots.toList(),
-      ),
-    );
-  }
-
-  @override
-  Future<void> addManualPath(String path) async {
-    addedManualPaths.add(path);
-  }
-
-  @override
-  Future<void> removeManualPath(String path) async {}
-  @override
-  Future<void> addProjectRoot(String path) async {
-    addedProjectRoots.add(path);
-  }
-
-  @override
-  Future<void> removeProjectRoot(String path) async {
-    removedProjectRoots.add(path);
-    addedProjectRoots.remove(path);
-  }
-
-  @override
-  Future<void> setProjectRootAlias(String rootPath, String? alias) =>
-      throw UnsupportedError('setProjectRootAlias is not supported here');
-
-  @override
-  Future<void> enableTomlStructuredSave() async {}
-
-  @override
-  Future<void> disableTomlStructuredSave() async {}
-}
-
-class _DelayedPreferencesStore implements IDiscoveryPreferencesStore {
-  new(this._manualPaths);
-
-  final List<String> _manualPaths;
-  Completer<void> removeCompleter = Completer<void>();
-
-  @override
-  Future<DiscoveryPreferencesResult> load() async {
-    return DiscoveryPreferencesResult(
-      preferences: DiscoveryPreferences(manualFilePaths: _manualPaths.toList()),
-    );
-  }
-
-  @override
-  Future<void> addManualPath(String path) async {}
-
-  @override
-  Future<void> removeManualPath(String path) async {
-    await removeCompleter.future;
-    _manualPaths.remove(path);
-  }
-
-  @override
-  Future<void> addProjectRoot(String path) async {}
-
-  @override
-  Future<void> removeProjectRoot(String path) async {}
-
-  @override
-  Future<void> setProjectRootAlias(String rootPath, String? alias) =>
-      throw UnsupportedError('setProjectRootAlias is not supported here');
-
-  @override
-  Future<void> enableTomlStructuredSave() async {}
-
-  @override
-  Future<void> disableTomlStructuredSave() async {}
-}
+import 'testing/shell_fakes.dart';
 
 void main() {
   testWidgets('shows startup errors instead of a blank app window', (
@@ -217,9 +40,9 @@ void main() {
       ProviderScope(
         overrides: [
           configServiceProvider.overrideWithValue(configService),
-          discoveryServiceProvider.overrideWithValue(_FakeDiscoveryService()),
+          discoveryServiceProvider.overrideWithValue(FakeDiscoveryService()),
           discoveryPreferencesStoreProvider.overrideWithValue(
-            _FakePreferencesStore(),
+            FakePreferencesStore(),
           ),
         ],
         child: const AgentsConfigHelperApp(),
@@ -241,9 +64,9 @@ void main() {
       ProviderScope(
         overrides: [
           configServiceProvider.overrideWithValue(configService),
-          discoveryServiceProvider.overrideWithValue(_FakeDiscoveryService()),
+          discoveryServiceProvider.overrideWithValue(FakeDiscoveryService()),
           discoveryPreferencesStoreProvider.overrideWithValue(
-            _FakePreferencesStore(),
+            FakePreferencesStore(),
           ),
           testRootPathProvider.overrideWithValue(testRoot),
         ],
@@ -266,11 +89,9 @@ void main() {
       ProviderScope(
         overrides: [
           configServiceProvider.overrideWithValue(configService),
-          discoveryServiceProvider.overrideWithValue(
-            _WarningDiscoveryService(),
-          ),
+          discoveryServiceProvider.overrideWithValue(WarningDiscoveryService()),
           discoveryPreferencesStoreProvider.overrideWithValue(
-            _FakePreferencesStore(),
+            FakePreferencesStore(),
           ),
         ],
         child: const MaterialApp(home: MainShell()),
@@ -288,16 +109,16 @@ void main() {
   ) async {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final configService = _FakeConfigService(
+    final configService = FakeConfigService(
       BackupService(backupDirectory: Directory.systemTemp),
     );
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           configServiceProvider.overrideWithValue(configService),
-          discoveryServiceProvider.overrideWithValue(_FakeDiscoveryService()),
+          discoveryServiceProvider.overrideWithValue(FakeDiscoveryService()),
           discoveryPreferencesStoreProvider.overrideWithValue(
-            _FakePreferencesStore(),
+            FakePreferencesStore(),
           ),
         ],
         child: const MaterialApp(home: MainShell()),
@@ -333,13 +154,13 @@ void main() {
     final configService = ConfigService(
       backupService: BackupService(backupDirectory: Directory.systemTemp),
     );
-    final prefsStore = _FakePreferencesStore();
+    final prefsStore = FakePreferencesStore();
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           configServiceProvider.overrideWithValue(configService),
-          discoveryServiceProvider.overrideWithValue(_FakeDiscoveryService()),
+          discoveryServiceProvider.overrideWithValue(FakeDiscoveryService()),
           discoveryPreferencesStoreProvider.overrideWithValue(prefsStore),
           homeDirectoryResolverProvider.overrideWithValue(
             () => '/tmp/fake-home',
@@ -369,13 +190,13 @@ void main() {
     final configService = ConfigService(
       backupService: BackupService(backupDirectory: Directory.systemTemp),
     );
-    final prefsStore = _FakePreferencesStore();
+    final prefsStore = FakePreferencesStore();
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           configServiceProvider.overrideWithValue(configService),
-          discoveryServiceProvider.overrideWithValue(_FakeDiscoveryService()),
+          discoveryServiceProvider.overrideWithValue(FakeDiscoveryService()),
           discoveryPreferencesStoreProvider.overrideWithValue(prefsStore),
           homeDirectoryResolverProvider.overrideWithValue(
             () => '/tmp/fake-home',
@@ -407,9 +228,9 @@ void main() {
       ProviderScope(
         overrides: [
           configServiceProvider.overrideWithValue(configService),
-          discoveryServiceProvider.overrideWithValue(_FakeDiscoveryService()),
+          discoveryServiceProvider.overrideWithValue(FakeDiscoveryService()),
           discoveryPreferencesStoreProvider.overrideWithValue(
-            _FakePreferencesStore(),
+            FakePreferencesStore(),
           ),
         ],
         child: const MaterialApp(home: MainShell()),
@@ -429,13 +250,13 @@ void main() {
     final configService = ConfigService(
       backupService: BackupService(backupDirectory: Directory.systemTemp),
     );
-    final prefsStore = _FakePreferencesStore();
+    final prefsStore = FakePreferencesStore();
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           configServiceProvider.overrideWithValue(configService),
-          discoveryServiceProvider.overrideWithValue(_FakeDiscoveryService()),
+          discoveryServiceProvider.overrideWithValue(FakeDiscoveryService()),
           discoveryPreferencesStoreProvider.overrideWithValue(prefsStore),
           homeDirectoryResolverProvider.overrideWithValue(
             () => '/tmp/fake-home',
@@ -475,13 +296,64 @@ void main() {
     expect(prefsStore.removedProjectRoots, equals(['/workspace/my-project']));
   });
 
+  testWidgets('a refused project-root removal reports the error', (
+    tester,
+  ) async {
+    final configService = ConfigService(
+      backupService: BackupService(backupDirectory: Directory.systemTemp),
+    );
+    final prefsStore = FakePreferencesStore(
+      removeRootError: Exception('preferences unreadable'),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          configServiceProvider.overrideWithValue(configService),
+          discoveryServiceProvider.overrideWithValue(FakeDiscoveryService()),
+          discoveryPreferencesStoreProvider.overrideWithValue(prefsStore),
+          homeDirectoryResolverProvider.overrideWithValue(
+            () => '/tmp/fake-home',
+          ),
+        ],
+        child: const MaterialApp(home: MainShell()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Add it through the UI so the controller's root list is populated.
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add Project Root'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '/workspace/my-project');
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    expect(prefsStore.addedProjectRoots, equals(['/workspace/my-project']));
+
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manage Project Roots'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+
+    // The store refused; the user must see that instead of a silent no-op.
+    expect(
+      find.textContaining('Could not remove project root'),
+      findsOneWidget,
+    );
+    expect(prefsStore.removedProjectRoots, isEmpty);
+  });
+
   testWidgets('empty config loads into normal editor, not recovery dialog', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    final configService = _EmptyConfigService(
+    final configService = EmptyConfigService(
       BackupService(backupDirectory: Directory.systemTemp),
     );
 
@@ -489,9 +361,9 @@ void main() {
       ProviderScope(
         overrides: [
           configServiceProvider.overrideWithValue(configService),
-          discoveryServiceProvider.overrideWithValue(_FakeDiscoveryService()),
+          discoveryServiceProvider.overrideWithValue(FakeDiscoveryService()),
           discoveryPreferencesStoreProvider.overrideWithValue(
-            _FakePreferencesStore(),
+            FakePreferencesStore(),
           ),
         ],
         child: const MaterialApp(home: MainShell()),
@@ -514,17 +386,17 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(1200, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      final configService = _FakeConfigService(
+      final configService = FakeConfigService(
         BackupService(backupDirectory: Directory.systemTemp),
       );
-      final prefsStore = _DelayedPreferencesStore(['/tmp/manual-config.json']);
+      final prefsStore = DelayedPreferencesStore(['/tmp/manual-config.json']);
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             configServiceProvider.overrideWithValue(configService),
             discoveryServiceProvider.overrideWithValue(
-              _FakeDiscoveryService(includeManualPaths: true),
+              FakeDiscoveryService(includeManualPaths: true),
             ),
             discoveryPreferencesStoreProvider.overrideWithValue(prefsStore),
           ],
@@ -566,23 +438,76 @@ void main() {
     },
   );
 
-  testWidgets('confirming removal clears editor before async preference I/O', (
+  testWidgets('a failed manual removal restores the selected row', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    final configService = _FakeConfigService(
+    final configService = FakeConfigService(
       BackupService(backupDirectory: Directory.systemTemp),
     );
-    final prefsStore = _DelayedPreferencesStore(['/tmp/manual-config.json']);
+    final prefsStore = DelayedPreferencesStore([
+      '/tmp/manual-config.json',
+    ], removeError: Exception('disk error'));
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           configServiceProvider.overrideWithValue(configService),
           discoveryServiceProvider.overrideWithValue(
-            _FakeDiscoveryService(includeManualPaths: true),
+            FakeDiscoveryService(includeManualPaths: true),
+          ),
+          discoveryPreferencesStoreProvider.overrideWithValue(prefsStore),
+        ],
+        child: const MaterialApp(home: MainShell()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Load the manual config and make it dirty so removal clears selection.
+    await tester.tap(find.text('Manual Config'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add Item').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(1), 'unsaved rule');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    prefsStore.removeCompleter.complete();
+    await tester.tap(find.text('Discard & Remove'));
+    await tester.pumpAndSettle();
+
+    // The removal failed, so the editor comes back AND the row is highlighted
+    // again; restoring only the config would leave the selection cleared.
+    expect(find.textContaining('Could not remove path'), findsOneWidget);
+    expect(find.text('unsaved rule'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is SidebarItem && widget.isActive,
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('confirming removal clears editor before async preference I/O', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final configService = FakeConfigService(
+      BackupService(backupDirectory: Directory.systemTemp),
+    );
+    final prefsStore = DelayedPreferencesStore(['/tmp/manual-config.json']);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          configServiceProvider.overrideWithValue(configService),
+          discoveryServiceProvider.overrideWithValue(
+            FakeDiscoveryService(includeManualPaths: true),
           ),
           discoveryPreferencesStoreProvider.overrideWithValue(prefsStore),
         ],

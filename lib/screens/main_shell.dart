@@ -187,6 +187,7 @@ class _MainShellState extends ConsumerState<MainShell>
     final wasCatalogBacked = configItem.fromCatalog;
     final messenger = ScaffoldMessenger.of(context);
     ToolConfig? savedConfig;
+    String? savedConfigId;
     var savedDirty = false;
     try {
       if (!wasCatalogBacked &&
@@ -195,6 +196,7 @@ class _MainShellState extends ConsumerState<MainShell>
         final shouldDiscard = await _confirmDiscardChanges('Discard & Remove');
         if (!shouldDiscard || !mounted) return;
         savedConfig = _activeConfig;
+        savedConfigId = _activeConfigId;
         savedDirty = _hasUnsavedChanges;
         setState(() {
           _activeConfig = null;
@@ -229,6 +231,9 @@ class _MainShellState extends ConsumerState<MainShell>
         if (savedConfig != null && _activeConfigId == null) {
           setState(() {
             _activeConfig = savedConfig;
+            // The id drives the sidebar's active row; restoring only the
+            // config would leave the selection cleared after a failed removal.
+            _activeConfigId = savedConfigId;
             _hasUnsavedChanges = savedDirty;
           });
         }
@@ -331,17 +336,25 @@ class _MainShellState extends ConsumerState<MainShell>
     }
   }
 
+  /// Removes a project root, reporting a refusal instead of dropping it.
+  Future<void> _removeProjectRoot(String path) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(discoveryControllerProvider.notifier)
+          .removeProjectRoot(path);
+    } on Object catch (e) {
+      if (mounted) {
+        _showErrorSnackBar(messenger, 'Could not remove project root: $e');
+      }
+    }
+  }
+
   void _showManageProjectRootsDialog() {
     showDialog<void>(
       context: context,
       builder: (context) => ManageProjectRootsDialog(
-        onRemove: (path) {
-          unawaited(
-            ref
-                .read(discoveryControllerProvider.notifier)
-                .removeProjectRoot(path),
-          );
-        },
+        onRemove: (path) => unawaited(_removeProjectRoot(path)),
       ),
     );
   }

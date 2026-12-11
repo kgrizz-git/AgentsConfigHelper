@@ -490,6 +490,14 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   both sides when dropping them; the dialog's dead alias-lookup fallback is removed; and
   the archived record no longer states a stale test count as current.
 
+- 2026-12-10 — CALLER REVIEW (CodeRabbit) applied: the fatal-read guard widened in the previous
+  round made preference mutations able to throw, so three call sites now handle that refusal.
+  `_removeManualConfig` restores the selected config id alongside the config on a failed
+  removal; `_removeProjectRoot` catches a refused removal and reports it instead of dropping
+  the error from an `unawaited` future; and `ConfigEditor._toSetState` reports a failed
+  enable/disable instead of letting the exception escape an async callback, leaving the mode
+  unchanged. Each has a widget test that fails when its fix is removed.
+
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API

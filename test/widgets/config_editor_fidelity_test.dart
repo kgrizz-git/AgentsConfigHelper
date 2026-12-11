@@ -10,6 +10,14 @@ import 'package:agents_config_helper/widgets/string_list_editor.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+ToolConfig _tomlConfig() => ToolConfig(
+  toolName: 'Test Tool',
+  filePath: '${Directory.systemTemp.path}/config.toml',
+  format: ConfigFormat.toml,
+  originalContent: 'rules = ["rule1"]\n',
+  rules: const ['rule1'],
+);
+
 Widget _editor(
   ToolConfig config, {
   bool rawOnly = false,
@@ -621,13 +629,7 @@ void main() {
     testWidgets('disabled TOML shows opt-in banner instead of notice', (
       tester,
     ) async {
-      final config = ToolConfig(
-        toolName: 'Test Tool',
-        filePath: '${Directory.systemTemp.path}/config.toml',
-        format: ConfigFormat.toml,
-        originalContent: 'rules = ["rule1"]\n',
-        rules: const ['rule1'],
-      );
+      final config = _tomlConfig();
 
       await tester.pumpWidget(_editor(config));
       await tester.pumpAndSettle();
@@ -641,13 +643,7 @@ void main() {
       tester,
     ) async {
       var disableCalled = false;
-      final config = ToolConfig(
-        toolName: 'Test Tool',
-        filePath: '${Directory.systemTemp.path}/config.toml',
-        format: ConfigFormat.toml,
-        originalContent: 'rules = ["rule1"]\n',
-        rules: const ['rule1'],
-      );
+      final config = _tomlConfig();
 
       await tester.pumpWidget(
         _editor(
@@ -666,6 +662,31 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(disableCalled, isTrue);
+    });
+
+    testWidgets('a refused TOML toggle reports the error and keeps the mode', (
+      tester,
+    ) async {
+      final config = _tomlConfig();
+
+      await tester.pumpWidget(
+        _editor(
+          config,
+          tomlStructuredSaveEnabled: true,
+          onDisableTomlStructuredSave: () async {
+            throw Exception('preferences unreadable');
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Disable'));
+      await tester.pumpAndSettle();
+
+      // The write failed, so structured editing must stay enabled, and the
+      // failure must be visible instead of escaping an async callback.
+      expect(find.textContaining('Could not update'), findsOneWidget);
+      expect(find.byType(FormattingFidelityNotice), findsOneWidget);
     });
   });
 }
