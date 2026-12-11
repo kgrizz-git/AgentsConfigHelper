@@ -472,6 +472,15 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   `test/services/discovery_preferences_alias_test.dart` because the store suite crossed
   the 700-line cap.
 
+- 2026-12-10 — POST-PR NITPICK (CodeRabbit), applied: the preservation-loop test was passing
+  through the earlier target-demotion check, not the loop — removing the loop left it
+  green. Replaced with the suggested fixture (`first` aliased `x`, `second` aliased
+  `first`, renaming `first` to `first`, where the target's derived label equals the
+  requested name so only the loop can reject), and the old fixture kept as a collision
+  case. That exposed a second gap: removing the target check left the collision test green
+  because the loop caught it, so a derived-label collision case (other root has no alias)
+  now isolates the target check. Both branches fail when their guard is removed.
+
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API

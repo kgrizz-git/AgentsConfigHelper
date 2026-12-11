@@ -441,14 +441,14 @@ void main() {
       });
     });
 
-    test('rejects an edit that would hide another root name', () async {
+    test('rejects a name that collides with an existing alias', () async {
       final first = p.join(tempDir.path, 'first');
       final second = p.join(tempDir.path, 'second');
       await store.addProjectRoot(first);
       await store.addProjectRoot(second);
       await store.setProjectRootAlias(second, 'beta');
 
-      // Giving `first` the name `beta` would hide second's visible name.
+      // Both roots would claim 'beta', so the edit's own target is demoted.
       await expectLater(
         store.setProjectRootAlias(first, 'beta'),
         throwsA(isA<InvalidAliasException>()),
@@ -456,6 +456,46 @@ void main() {
 
       final result = await store.load();
       expect(result.preferences.projectRootAliases, {second: 'beta'});
+    });
+
+    test('rejects a name that collides with a derived label', () async {
+      final alpha = p.join(tempDir.path, 'alpha');
+      final beta = p.join(tempDir.path, 'beta');
+      await store.addProjectRoot(alpha);
+      await store.addProjectRoot(beta);
+
+      // 'beta' is the other root's *derived* label, and that root has no alias,
+      // so only the target-demotion check can catch this.
+      await expectLater(
+        store.setProjectRootAlias(alpha, 'beta'),
+        throwsA(isA<InvalidAliasException>()),
+      );
+
+      expect((await store.load()).preferences.projectRootAliases, isEmpty);
+    });
+
+    test('rejects an edit that would hide another root alias', () async {
+      final first = p.join(tempDir.path, 'first');
+      final second = p.join(tempDir.path, 'second');
+      await store.addProjectRoot(first);
+      await store.addProjectRoot(second);
+      await store.setProjectRootAlias(first, 'x');
+      await store.setProjectRootAlias(second, 'first');
+
+      // Renaming `first` to 'first' hides second's name. The target check alone
+      // cannot catch this: both aliases collide, so `first` falls back to its
+      // derived label, which happens to equal the requested name. Only the
+      // preservation loop sees that second lost its visible alias.
+      await expectLater(
+        store.setProjectRootAlias(first, 'first'),
+        throwsA(isA<InvalidAliasException>()),
+      );
+
+      final result = await store.load();
+      expect(result.preferences.projectRootAliases, {
+        first: 'x',
+        second: 'first',
+      });
     });
 
     test('unknown top-level keys still survive a save', () async {
