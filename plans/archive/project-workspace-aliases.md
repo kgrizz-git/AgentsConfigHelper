@@ -399,7 +399,7 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   slice's patch-digit bump); `docs/supported-tools.md` unchanged, since it does not
   document sidebar labelling. Plan archived as the last commit on the branch.
 
-- 2026-12-09 — FINAL STATE: 821 tests pass; analyze, format, and docs-link clean;
+- 2026-12-09 — FINAL STATE (at that commit): 821 tests pass; analyze, format, and docs-link clean;
   coverage 87.11% (4305/4942, vendor excluded); file-length hook passes. Nits from the last
   review folded in: one shared `rename` closure for `onTap`/`onPressed`, and semantics
   disposal in a `finally`.
@@ -480,6 +480,15 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   case. That exposed a second gap: removing the target check left the collision test green
   because the loop caught it, so a derived-label collision case (other root has no alias)
   now isolates the target check. Both branches fail when their guard is removed.
+
+- 2026-12-10 — FULL-PR REVIEW CLEARED: `opencode-go/muse-spark-1.3-contributor` (xhigh;
+  substitute for `tinsel-alpha-free`, which reported model unavailable) verified the
+  display-only boundary, resolver termination and uniqueness, store hygiene, dialog/store
+  validation parity, accessibility, Windows coverage, and bookkeeping. Four nits applied:
+  the fatal-read guard is now wired into **every** mutation (not just aliases), so no path
+  can save defaults over an unreadable file; `removeProjectRoot` normalizes alias keys on
+  both sides when dropping them; the dialog's dead alias-lookup fallback is removed; and
+  the archived record no longer states a stale test count as current.
 
 ## Phases & checklist
 

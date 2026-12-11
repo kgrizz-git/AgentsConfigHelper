@@ -144,9 +144,10 @@ class DiscoveryPreferencesResult extends Equatable {
   /// Whether the file could not be read or parsed at all, so [preferences] are
   /// defaults rather than the user's stored values.
   ///
-  /// Mutations must not save over a failed read: that would replace whatever
-  /// is on disk with defaults. Recoverable problems (individual malformed
-  /// entries) leave this false and are reported through [warnings] instead.
+  /// Every mutation refuses to save over a failed read: that would replace
+  /// whatever is on disk with defaults. Recoverable problems (individual
+  /// malformed entries) leave this false and are reported through [warnings]
+  /// instead, so cleanup saves still proceed.
   final bool loadFailed;
 
   @override

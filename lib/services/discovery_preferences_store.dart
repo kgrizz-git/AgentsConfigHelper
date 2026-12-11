@@ -479,8 +479,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
   Future<void> addManualPath(String path) {
     final validated = _validatePath(path);
     return _serialize(() async {
-      final result = await load();
-      var prefs = result.preferences;
+      var prefs = await _loadForMutation();
       prefs = prefs.copyWith(
         manualFilePaths: [...prefs.manualFilePaths, validated],
       );
@@ -494,8 +493,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
   @override
   Future<void> removeManualPath(String path) {
     return _serialize(() async {
-      final result = await load();
-      final prefs = result.preferences;
+      final prefs = await _loadForMutation();
       final keyToRemove = _pathDedupKey(p.normalize(path.trim()));
       final updatedPaths = prefs.manualFilePaths
           .where((fp) => _pathDedupKey(p.normalize(fp.trim())) != keyToRemove)
@@ -511,8 +509,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
   Future<void> addProjectRoot(String path) {
     final validated = _validatePath(path, allowRootPath: true);
     return _serialize(() async {
-      final result = await load();
-      var prefs = result.preferences;
+      var prefs = await _loadForMutation();
       prefs = prefs.copyWith(projectRoots: [...prefs.projectRoots, validated]);
       await _save(prefs);
     });
@@ -523,8 +520,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
   @override
   Future<void> removeProjectRoot(String path) {
     return _serialize(() async {
-      final result = await load();
-      final prefs = result.preferences;
+      final prefs = await _loadForMutation();
       final keyToRemove = _pathDedupKey(p.normalize(path.trim()));
       final updatedRoots = prefs.projectRoots
           .where((fp) => _pathDedupKey(p.normalize(fp.trim())) != keyToRemove)
@@ -533,7 +529,8 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
       // orphan behind.
       final updatedAliases = {
         for (final entry in prefs.projectRootAliases.entries)
-          if (_pathDedupKey(entry.key) != keyToRemove) entry.key: entry.value,
+          if (_pathDedupKey(p.normalize(entry.key)) != keyToRemove)
+            entry.key: entry.value,
       };
       await _save(
         prefs.copyWith(
@@ -656,8 +653,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
   @override
   Future<void> enableTomlStructuredSave() {
     return _serialize(() async {
-      final result = await load();
-      final prefs = result.preferences;
+      final prefs = await _loadForMutation();
       if (!prefs.tomlStructuredSaveEnabled) {
         await _save(prefs.copyWith(tomlStructuredSaveEnabled: true));
       }
@@ -667,8 +663,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
   @override
   Future<void> disableTomlStructuredSave() {
     return _serialize(() async {
-      final result = await load();
-      final prefs = result.preferences;
+      final prefs = await _loadForMutation();
       if (prefs.tomlStructuredSaveEnabled) {
         await _save(prefs.copyWith(tomlStructuredSaveEnabled: false));
       }

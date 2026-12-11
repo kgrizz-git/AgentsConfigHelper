@@ -100,7 +100,9 @@ class _ProjectAliasDialogState extends ConsumerState<ProjectAliasDialog> {
       return 'Another project root already uses that name.';
     }
     bool usesAlias(Map<String, String> labels, String root) {
-      final alias = candidateAliases[root] ?? widget.projectRootAliases[root];
+      // candidateAliases already contains the stored aliases plus the edit, so
+      // a lookahead here would always be null when this is null.
+      final alias = candidateAliases[root];
       return alias != null && labels[root] == alias;
     }
 

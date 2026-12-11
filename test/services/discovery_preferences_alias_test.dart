@@ -403,6 +403,30 @@ void main() {
       expect(await preferencesFile.readAsString(), 'this is not json');
     });
 
+    test(
+      'every mutation refuses an unreadable file, not just aliases',
+      () async {
+        await preferencesFile.writeAsString('this is not json');
+
+        // The same guard covers the pre-existing mutations, so none of them can
+        // save defaults over a file that failed to read.
+        await expectLater(
+          store.addProjectRoot(p.join(tempDir.path, 'root')),
+          throwsA(isA<PreferencesUnreadableException>()),
+        );
+        await expectLater(
+          store.addManualPath(p.join(tempDir.path, 'file.json')),
+          throwsA(isA<PreferencesUnreadableException>()),
+        );
+        await expectLater(
+          store.enableTomlStructuredSave(),
+          throwsA(isA<PreferencesUnreadableException>()),
+        );
+
+        expect(await preferencesFile.readAsString(), 'this is not json');
+      },
+    );
+
     test('recovers malformed aliases when a clear succeeds', () async {
       final registered = p.normalize(tempDir.path);
       await seed({
