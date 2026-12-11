@@ -205,6 +205,14 @@ The durable sequence and architecture decisions are in the
       (NFC) at write and comparison time; the project has no normalization dependency today.
       Deliberately not hacked with combining-mark stripping, which would also merge genuinely
       different names such as `resume` and `résumé`.
+- [ ] **Recovery-dialog removal swallows preference refusals:** `RecoveryHandler`'s
+      `RecoveryAction.remove` clears the active config and then catches every error from
+      `removeManualPath` with the comment "Removal failure is non-fatal". Since preferences
+      mutations now refuse to save over an unreadable file, that refusal leaves the manual
+      path in place while the dialog shows no error and the cleared selection is not
+      restored. Pre-existing (the empty catch predates the aliases slice), and separately
+      reviewed in PR #104: Savant called it a follow-up; Seaglass agreed it is outside the
+      three caller sites that PR fixed. Report the failure and restore the selection.
 
 ## Deferred from PR #5 review (Qodo / SonarCloud)
 

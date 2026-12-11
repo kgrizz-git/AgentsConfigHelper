@@ -195,14 +195,19 @@ class _MainShellState extends ConsumerState<MainShell>
           _hasUnsavedChanges) {
         final shouldDiscard = await _confirmDiscardChanges('Discard & Remove');
         if (!shouldDiscard || !mounted) return;
-        savedConfig = _activeConfig;
-        savedConfigId = _activeConfigId;
-        savedDirty = _hasUnsavedChanges;
-        setState(() {
-          _activeConfig = null;
-          _activeConfigId = null;
-          _hasUnsavedChanges = false;
-        });
+        // The prompt is async, so re-check that the same config is still the
+        // one being removed; clearing a config the user opened meanwhile would
+        // discard edits they never agreed to lose.
+        if (_activeConfigId == configItem.id && _hasUnsavedChanges) {
+          savedConfig = _activeConfig;
+          savedConfigId = _activeConfigId;
+          savedDirty = _hasUnsavedChanges;
+          setState(() {
+            _activeConfig = null;
+            _activeConfigId = null;
+            _hasUnsavedChanges = false;
+          });
+        }
       }
       await ref
           .read(discoveryControllerProvider.notifier)

@@ -498,6 +498,19 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   enable/disable instead of letting the exception escape an async callback, leaving the mode
   unchanged. Each has a widget test that fails when its fix is removed.
 
+- 2026-12-10 — CALLER FIX REVIEW: two independent reviewers. `opencode-go/subq-savant-1.4-free`
+  CLEARED WITH NITS: verified all three fixes and all three new tests were load-bearing by
+  reverting each fix in a scratch copy (never the shared tree), confirmed the fakes extraction
+  preserved behaviour with no lost tests, and ran every gate. `opencode/seaglass-alpha-free`
+  returned CHANGES REQUIRED for one race the commit did not introduce: `_removeManualConfig`
+  awaited the discard prompt and then snapshotted/cleared whatever config was active, so a
+  concurrent selection change during the prompt could clear an unrelated config. Fixed by
+  re-checking `_activeConfigId == configItem.id && _hasUnsavedChanges` after the prompt; the
+  window is only reachable by concurrent async completion (the modal blocks taps), so the
+  guard is covered by inspection rather than a widget test. Both reviewers independently
+  flagged `RecoveryHandler`'s silent removal failure as out of scope; recorded in `TO_DO.md`
+  under the aliases review deferrals.
+
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API
