@@ -41,6 +41,9 @@ class AppTheme {
           return AppColors.borderDark;
         }),
       ),
+      // The Material 3 default barrier is a 32% scrim, which is lighter than
+      // this app's designed backdrop; keep the legacy 54% black explicitly.
+      dialogTheme: const DialogThemeData(barrierColor: Colors.black54),
     );
   }
 
@@ -51,6 +54,7 @@ class AppTheme {
       brightness: Brightness.light,
       fontFamily: 'Manrope',
       colorScheme: const ColorScheme.light(primary: AppColors.primaryAccent),
+      dialogTheme: const DialogThemeData(barrierColor: Colors.black54),
     );
   }
 }
