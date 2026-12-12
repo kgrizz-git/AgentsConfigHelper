@@ -9,6 +9,8 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+## [0.3.0] - 2026-12-12
+
 ### Added
 - **Project root names.** Project roots can now be given a short display name from
   **Manage Project Roots**, so the sidebar shows `acme-api` instead of a derived
@@ -105,6 +107,10 @@ uses [Semantic Versioning](https://semver.org/).
 - **Raw saves no longer discard external edits.** Raw edits are checked against
   the loaded file, and structured changes are merged onto the loaded document
   instead of overwriting the whole file.
+- **Refused manual-path removal.** When preferences cannot be read, removing a
+  manual path now reports the failure instead of silently clearing the editor,
+  and a failed removal keeps the open draft and its sidebar selection rather
+  than dropping them, unless a newer config has been opened meanwhile.
 - **Dock icon on macOS source runs.** At launch the app pins its Dock tile to
   the bundled app icon when a full-size rendition (at least 512px) is available,
   and leaves the catalog icon unchanged when it is not.
