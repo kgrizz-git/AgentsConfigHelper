@@ -39,6 +39,7 @@ class _MainShellState extends ConsumerState<MainShell>
   bool _rawRecoveryMode = false;
   String? _error;
   bool _showingOverview = false;
+  bool _removalPending = false;
   var _loadGeneration = 0;
   late final TomlOptInController _tomlOptInController = TomlOptInController(
     store: ref.read(discoveryPreferencesStoreProvider),
@@ -186,28 +187,18 @@ class _MainShellState extends ConsumerState<MainShell>
   Future<void> _removeManualConfig(DiscoveredConfig configItem) async {
     final wasCatalogBacked = configItem.fromCatalog;
     final messenger = ScaffoldMessenger.of(context);
-    ToolConfig? savedConfig;
-    String? savedConfigId;
-    var savedDirty = false;
     try {
       if (!wasCatalogBacked &&
           _activeConfigId == configItem.id &&
           _hasUnsavedChanges) {
         final shouldDiscard = await _confirmDiscardChanges('Discard & Remove');
         if (!shouldDiscard || !mounted) return;
-        // The prompt is async, so re-check that the same config is still the
-        // one being removed; clearing a config the user opened meanwhile would
-        // discard edits they never agreed to lose.
-        if (_activeConfigId == configItem.id && _hasUnsavedChanges) {
-          savedConfig = _activeConfig;
-          savedConfigId = _activeConfigId;
-          savedDirty = _hasUnsavedChanges;
-          setState(() {
-            _activeConfig = null;
-            _activeConfigId = null;
-            _hasUnsavedChanges = false;
-          });
-        }
+      }
+      // The editor stays mounted until the removal settles, so a refusal
+      // cannot discard a draft the user only agreed to lose if removal worked.
+      // It is inert meanwhile: the draft is read-only while the path goes away.
+      if (_activeConfigId == configItem.id) {
+        setState(() => _removalPending = true);
       }
       await ref
           .read(discoveryControllerProvider.notifier)
@@ -233,16 +224,11 @@ class _MainShellState extends ConsumerState<MainShell>
       }
     } on Object catch (e) {
       if (mounted) {
-        if (savedConfig != null && _activeConfigId == null) {
-          setState(() {
-            _activeConfig = savedConfig;
-            // The id drives the sidebar's active row; restoring only the
-            // config would leave the selection cleared after a failed removal.
-            _activeConfigId = savedConfigId;
-            _hasUnsavedChanges = savedDirty;
-          });
-        }
         _showErrorSnackBar(messenger, 'Could not remove path: $e');
+      }
+    } finally {
+      if (mounted && _removalPending) {
+        setState(() => _removalPending = false);
       }
     }
   }
@@ -452,7 +438,7 @@ class _MainShellState extends ConsumerState<MainShell>
           }
 
           final configService = ref.read(configServiceProvider);
-          return ConfigEditor(
+          final editor = ConfigEditor(
             config: _activeConfig!,
             discoveredConfig: _activeDiscoveredConfig,
             // Save feedback (success/error SnackBars) is shown by
@@ -516,6 +502,9 @@ class _MainShellState extends ConsumerState<MainShell>
               }
             },
           );
+          // Always wrapped so toggling pending does not change the tree shape
+          // and remount the editor, which would drop the draft we are keeping.
+          return AbsorbPointer(absorbing: _removalPending, child: editor);
         },
       ),
     ],

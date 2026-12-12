@@ -12,6 +12,7 @@ import 'package:agents_config_helper/screens/main_shell.dart';
 import 'package:agents_config_helper/services/backup_service.dart';
 import 'package:agents_config_helper/services/config_service.dart';
 import 'package:agents_config_helper/state/providers.dart';
+import 'package:agents_config_helper/widgets/config_editor.dart';
 import 'package:agents_config_helper/widgets/sidebar_item.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -427,18 +428,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('unsaved rule'), findsOneWidget);
 
-      // Re-open and confirm.
+      // Re-open and confirm, then let the removal finish.
       await tester.tap(find.byIcon(Icons.close));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Discard & Remove'));
+      prefsStore.removeCompleter.complete();
       await tester.pumpAndSettle();
 
-      // Editor cleared — no stale state.
+      // Editor cleared once the removal succeeded — no stale state.
       expect(find.text('No configuration selected'), findsOneWidget);
     },
   );
 
-  testWidgets('a failed manual removal restores the selected row', (
+  testWidgets('a failed manual removal keeps the draft and the row', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
@@ -475,12 +477,18 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
-    prefsStore.removeCompleter.complete();
     await tester.tap(find.text('Discard & Remove'));
+    // Render a frame while the removal is still in flight: the editor must
+    // still own its draft at this point.
+    await tester.pump();
+    expect(find.text('unsaved rule'), findsOneWidget);
+    expect(find.text('No configuration selected'), findsNothing);
+
+    prefsStore.removeCompleter.complete();
     await tester.pumpAndSettle();
 
-    // The removal failed, so the editor comes back AND the row is highlighted
-    // again; restoring only the config would leave the selection cleared.
+    // The removal failed, so the draft survives untouched and the row stays
+    // selected; clearing the editor before the result arrived would lose both.
     expect(find.textContaining('Could not remove path'), findsOneWidget);
     expect(find.text('unsaved rule'), findsOneWidget);
     expect(
@@ -491,9 +499,7 @@ void main() {
     );
   });
 
-  testWidgets('confirming removal clears editor before async preference I/O', (
-    tester,
-  ) async {
+  testWidgets('removal keeps the draft until it succeeds', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -530,13 +536,26 @@ void main() {
     await tester.tap(find.text('Discard & Remove'));
     await tester.pumpAndSettle();
 
-    // The editor must be cleared synchronously — before
-    // removeCompleter resolves — so edits during async
-    // preference I/O cannot be silently lost.
-    expect(find.text('No configuration selected'), findsOneWidget);
-    expect(find.text('unsaved rule'), findsNothing);
+    // While the write is in flight the editor stays mounted with its draft,
+    // but inert, so the draft cannot be typed away or saved mid-removal.
+    expect(find.text('No configuration selected'), findsNothing);
+    expect(find.text('unsaved rule'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is AbsorbPointer &&
+            widget.absorbing &&
+            widget.child is ConfigEditor,
+      ),
+      findsOneWidget,
+    );
 
     prefsStore.removeCompleter.complete();
     await tester.pumpAndSettle();
+
+    // Once the removal succeeds the editor closes, discarding the draft the
+    // user confirmed.
+    expect(find.text('No configuration selected'), findsOneWidget);
+    expect(find.text('unsaved rule'), findsNothing);
   });
 }

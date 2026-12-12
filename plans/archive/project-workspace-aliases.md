@@ -511,6 +511,18 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   flagged `RecoveryHandler`'s silent removal failure as out of scope; recorded in `TO_DO.md`
   under the aliases review deferrals.
 
+- 2026-12-12 — DRAFT-PRESERVATION REVIEW (CodeRabbit) applied: the removal flow used to clear
+  the editor as soon as the discard prompt was confirmed, so the editor died while the
+  preference write was in flight and a refusal came back to an emptied editor — the draft
+  was already gone, and the previous round's test only passed because it completed the
+  future before a frame rendered. The editor now stays mounted until the removal settles,
+  wrapped in an `AbsorbPointer` (always present, so toggling it cannot remount the editor
+  and drop the draft it is meant to keep) and is cleared only after a successful removal.
+  The recovery dialog's removal path now reports a refused removal and restores the prior
+  selection instead of swallowing it, which closes the deferral recorded in `TO_DO.md`.
+  Tests assert the draft survives a rendered pending frame, that the editor is inert while
+  pending, and that the recovery failure surfaces and restores.
+
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API

@@ -472,7 +472,9 @@ void main() {
       expect(find.text('Skip'), findsOneWidget);
     });
 
-    testWidgets('removeManualPath failure is non-fatal', (tester) async {
+    testWidgets('removeManualPath failure reports and restores selection', (
+      tester,
+    ) async {
       final tempDir = await _createTempDir(tester, 'recovery_handler_test_');
       addTearDown(() => _deleteTempDir(tester, tempDir));
       final backupDir = Directory(p.join(tempDir.path, 'backups'));
@@ -502,9 +504,12 @@ void main() {
 
       await _tapRecoveryAction(tester, state, 'Remove');
 
+      // The path is still on disk, so the dialog reports the refusal and puts
+      // the selection back instead of leaving an empty editor behind.
+      expect(find.textContaining('Could not remove path'), findsOneWidget);
       expect(state.error, isNull);
-      expect(state.activeConfigId, isNull);
-      expect(state.activeConfig, isNull);
+      expect(state.activeConfigId, config.id);
+      expect(state.activeConfig?.filePath, config.filePath);
       expect(prefsStore.removedManualPaths, [config.filePath]);
     });
   });
