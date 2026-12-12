@@ -499,6 +499,74 @@ void main() {
     );
   });
 
+  testWidgets('a non-active removal cannot release an active removal hold', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final configService = FakeConfigService(
+      BackupService(backupDirectory: Directory.systemTemp),
+    );
+    final prefsStore = DelayedPreferencesStore(['/tmp/a.json', '/tmp/b.json']);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          configServiceProvider.overrideWithValue(configService),
+          discoveryServiceProvider.overrideWithValue(
+            FakeDiscoveryService(includeManualPaths: true),
+          ),
+          discoveryPreferencesStoreProvider.overrideWithValue(prefsStore),
+        ],
+        child: const MaterialApp(home: MainShell()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Finder removeFor(String path) => find.descendant(
+      of: find.ancestor(
+        of: find.text(path),
+        matching: find.byType(SidebarItem),
+      ),
+      matching: find.byIcon(Icons.close),
+    );
+    final absorbedEditor = find.byWidgetPredicate(
+      (widget) =>
+          widget is AbsorbPointer &&
+          widget.absorbing &&
+          widget.child is ConfigEditor,
+    );
+
+    // Register the gates before any removal starts, so each removal awaits
+    // its own path instead of the shared default completer.
+    final aGate = prefsStore.completerFor('/tmp/a.json');
+    final bGate = prefsStore.completerFor('/tmp/b.json');
+
+    // Make A the active config and start removing it.
+    await tester.tap(find.text('Manual Config').first);
+    await tester.pumpAndSettle();
+    await tester.tap(removeFor('/tmp/a.json'));
+    await tester.pump();
+    expect(absorbedEditor, findsOneWidget);
+
+    // Remove the other manual row while A's removal is still pending, then
+    // let that unrelated removal finish first.
+    await tester.tap(removeFor('/tmp/b.json'));
+    await tester.pump();
+    bGate.complete();
+    await tester.pump();
+    await tester.pump();
+
+    // B never took the hold, so releasing it must not re-enable the editor
+    // while A is still in flight.
+    expect(absorbedEditor, findsOneWidget);
+
+    aGate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('No configuration selected'), findsOneWidget);
+  });
+
   testWidgets('removal keeps the draft until it succeeds', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));

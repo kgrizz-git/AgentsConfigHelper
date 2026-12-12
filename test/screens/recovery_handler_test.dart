@@ -472,6 +472,47 @@ void main() {
       expect(find.text('Skip'), findsOneWidget);
     });
 
+    testWidgets('removeManualPath failure restores a selection it cleared', (
+      tester,
+    ) async {
+      final tempDir = await _createTempDir(tester, 'recovery_handler_test_');
+      addTearDown(() => _deleteTempDir(tester, tempDir));
+      final backupDir = Directory(p.join(tempDir.path, 'backups'));
+      final configFile = File(p.join(tempDir.path, 'manual.json'));
+      await tester.runAsync(() => configFile.writeAsString('{}'));
+
+      final config = _discoveredConfigForPath(
+        configFile.path,
+        scope: ConfigLocationScope.manual,
+      );
+      final prefsStore = _FakePreferencesStore(
+        manualFilePaths: [config.filePath],
+        removeManualPathError: Exception('remove failed'),
+      );
+      final configService = ConfigService(
+        backupService: BackupService(backupDirectory: backupDir),
+      );
+      final harnessKey = GlobalKey<_RecoveryHarnessState>();
+
+      final state = await _pumpHarness(
+        tester: tester,
+        harnessKey: harnessKey,
+        configService: configService,
+        prefsStore: prefsStore,
+        discoveredConfig: config,
+      );
+
+      // The harness starts with a selection, so the guarded restore branch
+      // has something to put back when the removal is refused.
+      expect(state.activeConfigId, config.id);
+
+      await _tapRecoveryAction(tester, state, 'Remove');
+
+      expect(find.textContaining('Could not remove path'), findsOneWidget);
+      expect(state.activeConfigId, config.id);
+      expect(state.activeConfig?.filePath, config.filePath);
+    });
+
     testWidgets('removeManualPath failure reports the refusal', (tester) async {
       final tempDir = await _createTempDir(tester, 'recovery_handler_test_');
       addTearDown(() => _deleteTempDir(tester, tempDir));

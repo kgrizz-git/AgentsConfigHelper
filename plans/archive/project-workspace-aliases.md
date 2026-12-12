@@ -533,6 +533,15 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   rather than a synthetic restore. A second reviewer was substituted after
   `opencode/seaglass-alpha-free` and `particle-1:free` both reported unavailable; the free
   slug is now paid-only, so it was not spawned.
+- 2026-12-12 — DELTA REVIEW follow-up: Savant's re-check found that the counter's decrement was
+  ungated, so a non-active-row removal could release a hold it never took and re-enable the
+  editor while an active removal was still in flight. Each call now records whether it took
+  the hold (`heldRemoval`) and releases only its own, and the guarded restore branch gained a
+  harness test (a selection that existed is put back) so it cannot rot. The mixed-overlap path
+  gained a widget test: two manual rows, the non-active one's removal finishing first, asserting
+  the active removal's hold still absorbs the editor. The shared fake store now takes per-path
+  gates so one removal can be completed while another is pending; the test fails when the
+  decrement is ungated.
 
 ## Phases & checklist
 

@@ -155,6 +155,12 @@ class DelayedPreferencesStore implements IDiscoveryPreferencesStore {
   final Exception? removeError;
   Completer<void> removeCompleter = Completer<void>();
 
+  /// Per-path gates so tests can finish one removal while another is pending.
+  final Map<String, Completer<void>> _pathCompleters = {};
+
+  Completer<void> completerFor(String path) =>
+      _pathCompleters.putIfAbsent(path, Completer<void>.new);
+
   @override
   Future<DiscoveryPreferencesResult> load() async {
     return DiscoveryPreferencesResult(
@@ -167,7 +173,7 @@ class DelayedPreferencesStore implements IDiscoveryPreferencesStore {
 
   @override
   Future<void> removeManualPath(String path) async {
-    await removeCompleter.future;
+    await (_pathCompleters[path]?.future ?? removeCompleter.future);
     if (removeError != null) throw removeError!;
     _manualPaths.remove(path);
   }

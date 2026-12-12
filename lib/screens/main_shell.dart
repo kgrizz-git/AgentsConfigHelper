@@ -187,6 +187,7 @@ class _MainShellState extends ConsumerState<MainShell>
   Future<void> _removeManualConfig(DiscoveredConfig configItem) async {
     final wasCatalogBacked = configItem.fromCatalog;
     final messenger = ScaffoldMessenger.of(context);
+    var heldRemoval = false;
     try {
       if (!wasCatalogBacked &&
           _activeConfigId == configItem.id &&
@@ -199,6 +200,7 @@ class _MainShellState extends ConsumerState<MainShell>
       // It is pointer-inert meanwhile (AbsorbPointer does not stop typing into
       // an already-focused field, but there is no keyboard save shortcut).
       if (_activeConfigId == configItem.id) {
+        heldRemoval = true;
         setState(() => _pendingRemovals++);
       }
       await ref
@@ -228,7 +230,9 @@ class _MainShellState extends ConsumerState<MainShell>
         _showErrorSnackBar(messenger, 'Could not remove path: $e');
       }
     } finally {
-      if (mounted && _pendingRemovals > 0) {
+      // Only release the hold this call took: a non-active removal must not
+      // re-enable the editor while an active removal is still in flight.
+      if (mounted && heldRemoval) {
         setState(() => _pendingRemovals--);
       }
     }
