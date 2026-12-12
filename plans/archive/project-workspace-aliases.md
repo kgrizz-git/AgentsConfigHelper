@@ -523,6 +523,17 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   Tests assert the draft survives a rendered pending frame, that the editor is inert while
   pending, and that the recovery failure surfaces and restores.
 
+- 2026-12-12 — DRAFT-PRESERVATION NITS applied after `opencode-go/subq-savant-1.4-free`
+  cleared the fix: the recovery restore now only runs when the same load generation is
+  current and no newer selection appeared, the pending flag became a counter so overlapping
+  removals cannot re-enable the editor early, the "read-only" comment became the accurate
+  "pointer-inert" (AbsorbPointer does not stop typing into a focused field, and there is no
+  keyboard save shortcut), and the recovery failure test now models production state (the
+  failed load clears the selection before the dialog), so it asserts the reported failure
+  rather than a synthetic restore. A second reviewer was substituted after
+  `opencode/seaglass-alpha-free` and `particle-1:free` both reported unavailable; the free
+  slug is now paid-only, so it was not spawned.
+
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API

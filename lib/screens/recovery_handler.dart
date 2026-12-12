@@ -174,13 +174,15 @@ mixin RecoveryHandler<T extends ConsumerStatefulWidget> on ConsumerState<T> {
             );
           }
         } on Object catch (e) {
-          // The path is still on disk, so report it and restore the selection
-          // rather than leaving the user with a silently empty editor.
+          // The path is still on disk, so report it. Only put the selection
+          // back when nothing newer took over while the write was in flight.
           if (mounted) {
-            setState(() {
-              activeConfig = previousConfig;
-              activeConfigId = previousConfigId;
-            });
+            if (generation == loadGeneration && activeConfigId == null) {
+              setState(() {
+                activeConfig = previousConfig;
+                activeConfigId = previousConfigId;
+              });
+            }
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text('Could not remove path: $e'),

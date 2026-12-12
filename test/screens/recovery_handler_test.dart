@@ -472,9 +472,7 @@ void main() {
       expect(find.text('Skip'), findsOneWidget);
     });
 
-    testWidgets('removeManualPath failure reports and restores selection', (
-      tester,
-    ) async {
+    testWidgets('removeManualPath failure reports the refusal', (tester) async {
       final tempDir = await _createTempDir(tester, 'recovery_handler_test_');
       addTearDown(() => _deleteTempDir(tester, tempDir));
       final backupDir = Directory(p.join(tempDir.path, 'backups'));
@@ -502,14 +500,20 @@ void main() {
         discoveredConfig: config,
       );
 
+      // Production reaches this dialog with no selection: the failed load
+      // clears both before showing it, so there is nothing to restore.
+      state
+        ..activeConfig = null
+        ..activeConfigId = null;
+
       await _tapRecoveryAction(tester, state, 'Remove');
 
-      // The path is still on disk, so the dialog reports the refusal and puts
-      // the selection back instead of leaving an empty editor behind.
+      // The path is still on disk, so the failure is reported instead of
+      // leaving the user with a silently empty editor.
       expect(find.textContaining('Could not remove path'), findsOneWidget);
       expect(state.error, isNull);
-      expect(state.activeConfigId, config.id);
-      expect(state.activeConfig?.filePath, config.filePath);
+      expect(state.activeConfigId, isNull);
+      expect(state.activeConfig, isNull);
       expect(prefsStore.removedManualPaths, [config.filePath]);
     });
   });

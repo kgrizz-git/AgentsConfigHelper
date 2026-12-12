@@ -39,7 +39,7 @@ class _MainShellState extends ConsumerState<MainShell>
   bool _rawRecoveryMode = false;
   String? _error;
   bool _showingOverview = false;
-  bool _removalPending = false;
+  int _pendingRemovals = 0;
   var _loadGeneration = 0;
   late final TomlOptInController _tomlOptInController = TomlOptInController(
     store: ref.read(discoveryPreferencesStoreProvider),
@@ -196,9 +196,10 @@ class _MainShellState extends ConsumerState<MainShell>
       }
       // The editor stays mounted until the removal settles, so a refusal
       // cannot discard a draft the user only agreed to lose if removal worked.
-      // It is inert meanwhile: the draft is read-only while the path goes away.
+      // It is pointer-inert meanwhile (AbsorbPointer does not stop typing into
+      // an already-focused field, but there is no keyboard save shortcut).
       if (_activeConfigId == configItem.id) {
-        setState(() => _removalPending = true);
+        setState(() => _pendingRemovals++);
       }
       await ref
           .read(discoveryControllerProvider.notifier)
@@ -227,8 +228,8 @@ class _MainShellState extends ConsumerState<MainShell>
         _showErrorSnackBar(messenger, 'Could not remove path: $e');
       }
     } finally {
-      if (mounted && _removalPending) {
-        setState(() => _removalPending = false);
+      if (mounted && _pendingRemovals > 0) {
+        setState(() => _pendingRemovals--);
       }
     }
   }
@@ -504,7 +505,7 @@ class _MainShellState extends ConsumerState<MainShell>
           );
           // Always wrapped so toggling pending does not change the tree shape
           // and remount the editor, which would drop the draft we are keeping.
-          return AbsorbPointer(absorbing: _removalPending, child: editor);
+          return AbsorbPointer(absorbing: _pendingRemovals > 0, child: editor);
         },
       ),
     ],
