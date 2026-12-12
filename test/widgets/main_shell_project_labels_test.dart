@@ -92,6 +92,35 @@ class _MixedScopesDiscoveryService extends DiscoveryService {
   }
 }
 
+class _TwoProjectDiscoveryService extends DiscoveryService {
+  new({required this.alphaPath, required this.betaPath});
+
+  final String alphaPath;
+  final String betaPath;
+
+  @override
+  Future<DiscoveryResult> discoverConfigs(DiscoveryRequest request) async {
+    const descriptor = ToolDescriptor(
+      id: ToolId.cursor,
+      displayName: 'Cursor Agent',
+      targets: [],
+    );
+    DiscoveredConfig item(String path, String id) => DiscoveredConfig(
+      id: id,
+      filePath: path,
+      descriptor: descriptor,
+      scope: ConfigLocationScope.project,
+      kind: ConfigSourceKind.structuredConfig,
+      format: ConfigFormat.jsonc,
+      sourceLabel: descriptor.displayName,
+      fromCatalog: true,
+    );
+    return DiscoveryResult(
+      items: [item(alphaPath, 'alpha-id'), item(betaPath, 'beta-id')],
+    );
+  }
+}
+
 class _SingleProjectDiscoveryService extends DiscoveryService {
   new({required this.filePath, required this.id});
 
@@ -123,14 +152,18 @@ class _SingleProjectDiscoveryService extends DiscoveryService {
 }
 
 class _StaticRootsStore implements IDiscoveryPreferencesStore {
-  new(this.roots);
+  new(this.roots, {this.aliases = const {}});
 
   final List<String> roots;
+  final Map<String, String> aliases;
 
   @override
   Future<DiscoveryPreferencesResult> load() async {
     return DiscoveryPreferencesResult(
-      preferences: DiscoveryPreferences(projectRoots: roots),
+      preferences: DiscoveryPreferences(
+        projectRoots: roots,
+        projectRootAliases: aliases,
+      ),
     );
   }
 
@@ -142,6 +175,10 @@ class _StaticRootsStore implements IDiscoveryPreferencesStore {
   Future<void> addProjectRoot(String path) async {}
   @override
   Future<void> removeProjectRoot(String path) async {}
+
+  @override
+  Future<void> setProjectRootAlias(String rootPath, String? alias) =>
+      throw UnsupportedError('setProjectRootAlias is not supported here');
   @override
   Future<void> enableTomlStructuredSave() async {}
   @override
@@ -298,5 +335,110 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+  testWidgets('renders the project alias above the tool label', (tester) async {
+    await _pumpShell(
+      tester,
+      discovery: _LabelDiscoveryService(),
+      store: _StaticRootsStore(
+        const [
+          '/alpha/very-long-workspace/app',
+          '/beta/another-long-workspace/app',
+        ],
+        aliases: {p.normalize('/alpha/very-long-workspace/app'): 'acme'},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('acme'), findsOneWidget);
+    // Both rows share the same tool label; only the root prefix differs.
+    expect(find.text('Cursor Agent'), findsNWidgets(2));
+    // The other root keeps its derived label, which escalates one segment
+    // because both roots end in 'app'.
+    expect(find.text('another-long-workspace/app'), findsOneWidget);
+    expect(find.text('very-long-workspace/app'), findsNothing);
+  });
+
+  testWidgets('an alias leaves the canonical path as the subtitle', (
+    tester,
+  ) async {
+    await _pumpShell(
+      tester,
+      discovery: _LabelDiscoveryService(),
+      store: _StaticRootsStore(
+        const ['/alpha/very-long-workspace/app'],
+        aliases: {p.normalize('/alpha/very-long-workspace/app'): 'acme'},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('acme'), findsOneWidget);
+    expect(
+      find.text('/alpha/very-long-workspace/app/config.json'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('selecting an aliased row activates that row, not its sibling', (
+    tester,
+  ) async {
+    final tempDir = Directory.systemTemp.createTempSync('ach-alias-select');
+    addTearDown(() {
+      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    });
+    final alphaRoot = p.join(tempDir.path, 'alpha-root');
+    final betaRoot = p.join(tempDir.path, 'beta-root');
+    final alphaPath = p.join(alphaRoot, '.cursor', 'permissions.json');
+    final betaPath = p.join(betaRoot, '.cursor', 'permissions.json');
+    for (final path in [alphaPath, betaPath]) {
+      File(path)
+        ..createSync(recursive: true)
+        ..writeAsStringSync('{}');
+    }
+
+    await _pumpShell(
+      tester,
+      discovery: _TwoProjectDiscoveryService(
+        alphaPath: alphaPath,
+        betaPath: betaPath,
+      ),
+      store: _StaticRootsStore(
+        [alphaRoot, betaRoot],
+        aliases: {alphaRoot: 'acme'},
+      ),
+    );
+
+    expect(find.text('acme'), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await tester.tap(find.text('acme'));
+      for (var i = 0; i < 50; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        final activeRows = tester.widgetList<SidebarItem>(
+          find.byWidgetPredicate(
+            (widget) => widget is SidebarItem && widget.isActive,
+          ),
+        );
+        if (activeRows.isNotEmpty) return;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    });
+    await tester.pump();
+
+    // Exactly one row is active and it is the tapped one. This cannot fully
+    // distinguish id-based from label-based activation, because the labels are
+    // unique by construction; id identity is covered by the selection-identity
+    // test and by the resolver tests.
+    final active = tester
+        .widgetList<SidebarItem>(
+          find.byWidgetPredicate(
+            (widget) => widget is SidebarItem && widget.isActive,
+          ),
+        )
+        .toList();
+    expect(active, hasLength(1));
+    expect(active.single.titlePrefix, 'acme');
+    expect(active.single.subtitle, alphaPath);
+    expect(active.single.title, 'Cursor Agent');
   });
 }

@@ -5,7 +5,7 @@ Date: 2026-12-02
 Author: maintainers
 Status: implemented and archived 2026-12-03 — project workspace root labels implemented on `feat/project-workspace-labels`
 Linked issue/PR: #97 (plan merged); implementation merged in #98
-Tracking: [TO_DO.md — Project workspace aliases](../../TO_DO.md#project-workspace-aliases)
+Tracking: completed
 
 ## Outcome
 

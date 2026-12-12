@@ -151,6 +151,9 @@ mixin RecoveryHandler<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       case RecoveryAction.viewBackups:
         await openRecoveryHistory(configItem, generation);
       case RecoveryAction.remove:
+        // Keep the selection so a refused removal can put it back.
+        final previousConfig = activeConfig;
+        final previousConfigId = activeConfigId;
         setState(() {
           error = null;
           activeConfigId = null;
@@ -170,8 +173,23 @@ mixin RecoveryHandler<T extends ConsumerStatefulWidget> on ConsumerState<T> {
               ),
             );
           }
-        } on Object {
-          // Removal failure is non-fatal; the manual path stays in preferences.
+        } on Object catch (e) {
+          // The path is still on disk, so report it. Only put the selection
+          // back when nothing newer took over while the write was in flight.
+          if (mounted) {
+            if (generation == loadGeneration && activeConfigId == null) {
+              setState(() {
+                activeConfig = previousConfig;
+                activeConfigId = previousConfigId;
+              });
+            }
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Could not remove path: $e'),
+                backgroundColor: AppColors.error,
+              ),
+            );
+          }
         }
       case null:
         setState(() {

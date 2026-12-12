@@ -9,6 +9,7 @@ class DiscoveryPreferences extends Equatable {
     this.manualFilePaths = const [],
     this.projectRoots = const [],
     this.tomlStructuredSaveEnabled = false,
+    this.projectRootAliases = const {},
     this.extraFields = const {},
   });
 
@@ -21,6 +22,7 @@ class DiscoveryPreferences extends Equatable {
       'manualFilePaths',
       'projectRoots',
       'tomlStructuredSaveEnabled',
+      'projectRootAliases',
     };
     final extraFields = <String, dynamic>{
       for (final entry in json.entries)
@@ -31,6 +33,9 @@ class DiscoveryPreferences extends Equatable {
       manualFilePaths: _parseStringList(json['manualFilePaths']),
       projectRoots: _parseStringList(json['projectRoots']),
       tomlStructuredSaveEnabled: json['tomlStructuredSaveEnabled'] == true,
+      projectRootAliases: Map.unmodifiable(
+        _parseStringMap(json['projectRootAliases']),
+      ),
       extraFields: Map.unmodifiable(extraFields),
     );
   }
@@ -48,6 +53,13 @@ class DiscoveryPreferences extends Equatable {
   /// comments and reformat the document.
   final bool tomlStructuredSaveEnabled;
 
+  /// Display-only aliases for project roots, keyed by the normalized root path.
+  ///
+  /// The canonical root path remains the identity used for discovery,
+  /// matching, deduplication, and reporting; an alias only changes what the
+  /// sidebar shows.
+  final Map<String, String> projectRootAliases;
+
   /// Unknown JSON keys found at load time, preserved unmodified so nothing
   /// written by a newer app version is silently dropped.
   final Map<String, dynamic> extraFields;
@@ -58,6 +70,7 @@ class DiscoveryPreferences extends Equatable {
     List<String>? manualFilePaths,
     List<String>? projectRoots,
     bool? tomlStructuredSaveEnabled,
+    Map<String, String>? projectRootAliases,
     Map<String, dynamic>? extraFields,
   }) {
     return DiscoveryPreferences(
@@ -66,6 +79,7 @@ class DiscoveryPreferences extends Equatable {
       projectRoots: projectRoots ?? this.projectRoots,
       tomlStructuredSaveEnabled:
           tomlStructuredSaveEnabled ?? this.tomlStructuredSaveEnabled,
+      projectRootAliases: projectRootAliases ?? this.projectRootAliases,
       extraFields: extraFields ?? this.extraFields,
     );
   }
@@ -77,8 +91,20 @@ class DiscoveryPreferences extends Equatable {
       'manualFilePaths': manualFilePaths,
       'projectRoots': projectRoots,
       'tomlStructuredSaveEnabled': tomlStructuredSaveEnabled,
+      'projectRootAliases': projectRootAliases,
       ...extraFields,
     };
+  }
+
+  static Map<String, String> _parseStringMap(dynamic value) {
+    if (value is Map) {
+      return {
+        for (final entry in value.entries)
+          if (entry.key is String && entry.value is String)
+            entry.key as String: entry.value as String,
+      };
+    }
+    return const {};
   }
 
   static List<String> _parseStringList(dynamic value) {
@@ -94,6 +120,7 @@ class DiscoveryPreferences extends Equatable {
     manualFilePaths,
     projectRoots,
     tomlStructuredSaveEnabled,
+    projectRootAliases,
     extraFields,
   ];
 }
@@ -102,7 +129,11 @@ class DiscoveryPreferences extends Equatable {
 /// produced while parsing.
 class DiscoveryPreferencesResult extends Equatable {
   /// Creates a discovery preferences load result.
-  const new({required this.preferences, this.warnings = const []});
+  const new({
+    required this.preferences,
+    this.warnings = const [],
+    this.loadFailed = false,
+  });
 
   /// The loaded (or defaulted) preferences.
   final DiscoveryPreferences preferences;
@@ -110,6 +141,15 @@ class DiscoveryPreferencesResult extends Equatable {
   /// Human-readable warnings encountered while loading preferences.
   final List<String> warnings;
 
+  /// Whether the file could not be read or parsed at all, so [preferences] are
+  /// defaults rather than the user's stored values.
+  ///
+  /// Every mutation refuses to save over a failed read: that would replace
+  /// whatever is on disk with defaults. Recoverable problems (individual
+  /// malformed entries) leave this false and are reported through [warnings]
+  /// instead, so cleanup saves still proceed.
+  final bool loadFailed;
+
   @override
-  List<Object?> get props => [preferences, warnings];
+  List<Object?> get props => [preferences, warnings, loadFailed];
 }

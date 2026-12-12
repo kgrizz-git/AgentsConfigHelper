@@ -6,6 +6,16 @@ Internal / developer-facing changes that do not belong in the public
 ## Unreleased
 
 ### Added
+- **Project workspace aliases plan:** added the now-archived
+  `plans/archive/project-workspace-aliases.md` and rewrote the `TO_DO.md` entry to link it.
+  The plan stores aliases additively in `DiscoveryPreferences` keyed by the normalized root
+  path (no schema bump, since a missing key is a valid empty map), exposes one store method
+  `setProjectRootAlias(root, alias?)` to keep the eight existing test fakes to a single
+  stub, validates at the store boundary, and resolves aliases only in the sidebar label
+  helper so the canonical path keeps owning matching and identity. Resolution is a set-wide
+  iterative demotion behind one shared helper, so rendering and dialog validation cannot
+  disagree, and load rekeys and re-validates persisted aliases. Planned as `0.3.0`, a MINOR
+  bump per policy. Plan-only at the time; the implementation is recorded below.
 - **Main shell sidebar extraction plan:** added the now-archived
   `plans/archive/main-shell-sidebar-extraction.md` and its focused `TO_DO.md` entry for
   the shell file that had reached 687 lines against the 700-line pre-commit cap. The plan
@@ -133,6 +143,23 @@ Internal / developer-facing changes that do not belong in the public
   shell's post-save active-config, recovery-mode, and backup-list bookkeeping.
 
 ### Changed
+- **Project root aliases:** `DiscoveryPreferences` carries a `projectRootAliases` map
+  keyed by the normalized root path. It is additive — no schema bump, because a missing
+  key is a valid empty map and `extraFields` preserves it across older builds. The store
+  exposes one method, `setProjectRootAlias(root, alias?)`, where a null or blank value
+  clears; that keeps the existing test fakes to a single stub each. Validation order is
+  fixed: trim to detect blank, reject C0/C1 control characters anywhere in the original
+  input so an edge tab cannot hide in `trim()`, then cap the trimmed value at
+  `maxProjectRootAliasLength` (60) **code points**, not UTF-16 units. Setting requires a
+  registered root; clearing bypasses that so an orphan alias stays removable.
+  `removeProjectRoot` drops the alias in the same write, and load/save share a hygiene pass
+  that rekeys keys onto the registered spelling (case-insensitive on Windows only) with an
+  exact-spelling tie-break, re-validates values, prunes orphans, and warns once per
+  category. Label resolution is a set-wide iterative demotion behind
+  `effectiveRootLabels`: seed alias-or-derived, demote every aliased root in a duplicate,
+  and repeat, because one pass can create a fresh collision. `DiscoveryResult` carries the
+  map so a sidebar row and its roots come from one scan, and the overview report is
+  untouched. No change to discovery, identity, or reporting behaviour.
 - **Main shell sidebar extraction:** `lib/screens/main_shell.dart` went from 687 to
   **521** lines, restoring real headroom under the 700-line pre-commit cap that the
   sidebar-label work had left at 13 lines. The sidebar pane moved to

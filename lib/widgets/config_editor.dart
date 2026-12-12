@@ -188,7 +188,21 @@ class _ConfigEditorState extends State<ConfigEditor> {
   }
 
   VoidCallback _toSetState(Future<void> Function()? action) => () async {
-    await action?.call();
+    try {
+      await action?.call();
+    } on Object catch (e) {
+      // Persisting failed, so the mode has not changed; report it rather than
+      // letting the error escape an async void callback.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not update the save mode: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+      return;
+    }
     if (mounted) setState(() {});
   };
 

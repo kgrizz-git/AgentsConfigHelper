@@ -39,6 +39,10 @@ class _MainShellState extends ConsumerState<MainShell>
   bool _rawRecoveryMode = false;
   String? _error;
   bool _showingOverview = false;
+
+  /// Number of in-flight removals per config id, so only the config being
+  /// removed is frozen; any other config the user opens stays editable.
+  final Map<String, int> _pendingRemovalCounts = {};
   var _loadGeneration = 0;
   late final TomlOptInController _tomlOptInController = TomlOptInController(
     store: ref.read(discoveryPreferencesStoreProvider),
@@ -186,20 +190,26 @@ class _MainShellState extends ConsumerState<MainShell>
   Future<void> _removeManualConfig(DiscoveredConfig configItem) async {
     final wasCatalogBacked = configItem.fromCatalog;
     final messenger = ScaffoldMessenger.of(context);
-    ToolConfig? savedConfig;
-    var savedDirty = false;
+    String? heldRemovalId;
     try {
       if (!wasCatalogBacked &&
           _activeConfigId == configItem.id &&
           _hasUnsavedChanges) {
         final shouldDiscard = await _confirmDiscardChanges('Discard & Remove');
         if (!shouldDiscard || !mounted) return;
-        savedConfig = _activeConfig;
-        savedDirty = _hasUnsavedChanges;
+      }
+      // The editor stays mounted until the removal settles, so a refusal
+      // cannot discard a draft the user only agreed to lose if removal worked.
+      // It is pointer-inert meanwhile (AbsorbPointer does not stop typing into
+      // an already-focused field, but there is no keyboard save shortcut).
+      if (_activeConfigId == configItem.id) {
+        heldRemovalId = configItem.id;
         setState(() {
-          _activeConfig = null;
-          _activeConfigId = null;
-          _hasUnsavedChanges = false;
+          _pendingRemovalCounts.update(
+            configItem.id,
+            (count) => count + 1,
+            ifAbsent: () => 1,
+          );
         });
       }
       await ref
@@ -226,13 +236,21 @@ class _MainShellState extends ConsumerState<MainShell>
       }
     } on Object catch (e) {
       if (mounted) {
-        if (savedConfig != null && _activeConfigId == null) {
-          setState(() {
-            _activeConfig = savedConfig;
-            _hasUnsavedChanges = savedDirty;
-          });
-        }
         _showErrorSnackBar(messenger, 'Could not remove path: $e');
+      }
+    } finally {
+      // Only release the hold this call took, and only for its own config: a
+      // non-active removal must not re-enable another removal's editor.
+      if (mounted && heldRemovalId != null) {
+        final id = heldRemovalId;
+        setState(() {
+          final remaining = (_pendingRemovalCounts[id] ?? 1) - 1;
+          if (remaining > 0) {
+            _pendingRemovalCounts[id] = remaining;
+          } else {
+            _pendingRemovalCounts.remove(id);
+          }
+        });
       }
     }
   }
@@ -331,17 +349,25 @@ class _MainShellState extends ConsumerState<MainShell>
     }
   }
 
+  /// Removes a project root, reporting a refusal instead of dropping it.
+  Future<void> _removeProjectRoot(String path) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(discoveryControllerProvider.notifier)
+          .removeProjectRoot(path);
+    } on Object catch (e) {
+      if (mounted) {
+        _showErrorSnackBar(messenger, 'Could not remove project root: $e');
+      }
+    }
+  }
+
   void _showManageProjectRootsDialog() {
     showDialog<void>(
       context: context,
       builder: (context) => ManageProjectRootsDialog(
-        onRemove: (path) {
-          unawaited(
-            ref
-                .read(discoveryControllerProvider.notifier)
-                .removeProjectRoot(path),
-          );
-        },
+        onRemove: (path) => unawaited(_removeProjectRoot(path)),
       ),
     );
   }
@@ -434,7 +460,7 @@ class _MainShellState extends ConsumerState<MainShell>
           }
 
           final configService = ref.read(configServiceProvider);
-          return ConfigEditor(
+          final editor = ConfigEditor(
             config: _activeConfig!,
             discoveredConfig: _activeDiscoveredConfig,
             // Save feedback (success/error SnackBars) is shown by
@@ -497,6 +523,12 @@ class _MainShellState extends ConsumerState<MainShell>
                 });
               }
             },
+          );
+          // Always wrapped so toggling pending does not change the tree shape
+          // and remount the editor, which would drop the draft we are keeping.
+          return AbsorbPointer(
+            absorbing: (_pendingRemovalCounts[_activeConfigId] ?? 0) > 0,
+            child: editor,
           );
         },
       ),

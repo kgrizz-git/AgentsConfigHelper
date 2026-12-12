@@ -16,6 +16,7 @@ class _FakeDiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
   new({this.loadResults = const []});
 
   final List<String> addedManualPaths = [];
+  final List<(String, String?)> aliasWrites = [];
   final List<DiscoveryPreferencesResult> loadResults;
 
   int _loadIndex = 0;
@@ -43,6 +44,11 @@ class _FakeDiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
 
   @override
   Future<void> removeProjectRoot(String path) async {}
+
+  @override
+  Future<void> setProjectRootAlias(String rootPath, String? alias) async {
+    aliasWrites.add((rootPath, alias));
+  }
 
   @override
   Future<void> enableTomlStructuredSave() async {}
@@ -234,6 +240,59 @@ void main() {
         result.warnings.any((w) => w.message.contains('home directory')),
         isTrue,
       );
+    },
+  );
+  test(
+    'DiscoveryController carries project root aliases into the result',
+    () async {
+      final fakePrefs = _FakeDiscoveryPreferencesStore(
+        loadResults: const [
+          DiscoveryPreferencesResult(
+            preferences: DiscoveryPreferences(
+              projectRoots: ['/work/app'],
+              projectRootAliases: {'/work/app': 'acme'},
+            ),
+          ),
+        ],
+      );
+      final fakeService = _FakeDiscoveryService();
+      final container = ProviderContainer(
+        overrides: [
+          discoveryPreferencesStoreProvider.overrideWithValue(fakePrefs),
+          discoveryServiceProvider.overrideWithValue(fakeService),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final result = await container.read(discoveryControllerProvider.future);
+
+      expect(result.projectRoots, ['/work/app']);
+      expect(result.projectRootAliases, {'/work/app': 'acme'});
+    },
+  );
+
+  test(
+    'DiscoveryController.setProjectRootAlias writes then refreshes',
+    () async {
+      final fakePrefs = _FakeDiscoveryPreferencesStore();
+      final fakeService = _FakeDiscoveryService();
+      final container = ProviderContainer(
+        overrides: [
+          discoveryPreferencesStoreProvider.overrideWithValue(fakePrefs),
+          discoveryServiceProvider.overrideWithValue(fakeService),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(discoveryControllerProvider.future);
+      final callsBefore = fakeService.callCount;
+
+      await container
+          .read(discoveryControllerProvider.notifier)
+          .setProjectRootAlias('/work/app', 'acme');
+
+      expect(fakePrefs.aliasWrites, [('/work/app', 'acme')]);
+      expect(fakeService.callCount, callsBefore + 1);
     },
   );
 }

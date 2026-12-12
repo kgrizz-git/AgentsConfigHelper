@@ -3,8 +3,14 @@ import 'dart:io';
 
 import 'package:agents_config_helper/models/discovery_preferences.dart';
 import 'package:agents_config_helper/services/file_operations.dart';
+import 'package:agents_config_helper/services/project_root_labels.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+
+/// Maximum project-root alias length, measured in Unicode code points.
+///
+/// Shared with the rename dialog so the two layers cannot drift.
+const int maxProjectRootAliasLength = 60;
 
 /// Persists and retrieves user-configured discovery preferences (manual
 /// file paths and project roots).
@@ -25,6 +31,13 @@ abstract class IDiscoveryPreferencesStore {
   /// Removes [path] from the project roots list, if present.
   Future<void> removeProjectRoot(String path);
 
+  /// Sets the display alias for the registered project root [rootPath].
+  ///
+  /// A null or blank [alias] clears it. Setting requires [rootPath] to be a
+  /// currently registered root; clearing does not, so an orphan alias can
+  /// always be removed.
+  Future<void> setProjectRootAlias(String rootPath, String? alias);
+
   /// Enables structured TOML saves, which discard comments and reformat
   /// the document. This is an explicit opt-in because the current Dart
   /// TOML package has no source-preserving editor.
@@ -44,6 +57,39 @@ class InvalidPathException implements Exception {
 
   @override
   String toString() => message;
+}
+
+/// Thrown when an alias value is empty where a value is required, longer than
+/// the supported length, or contains control characters.
+class InvalidAliasException implements Exception {
+  const new(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// Thrown when a mutation would have to save over a preferences file that
+/// could not be read, which would replace the stored values with defaults.
+class PreferencesUnreadableException implements Exception {
+  const new(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// Thrown when an alias is set for a path that is not a registered project
+/// root.
+class UnregisteredProjectRootException implements Exception {
+  const new(this.path);
+
+  final String path;
+
+  @override
+  String toString() => 'Not a registered project root: $path';
 }
 
 /// Default, file-backed implementation of [IDiscoveryPreferencesStore].
@@ -111,6 +157,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
       return DiscoveryPreferencesResult(
         preferences: const DiscoveryPreferences(),
         warnings: warnings,
+        loadFailed: true,
       );
     }
 
@@ -122,6 +169,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
       return DiscoveryPreferencesResult(
         preferences: const DiscoveryPreferences(),
         warnings: warnings,
+        loadFailed: true,
       );
     }
 
@@ -130,6 +178,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
       return DiscoveryPreferencesResult(
         preferences: const DiscoveryPreferences(),
         warnings: warnings,
+        loadFailed: true,
       );
     }
 
@@ -158,6 +207,16 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
       }
     }
 
+    final aliasesRaw = json['projectRootAliases'];
+    if (aliasesRaw != null && aliasesRaw is! Map) {
+      warnings.add("'projectRootAliases' is not an object.");
+    } else if (aliasesRaw is Map &&
+        aliasesRaw.entries.any(
+          (entry) => entry.key is! String || entry.value is! String,
+        )) {
+      warnings.add('Ignored non-string entries in projectRootAliases.');
+    }
+
     // Parse it
     var prefs = DiscoveryPreferences.fromJson(json);
 
@@ -175,9 +234,17 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
       warnings: warnings,
     );
 
+    final validatedAliases = _normalizeAndValidateAliases(
+      prefs.projectRootAliases,
+      dedupedProjectRoots,
+      collectWarnings: true,
+      warnings: warnings,
+    );
+
     prefs = prefs.copyWith(
       manualFilePaths: dedupedManualPaths,
       projectRoots: dedupedProjectRoots,
+      projectRootAliases: validatedAliases,
     );
 
     return DiscoveryPreferencesResult(preferences: prefs, warnings: warnings);
@@ -201,6 +268,11 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
     final prefsToSave = preferences.copyWith(
       manualFilePaths: dedupedManualPaths,
       projectRoots: dedupedProjectRoots,
+      projectRootAliases: _normalizeAndValidateAliases(
+        preferences.projectRootAliases,
+        dedupedProjectRoots,
+        collectWarnings: false,
+      ),
     );
 
     const encoder = JsonEncoder.withIndent('  ');
@@ -269,6 +341,101 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
         .toList();
   }
 
+  /// Rekeys, validates, and prunes [aliases] against [projectRoots].
+  ///
+  /// Keys are normalized and matched to a registered root by [_pathDedupKey]
+  /// (case-insensitive on Windows only), then rewritten to that root's exact
+  /// spelling so a later exact lookup cannot miss. When several stored keys map
+  /// to one root, the key that already equals the registered spelling wins;
+  /// otherwise the first in file order wins. Values are trimmed and must be
+  /// non-blank, at most [maxProjectRootAliasLength] code points, and free of
+  /// control characters.
+  ///
+  /// When [collectWarnings] is true, one warning per category is appended to
+  /// [warnings].
+  Map<String, String> _normalizeAndValidateAliases(
+    Map<String, String> aliases,
+    List<String> projectRoots, {
+    required bool collectWarnings,
+    List<String>? warnings,
+  }) {
+    if (aliases.isEmpty) return const {};
+
+    final spellingByKey = <String, String>{};
+    for (final root in projectRoots) {
+      spellingByKey.putIfAbsent(_pathDedupKey(root), () => root);
+    }
+
+    var droppedInvalid = false;
+    var droppedOrphan = false;
+
+    final exact = <String, String>{};
+    final fallback = <String, String>{};
+    final candidateCounts = <String, int>{};
+    for (final entry in aliases.entries) {
+      final rawKey = entry.key;
+      if (rawKey.trim().isEmpty || !p.isAbsolute(rawKey.trim())) {
+        droppedOrphan = true;
+        continue;
+      }
+      final trimmedKey = rawKey.trim();
+      final normalizedKey = p.normalize(trimmedKey);
+      final rootSpelling = spellingByKey[_pathDedupKey(normalizedKey)];
+      if (rootSpelling == null) {
+        droppedOrphan = true;
+        continue;
+      }
+
+      final trimmedValue = entry.value.trim();
+      if (trimmedValue.isEmpty) {
+        droppedInvalid = true;
+        continue;
+      }
+      final hasControl = entry.value.runes.any(
+        (rune) => rune <= 0x1f || (rune >= 0x7f && rune <= 0x9f),
+      );
+      if (hasControl || trimmedValue.runes.length > maxProjectRootAliasLength) {
+        droppedInvalid = true;
+        continue;
+      }
+
+      candidateCounts.update(
+        rootSpelling,
+        (count) => count + 1,
+        ifAbsent: () => 1,
+      );
+      // Exactness is a property of the written key, not of its trimmed form:
+      // a padded key is still *recognized* (via trimmedKey) but must not
+      // outrank the unpadded spelling as the canonical one.
+      if (rawKey == rootSpelling) {
+        exact[rootSpelling] = trimmedValue;
+      } else {
+        fallback.putIfAbsent(rootSpelling, () => trimmedValue);
+      }
+    }
+
+    // Merge detection is derived from the counts rather than from hit order, so
+    // a case-variant key stored before or after the exact spelling reports the
+    // same merge.
+
+    final result = <String, String>{...fallback, ...exact};
+    final mergedKeys = candidateCounts.values.any((count) => count > 1);
+    if (collectWarnings) {
+      if (droppedInvalid) {
+        warnings!.add('Ignored invalid alias values in projectRootAliases.');
+      }
+      if (droppedOrphan) {
+        warnings!.add(
+          'Ignored aliases for unregistered or non-absolute project roots.',
+        );
+      }
+      if (mergedKeys) {
+        warnings!.add('Merged duplicate projectRootAliases keys.');
+      }
+    }
+    return result;
+  }
+
   /// Comparison key for path deduplication and removal matching.
   /// Case-insensitive on platforms with case-insensitive filesystems
   /// (Windows); case-sensitive elsewhere.
@@ -312,8 +479,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
   Future<void> addManualPath(String path) {
     final validated = _validatePath(path);
     return _serialize(() async {
-      final result = await load();
-      var prefs = result.preferences;
+      var prefs = await _loadForMutation();
       prefs = prefs.copyWith(
         manualFilePaths: [...prefs.manualFilePaths, validated],
       );
@@ -327,8 +493,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
   @override
   Future<void> removeManualPath(String path) {
     return _serialize(() async {
-      final result = await load();
-      final prefs = result.preferences;
+      final prefs = await _loadForMutation();
       final keyToRemove = _pathDedupKey(p.normalize(path.trim()));
       final updatedPaths = prefs.manualFilePaths
           .where((fp) => _pathDedupKey(p.normalize(fp.trim())) != keyToRemove)
@@ -344,8 +509,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
   Future<void> addProjectRoot(String path) {
     final validated = _validatePath(path, allowRootPath: true);
     return _serialize(() async {
-      final result = await load();
-      var prefs = result.preferences;
+      var prefs = await _loadForMutation();
       prefs = prefs.copyWith(projectRoots: [...prefs.projectRoots, validated]);
       await _save(prefs);
     });
@@ -356,21 +520,140 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
   @override
   Future<void> removeProjectRoot(String path) {
     return _serialize(() async {
-      final result = await load();
-      final prefs = result.preferences;
+      final prefs = await _loadForMutation();
       final keyToRemove = _pathDedupKey(p.normalize(path.trim()));
       final updatedRoots = prefs.projectRoots
           .where((fp) => _pathDedupKey(p.normalize(fp.trim())) != keyToRemove)
           .toList();
-      await _save(prefs.copyWith(projectRoots: updatedRoots));
+      // Drop the alias in the same write so removing a root cannot leave an
+      // orphan behind.
+      final updatedAliases = {
+        for (final entry in prefs.projectRootAliases.entries)
+          if (_pathDedupKey(p.normalize(entry.key)) != keyToRemove)
+            entry.key: entry.value,
+      };
+      await _save(
+        prefs.copyWith(
+          projectRoots: updatedRoots,
+          projectRootAliases: updatedAliases,
+        ),
+      );
+    });
+  }
+
+  /// Loads preferences for a mutation, refusing to proceed when the file could
+  /// not be read at all.
+  ///
+  /// A failed read yields defaults; saving them would overwrite whatever is on
+  /// disk. Recoverable malformed entries do not fail the load, so they are
+  /// still cleaned up by the save.
+  Future<DiscoveryPreferences> _loadForMutation() async {
+    final result = await load();
+    if (result.loadFailed) {
+      throw const PreferencesUnreadableException(
+        'Preferences could not be read, so they were left untouched.',
+      );
+    }
+    return result.preferences;
+  }
+
+  /// Validates [alias] for storage, throwing [InvalidAliasException].
+  ///
+  /// Order matters: blankness is decided after trimming, but control characters
+  /// are rejected anywhere in the original input so a leading or trailing tab
+  /// cannot disappear into [String.trim]. Length is measured on the trimmed
+  /// value in Unicode code points.
+  String _validateAlias(String alias) {
+    final trimmed = alias.trim();
+    if (trimmed.isEmpty) {
+      throw const InvalidAliasException('Alias must not be empty.');
+    }
+    final hasControlCharacter = alias.runes.any(
+      (rune) => rune <= 0x1f || (rune >= 0x7f && rune <= 0x9f),
+    );
+    if (hasControlCharacter) {
+      throw const InvalidAliasException(
+        'Alias must not contain control characters or line breaks.',
+      );
+    }
+    if (trimmed.runes.length > maxProjectRootAliasLength) {
+      throw const InvalidAliasException(
+        'Alias must be $maxProjectRootAliasLength code points or fewer.',
+      );
+    }
+    return trimmed;
+  }
+
+  @override
+  Future<void> setProjectRootAlias(String rootPath, String? alias) {
+    final trimmed = alias?.trim();
+    if (trimmed == null || trimmed.isEmpty) {
+      // Clearing bypasses the registered-root check so an orphan alias left on
+      // disk can always be removed; it is a no-op when nothing matches.
+      final keyToRemove = _pathDedupKey(p.normalize(rootPath.trim()));
+      return _serialize(() async {
+        final prefs = await _loadForMutation();
+        final updated = {
+          for (final entry in prefs.projectRootAliases.entries)
+            if (_pathDedupKey(entry.key) != keyToRemove) entry.key: entry.value,
+        };
+        await _save(prefs.copyWith(projectRootAliases: updated));
+      });
+    }
+
+    final validatedRoot = _validatePath(rootPath, allowRootPath: true);
+    final validatedAlias = _validateAlias(alias!);
+    return _serialize(() async {
+      final prefs = await _loadForMutation();
+      final rootKey = _pathDedupKey(validatedRoot);
+      final registered = prefs.projectRoots
+          .where((root) => _pathDedupKey(root) == rootKey)
+          .toList();
+      if (registered.isEmpty) {
+        throw UnregisteredProjectRootException(validatedRoot);
+      }
+      // Key by the registered spelling so later exact lookups hit.
+      final updated = {
+        ...prefs.projectRootAliases,
+        registered.first: validatedAlias,
+      };
+      // Re-check against the state just loaded, not the caller's possibly
+      // stale snapshot, and apply the same rule the dialog does: reject an edit
+      // that would be demoted itself or would hide another root's visible name,
+      // while still allowing an edit that restores a previously hidden one.
+      final baseline = effectiveRootLabels(
+        projectRoots: prefs.projectRoots,
+        projectRootAliases: prefs.projectRootAliases,
+      );
+      final resolved = effectiveRootLabels(
+        projectRoots: prefs.projectRoots,
+        projectRootAliases: updated,
+      );
+      if (resolved[registered.first] != validatedAlias) {
+        throw const InvalidAliasException(
+          'Another project root already uses that name.',
+        );
+      }
+      for (final root in prefs.projectRoots) {
+        if (root == registered.first) continue;
+        final alias = prefs.projectRootAliases[root];
+        if (alias == null) continue;
+        final wasVisible = baseline[root] == alias;
+        final stillVisible = resolved[root] == alias;
+        if (wasVisible && !stillVisible) {
+          throw const InvalidAliasException(
+            'Another project root already uses that name.',
+          );
+        }
+      }
+      await _save(prefs.copyWith(projectRootAliases: updated));
     });
   }
 
   @override
   Future<void> enableTomlStructuredSave() {
     return _serialize(() async {
-      final result = await load();
-      final prefs = result.preferences;
+      final prefs = await _loadForMutation();
       if (!prefs.tomlStructuredSaveEnabled) {
         await _save(prefs.copyWith(tomlStructuredSaveEnabled: true));
       }
@@ -380,8 +663,7 @@ class DiscoveryPreferencesStore implements IDiscoveryPreferencesStore {
   @override
   Future<void> disableTomlStructuredSave() {
     return _serialize(() async {
-      final result = await load();
-      final prefs = result.preferences;
+      final prefs = await _loadForMutation();
       if (prefs.tomlStructuredSaveEnabled) {
         await _save(prefs.copyWith(tomlStructuredSaveEnabled: false));
       }

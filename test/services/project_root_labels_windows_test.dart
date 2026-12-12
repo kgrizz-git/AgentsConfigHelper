@@ -145,5 +145,27 @@ void main() {
       expect(labels, ['work/project-a', 'client/project-a']);
       expect(labels.toSet().length, roots.length);
     });
+
+    test(
+      'derivedRootLabels falls back to full roots on identical segments',
+      () {
+        if (!Platform.isWindows) return;
+
+        // Both roots reduce to the single segment 'project-a', so no escalation
+        // depth separates them; the fallback must return the full normalized
+        // paths rather than the shared segment label.
+        final roots = [r'C:\project-a', r'\\server\share\project-a'];
+
+        final derived = derivedRootLabels(roots);
+
+        expect(derived[p.normalize(roots[0])], p.normalize(roots[0]));
+        expect(derived[p.normalize(roots[1])], p.normalize(roots[1]));
+        expect(derived.values.toSet().length, roots.length);
+
+        // And the alias resolver must keep them unique as well.
+        final effective = effectiveRootLabels(projectRoots: roots);
+        expect(effective.values.toSet().length, roots.length);
+      },
+    );
   });
 }

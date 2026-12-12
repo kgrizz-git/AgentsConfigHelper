@@ -7,10 +7,9 @@ items from the body; do not add more than needed to restore the queue. Each item
 its full entry, which remains the source of scope and completion detail.
 
 1. [Structured configuration presentation](#structured-configuration-presentation)
-2. [Project workspace aliases](#project-workspace-aliases)
-3. [macOS local execution follow-through](#macos-local-execution-follow-through)
-4. [Tool catalog integrity acceptance](#tool-catalog-integrity-acceptance-follow-through)
-5. [Safe exploratory testing](#safe-exploratory-testing)
+2. [macOS local execution follow-through](#macos-local-execution-follow-through)
+3. [Tool catalog integrity acceptance](#tool-catalog-integrity-acceptance-follow-through)
+4. [Safe exploratory testing](#safe-exploratory-testing)
 
 ## Backlog maintenance
 
@@ -81,16 +80,6 @@ its full entry, which remains the source of scope and completion detail.
 
 The durable sequence and architecture decisions are in the
 [Structured Configuration Roadmap](plans/active/structured-configuration-roadmap.md).
-
-### Project workspace aliases
-
-- [ ] **Project workspace root aliases (follow-up):** project-scope sidebar entries now
-      show their project root on a separate line above the tool/file label; see the
-      archived [project workspace labels plan](plans/archive/project-workspace-labels.md).
-      Remaining follow-up: consider user-editable project aliases stored in discovery
-      preferences. Preserve the canonical path for matching and discovery identity, handle
-      duplicate names clearly, and add migration/widget coverage before exposing rename
-      controls.
 
 ### Safe exploratory testing
 
@@ -201,6 +190,28 @@ The durable sequence and architecture decisions are in the
       MCP stdio shim delegating to the same handlers. Local HTTP is deferred until
       after the structured-configuration fidelity decisions; no cloud sync. Keep off
       `Next Up` until Phase 0.5 fidelity and test-root slices land.
+
+## Deferred from the project root aliases review
+
+- [ ] **Cross-instance preferences writes lose updates:** `DiscoveryPreferencesStore._serialize`
+      orders mutations within one store instance only. Two app instances, or independent
+      provider containers, can each load `discovery_preferences.json` and save; the later
+      atomic write replaces the earlier one, dropping that change. Applies equally to manual
+      paths and project roots, so it predates the aliases slice. Needs an interprocess/file
+      lock or a merge-on-write step before any multi-instance support is claimed.
+- [ ] **Alias collisions across Unicode normalization forms:** `_duplicateLabels` compares
+      raw strings, so canonically equivalent aliases (precomposed `é` vs `e` + U+0301) can
+      both stay active and render identically. Fixing needs a Unicode normalization pass
+      (NFC) at write and comparison time; the project has no normalization dependency today.
+      Deliberately not hacked with combining-mark stripping, which would also merge genuinely
+      different names such as `resume` and `résumé`.
+- [ ] **Hardcoded POSIX `/tmp` fixtures in widget tests:** several suites pass `/tmp/...`
+      strings to fakes and to `homeDirectoryResolverProvider`. They are opaque to the fakes,
+      so they pass on Windows, but they would break silently if a test switched to the real
+      store or filesystem, and they read as real paths when they are only ids. Sweep to
+      `p.normalize(p.join(Directory.systemTemp.path, …))` when those tests are next touched;
+      the two newest removal tests already do this, while the older removal tests still pass
+      raw strings.
 
 ## Deferred from PR #5 review (Qodo / SonarCloud)
 

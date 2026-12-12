@@ -128,6 +128,7 @@ class ShellSidebar extends ConsumerWidget {
                     final label = sidebarLabelFor(
                       item: configItem,
                       projectRoots: result.projectRoots,
+                      projectRootAliases: result.projectRootAliases,
                     );
                     return SidebarItem(
                       titlePrefix: label.rootLabel,

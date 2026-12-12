@@ -38,6 +38,10 @@ class _StubStore implements IDiscoveryPreferencesStore {
 
   @override
   Future<void> removeProjectRoot(String path) async {}
+
+  @override
+  Future<void> setProjectRootAlias(String rootPath, String? alias) =>
+      throw UnsupportedError('setProjectRootAlias is not supported here');
 }
 
 void main() {
