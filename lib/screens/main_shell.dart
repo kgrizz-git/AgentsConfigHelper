@@ -39,7 +39,10 @@ class _MainShellState extends ConsumerState<MainShell>
   bool _rawRecoveryMode = false;
   String? _error;
   bool _showingOverview = false;
-  int _pendingRemovals = 0;
+
+  /// Number of in-flight removals per config id, so only the config being
+  /// removed is frozen; any other config the user opens stays editable.
+  final Map<String, int> _pendingRemovalCounts = {};
   var _loadGeneration = 0;
   late final TomlOptInController _tomlOptInController = TomlOptInController(
     store: ref.read(discoveryPreferencesStoreProvider),
@@ -187,7 +190,7 @@ class _MainShellState extends ConsumerState<MainShell>
   Future<void> _removeManualConfig(DiscoveredConfig configItem) async {
     final wasCatalogBacked = configItem.fromCatalog;
     final messenger = ScaffoldMessenger.of(context);
-    var heldRemoval = false;
+    String? heldRemovalId;
     try {
       if (!wasCatalogBacked &&
           _activeConfigId == configItem.id &&
@@ -200,8 +203,14 @@ class _MainShellState extends ConsumerState<MainShell>
       // It is pointer-inert meanwhile (AbsorbPointer does not stop typing into
       // an already-focused field, but there is no keyboard save shortcut).
       if (_activeConfigId == configItem.id) {
-        heldRemoval = true;
-        setState(() => _pendingRemovals++);
+        heldRemovalId = configItem.id;
+        setState(() {
+          _pendingRemovalCounts.update(
+            configItem.id,
+            (count) => count + 1,
+            ifAbsent: () => 1,
+          );
+        });
       }
       await ref
           .read(discoveryControllerProvider.notifier)
@@ -230,10 +239,18 @@ class _MainShellState extends ConsumerState<MainShell>
         _showErrorSnackBar(messenger, 'Could not remove path: $e');
       }
     } finally {
-      // Only release the hold this call took: a non-active removal must not
-      // re-enable the editor while an active removal is still in flight.
-      if (mounted && heldRemoval) {
-        setState(() => _pendingRemovals--);
+      // Only release the hold this call took, and only for its own config: a
+      // non-active removal must not re-enable another removal's editor.
+      if (mounted && heldRemovalId != null) {
+        final id = heldRemovalId;
+        setState(() {
+          final remaining = (_pendingRemovalCounts[id] ?? 1) - 1;
+          if (remaining > 0) {
+            _pendingRemovalCounts[id] = remaining;
+          } else {
+            _pendingRemovalCounts.remove(id);
+          }
+        });
       }
     }
   }
@@ -509,7 +526,10 @@ class _MainShellState extends ConsumerState<MainShell>
           );
           // Always wrapped so toggling pending does not change the tree shape
           // and remount the editor, which would drop the draft we are keeping.
-          return AbsorbPointer(absorbing: _pendingRemovals > 0, child: editor);
+          return AbsorbPointer(
+            absorbing: (_pendingRemovalCounts[_activeConfigId] ?? 0) > 0,
+            child: editor,
+          );
         },
       ),
     ],

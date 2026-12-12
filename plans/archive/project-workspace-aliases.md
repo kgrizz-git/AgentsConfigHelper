@@ -543,6 +543,17 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   gates so one removal can be completed while another is pending; the test fails when the
   decrement is ungated.
 
+- 2026-12-12 — HOLD SCOPING REVIEW (CodeRabbit) applied: the removal hold was a shell-wide
+  counter, so opening a different config while a removal was pending left the new editor
+  inert too. It is now a per-config count (`Map<String, int>`) keyed by config id, and the
+  `AbsorbPointer` only absorbs when the displayed config is the one with a pending removal;
+  each invocation still releases only its own hold. Added `a pending removal only freezes the
+  config it belongs to` (open B while A is pending, assert B's editor is usable and survives
+  A's completion); it fails when the absorb condition is made shell-wide. The overlap test's
+  fixtures now normalize their paths through `p.normalize` for the store list, gate keys,
+  removal arguments, and row finders, since the Windows CI job is the only place that path
+  handling can actually be exercised.
+
 ## Phases & checklist
 
 ### Phase 1: Persistence and store API
