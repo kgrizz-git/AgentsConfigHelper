@@ -205,6 +205,13 @@ The durable sequence and architecture decisions are in the
       (NFC) at write and comparison time; the project has no normalization dependency today.
       Deliberately not hacked with combining-mark stripping, which would also merge genuinely
       different names such as `resume` and `résumé`.
+- [ ] **Hardcoded POSIX `/tmp` fixtures in widget tests:** several suites pass `/tmp/...`
+      strings to fakes and to `homeDirectoryResolverProvider`. They are opaque to the fakes,
+      so they pass on Windows, but they would break silently if a test switched to the real
+      store or filesystem, and they read as real paths when they are only ids. Sweep to
+      `p.normalize(p.join(Directory.systemTemp.path, …))` when those tests are next touched;
+      the two newest removal tests already do this, while the older removal tests still pass
+      raw strings.
 
 ## Deferred from PR #5 review (Qodo / SonarCloud)
 

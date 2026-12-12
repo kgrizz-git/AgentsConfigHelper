@@ -552,7 +552,11 @@ test/{widget,state,screens,widgets}/*             — eight existing fakes gain 
   A's completion); it fails when the absorb condition is made shell-wide. The overlap test's
   fixtures now normalize their paths through `p.normalize` for the store list, gate keys,
   removal arguments, and row finders, since the Windows CI job is the only place that path
-  handling can actually be exercised.
+  handling can actually be exercised. Follow-up within the same commit: `p.normalize('/tmp/…')`
+  still yields the driveless `\tmp\…` under the Windows style, so the fixtures are now built
+  with `p.normalize(p.join(Directory.systemTemp.path, …))` instead of normalizing a POSIX
+  literal. The two hold-scoping/overlap tests moved to
+  `test/widgets/manual_removal_test.dart` to stay under the 700-line file cap.
 
 ## Phases & checklist
 
