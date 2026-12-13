@@ -5,6 +5,28 @@ Internal / developer-facing changes that do not belong in the public
 
 ## Unreleased
 
+### Changed
+- **Removed the unused `markdown` direct dependency.** Nothing in `lib/`, `test/`, or
+  `ci/` imports `package:markdown`; the `args` package it pulled in is still needed
+  elsewhere, so only `markdown` leaves the lock.
+- **Direct dependency patches:** `material_ui` 1.11.1 → 1.13.0 (Material 3 Expressive
+  button variants and dropdown, refresh-indicator, and app-bar fixes, plus a reachable
+  `OutlineInputBorder` corner fix), `screen_retriever` 0.4.1 → 0.4.2 (its `lib/` is
+  byte-identical; only the nativeapi constraint moves), and `window_manager` 0.7.1 →
+  0.7.2 (both now require nativeapi 0.6.3; window_manager also drops its `material_ui`
+  dependency from its widgets, which this app does not use). None of the three direct
+  packages announces a breaking change. The transitive nativeapi 0.6.3 does announce one
+  for exhaustive `ApplicationEvent` switches; this app never switches on a nativeapi event
+  enum — it forwards `WindowEvent` to `WindowManager.addListener` as a callback type and
+  switches only on its own enums and sealed types — so it is unaffected. The only
+  transitive movement is nativeapi/nativeapi_flutter/cnativeapi 0.6.2 → 0.6.3.
+- **Dialog barrier pinned to the legacy 54% black.** `material_ui` 1.12 moved the Material 3
+  default dialog barrier to `ColorScheme.scrim` at 32%, which is lighter than this app's
+  designed backdrop. Both themes now set `dialogTheme.barrierColor` to `Colors.black54`
+  explicitly, with a theme test locking it, so the upgrade keeps the existing look.
+
+## [0.3.0] - 2026-12-12
+
 ### Added
 - **Project workspace aliases plan:** added the now-archived
   `plans/archive/project-workspace-aliases.md` and rewrote the `TO_DO.md` entry to link it.
@@ -143,24 +165,12 @@ Internal / developer-facing changes that do not belong in the public
   shell's post-save active-config, recovery-mode, and backup-list bookkeeping.
 
 ### Changed
-- **Removed the unused `markdown` direct dependency.** Nothing in `lib/`, `test/`, or
-  `ci/` imports `package:markdown`; the `args` package it pulled in is still needed
-  elsewhere, so only `markdown` leaves the lock.
-- **Direct dependency patches:** `material_ui` 1.11.1 → 1.13.0 (Material 3 Expressive
-  button variants and dropdown, refresh-indicator, and app-bar fixes, plus a reachable
-  `OutlineInputBorder` corner fix), `screen_retriever` 0.4.1 → 0.4.2 (its `lib/` is
-  byte-identical; only the nativeapi constraint moves), and `window_manager` 0.7.1 →
-  0.7.2 (both now require nativeapi 0.6.3; window_manager also drops its `material_ui`
-  dependency from its widgets, which this app does not use). None of the three direct
-  packages announces a breaking change. The transitive nativeapi 0.6.3 does announce one
-  for exhaustive `ApplicationEvent` switches; this app never switches on a nativeapi event
-  enum — it forwards `WindowEvent` to `WindowManager.addListener` as a callback type and
-  switches only on its own enums and sealed types — so it is unaffected. The only
-  transitive movement is nativeapi/nativeapi_flutter/cnativeapi 0.6.2 → 0.6.3.
-- **Dialog barrier pinned to the legacy 54% black.** `material_ui` 1.12 moved the Material 3
-  default dialog barrier to `ColorScheme.scrim` at 32%, which is lighter than this app's
-  designed backdrop. Both themes now set `dialogTheme.barrierColor` to `Colors.black54`
-  explicitly, with a theme test locking it, so the upgrade keeps the existing look.
+- **Agent tooling catalog:** refreshed `inventory/agent-tooling-efficiency.md` (reviewed
+  2026-12-12). All six listed projects verified live and active; Serena's application
+  licence move to GPL-3.0-or-later (v2.0.0; SolidLSP stays MIT) is recorded; TokenSave now
+  links its canonical `tokensave-dev/tokensave-cli` repository; and `codebase-memory-mcp`
+  is recorded as evaluated but not added, because it duplicates the structural-graph role
+  the menu deliberately caps at one tool.
 - **Project root aliases:** `DiscoveryPreferences` carries a `projectRootAliases` map
   keyed by the normalized root path. It is additive — no schema bump, because a missing
   key is a valid empty map and `extraFields` preserves it across older builds. The store
@@ -180,7 +190,8 @@ Internal / developer-facing changes that do not belong in the public
   untouched. No change to discovery, identity, or reporting behaviour.
 - **Main shell sidebar extraction:** `lib/screens/main_shell.dart` went from 687 to
   **521** lines, restoring real headroom under the 700-line pre-commit cap that the
-  sidebar-label work had left at 13 lines. The sidebar pane moved to
+  sidebar-label work had left at 13 lines. The removal-flow fixes later in this release
+  brought it to 553, still well under the cap. The sidebar pane moved to
   `lib/screens/shell_sidebar.dart` (`ShellSidebar`) and the project-roots dialog to
   `lib/screens/manage_project_roots_dialog.dart` (`ManageProjectRootsDialog`). The
   widget tree, styles, labels, and callbacks are output-equivalent apart from

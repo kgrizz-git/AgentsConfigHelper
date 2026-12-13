@@ -1,7 +1,7 @@
 # Token-Efficient Agent Tooling
 
-Last reviewed: 2026-08-11
-Catalog reviewed through: 2026-08-11
+Last reviewed: 2026-12-12
+Catalog reviewed through: 2026-12-12
 
 Menu for deciding **which** context/code-intelligence tools an agent-facing repo installs, and
 **whether** to install any at all. The neighbouring files profile individual tools; this file
@@ -25,10 +25,10 @@ Distilled from `kgrizz-git/Notes_and_Ideas` → `reference/tools/token-efficient
 | --- | --- | --- |
 | Unknown third-party API or version-specific usage | [Context7](https://github.com/upstash/context7) (CLI + skill) | Widely adopted for current library docs. Catalog includes community content — confirm security/API critical details upstream. MCP only if its interactive tools beat the persistent schema cost. |
 | One-off browser inspection, traces, audits | [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp) | Official Chrome tooling. MCP earns its cost here because browser state is genuinely persistent. Not a substitute for code intelligence. |
-| Symbol navigation, cross-file edits, refactors | [Serena](https://github.com/oraios/serena) | Mature LSP-backed option. Vendor evaluations are evidence, not proof — verify on this repo's languages. |
+| Symbol navigation, cross-file edits, refactors | [Serena](https://github.com/oraios/serena) | Mature LSP-backed option. The application moved to GPL-3.0-or-later (v2.0.0, Oct 2026; SolidLSP stays MIT), so check redistribution terms. Vendor evaluations are evidence, not proof — verify on this repo's languages. |
 | PR blast radius and review slices | [code-review-graph](https://github.com/tirth8205/code-review-graph) | Review-specific. Published benchmarks are unusually candid about limits; savings do not transfer to small edits. |
 | Architecture across code, docs, and other artifacts | [Graphify](https://github.com/Graphify-Labs/graphify) + NetworkX | Broad coverage; project-authored benchmarks do not establish general coding-agent gains. Choose for topology, not editing. |
-| Local semantic code index over MCP | [TokenSave](https://github.com/aovestdipaperino/tokensave) | Rust/libSQL, local-only, 30+ languages. Comparatively niche — treat performance claims as self-reported until measured here. |
+| Local semantic code index over MCP | [TokenSave](https://github.com/tokensave-dev/tokensave-cli) | Rust/libSQL, local-only, 30+ languages. Comparatively niche — treat performance claims as self-reported until measured here. |
 | Resuming work in another agent or IDE | A structured handoff file ([`templates/handoff.md`](../templates/handoff.md)) | The practice matters more than any product. Reach for an MCP handoff server only if selective cross-session retrieval is actually needed. |
 
 Headline token-reduction numbers for graph tools are workload-specific and usually compare
@@ -96,3 +96,15 @@ Two mechanisms cover this file:
   [`ci/scripts/check_doc_links.py`](../ci/scripts/check_doc_links.py) reports dead
   links and a stale catalog date; [`prompts/maintenance-loop.md`](../prompts/maintenance-loop.md)
   schedules the review.
+
+### Catalog review log
+
+- **2026-12-12.** All listed projects verified live (none archived) and active within the
+  last month. TokenSave's canonical repository is now
+  [`tokensave-dev/tokensave-cli`](https://github.com/tokensave-dev/tokensave-cli); the old
+  path redirects. Serena's application licence changed to GPL-3.0-or-later in v2.0.0
+  (October 2026), recorded in the table. Evaluated
+  [`codebase-memory-mcp`](https://github.com/DeusData/codebase-memory-mcp) (MIT, local graph,
+  broad language coverage) and did **not** add it: it occupies the same structural-graph role
+  as Graphify, TokenSave, and code-review-graph, and the menu deliberately keeps one structural
+  tool per repo. Revisit only if a repo's topology needs outgrow Graphify.

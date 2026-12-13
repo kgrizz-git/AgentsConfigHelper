@@ -278,8 +278,9 @@ tests/                             — static launcher checks (stdlib unittest)
       an open question): `CHANGELOG.md` gets the user-visible launcher entry
       and — only if Phase 3 actually ships the fix — the Dock icon entry
       (otherwise record the limitation instead); `CHANGELOG.dev.md` gets the
-      `setup.sh`/`dev.sh` helper wiring. Entries go under `Unreleased`;
-      leave `VERSION` at `0.2.0` for the release step to bump.
+      `setup.sh`/`dev.sh` helper wiring. Entries went under `Unreleased` and
+      shipped in the 0.3.0 cut, so the release step's version bump is already
+      done; a resumed plan should not re-bump `VERSION`.
 - [x] `pre-commit run --all-files` and `./dev.sh --check` pass.
 - [ ] Manual macOS double-click checklist under Verification completed.
 
