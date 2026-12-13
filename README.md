@@ -19,7 +19,7 @@ A cross-platform desktop application for visualizing, editing, and managing conf
 > **at your own risk**. Always review pending changes and keep your backups before relying on it for
 > production configuration.
 
-**Project status:** Early development (0.2.0)
+**Project status:** Early development (0.3.0)
 
 ![Config Overview listing discovered files grouped by tool](assets/screenshots/overview.png)
 

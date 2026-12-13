@@ -5,6 +5,8 @@ Internal / developer-facing changes that do not belong in the public
 
 ## Unreleased
 
+## [0.3.0] - 2026-12-12
+
 ### Added
 - **Project workspace aliases plan:** added the now-archived
   `plans/archive/project-workspace-aliases.md` and rewrote the `TO_DO.md` entry to link it.
@@ -143,6 +145,12 @@ Internal / developer-facing changes that do not belong in the public
   shell's post-save active-config, recovery-mode, and backup-list bookkeeping.
 
 ### Changed
+- **Agent tooling catalog:** refreshed `inventory/agent-tooling-efficiency.md` (reviewed
+  2026-12-12). All six listed projects verified live and active; Serena's application
+  licence move to GPL-3.0-or-later (v2.0.0; SolidLSP stays MIT) is recorded; TokenSave now
+  links its canonical `tokensave-dev/tokensave-cli` repository; and `codebase-memory-mcp`
+  is recorded as evaluated but not added, because it duplicates the structural-graph role
+  the menu deliberately caps at one tool.
 - **Project root aliases:** `DiscoveryPreferences` carries a `projectRootAliases` map
   keyed by the normalized root path. It is additive — no schema bump, because a missing
   key is a valid empty map and `extraFields` preserves it across older builds. The store
@@ -162,7 +170,8 @@ Internal / developer-facing changes that do not belong in the public
   untouched. No change to discovery, identity, or reporting behaviour.
 - **Main shell sidebar extraction:** `lib/screens/main_shell.dart` went from 687 to
   **521** lines, restoring real headroom under the 700-line pre-commit cap that the
-  sidebar-label work had left at 13 lines. The sidebar pane moved to
+  sidebar-label work had left at 13 lines. The removal-flow fixes later in this release
+  brought it to 553, still well under the cap. The sidebar pane moved to
   `lib/screens/shell_sidebar.dart` (`ShellSidebar`) and the project-roots dialog to
   `lib/screens/manage_project_roots_dialog.dart` (`ManageProjectRootsDialog`). The
   widget tree, styles, labels, and callbacks are output-equivalent apart from
