@@ -5,6 +5,26 @@ Internal / developer-facing changes that do not belong in the public
 
 ## Unreleased
 
+### Changed
+- **Removed the unused `markdown` direct dependency.** Nothing in `lib/`, `test/`, or
+  `ci/` imports `package:markdown`; the `args` package it pulled in is still needed
+  elsewhere, so only `markdown` leaves the lock.
+- **Direct dependency upgrades:** `material_ui` 1.11.1 → 1.13.0 (a minor bump; Material 3
+  Expressive button variants and dropdown, refresh-indicator, and app-bar fixes, plus a
+  reachable `OutlineInputBorder` corner fix), `screen_retriever` 0.4.1 → 0.4.2 (a patch;
+  its `lib/` is byte-identical, only the nativeapi constraint moves), and `window_manager`
+  0.7.1 → 0.7.2 (a patch; both now require nativeapi 0.6.3, and window_manager also drops
+  its `material_ui` dependency from its widgets, which this app does not use). None of the
+  three direct packages announces a breaking change. The transitive nativeapi 0.6.3 does
+  announce one for exhaustive `ApplicationEvent` switches, which this app does not use;
+  its adapter switches on native `WindowEvent` types with a `default` branch, so added
+  event types do not break that switch. The only transitive movement is
+  nativeapi/nativeapi_flutter/cnativeapi 0.6.2 → 0.6.3.
+- **Dialog barrier pinned to the legacy 54% black.** `material_ui` 1.12 moved the Material 3
+  default dialog barrier to `ColorScheme.scrim` at 32%, which is lighter than this app's
+  designed backdrop. Both themes now set `dialogTheme.barrierColor` to `Colors.black54`
+  explicitly, with a theme test locking it, so the upgrade keeps the existing look.
+
 ## [0.3.0] - 2026-12-12
 
 ### Added
